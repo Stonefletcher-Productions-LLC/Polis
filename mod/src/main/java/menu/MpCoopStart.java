@@ -14,6 +14,10 @@ import sosgsgmp.session.WorldResync;
  * ({@code Engine.resyncLoad}), so every PC starts from the same freshly loaded game. Each PC tells the host it is
  * ready once its load is done, and the host starts the game when every PC is ({@code Go}). The joining PCs never open
  * the landing view. Once per frame from {@link MpPlay}, before the game starts; it outlives the load, as MpPlay does.
+ *
+ * <p>Co-op from a save: every PC loaded the host's save, where the city stands, so nobody lands; the host's game goes to
+ * every PC as the same resync once its load's landing view has closed. A plain load of one save leaves the PCs' engine
+ * clocks apart (the simulation stream's draws, the city report), which the resync's load sets alike on every PC.
  */
 final class MpCoopStart {
 
@@ -47,8 +51,9 @@ final class MpCoopStart {
 			WorldResync r = engine.worldResyncSave();
 			setup.resync(r);
 			sent = true;
-			log.line(String.format(Locale.ROOT, "co-op: the landing party is placed; the host's game at step %d (%d bytes) goes to"
-					+ " every PC, saved in %.1f s", r.step(), r.save().length, (System.nanoTime() - t) / 1e9));
+			log.line(String.format(Locale.ROOT, "co-op: %s; the host's game at step %d (%d bytes) goes to every PC, saved in %.1f s",
+					setup.fromSave() ? "the host's save is loaded" : "the landing party is placed", r.step(), r.save().length,
+					(System.nanoTime() - t) / 1e9));
 			if (autopilot != null)
 				autopilot.event("coopsent", "\"step\":" + r.step() + ",\"bytes\":" + r.save().length);
 		}
@@ -66,14 +71,17 @@ final class MpCoopStart {
 			return;
 		}
 		// the load is done, and the landing view it opens again has closed (vanilla's, as for every save of a landed city)
-		if (engine.loads() > loadsBefore && game.landed() && !game.landingOpen()) {
-			told = true;
-			double seconds = (System.nanoTime() - loadStarted) / 1e9;
-			log.line(String.format(Locale.ROOT, "co-op: the host's game loaded in %.1f s; this PC is ready", seconds));
-			if (autopilot != null)
-				autopilot.event("coopready", String.format(Locale.ROOT, "\"step\":%d,\"loadSeconds\":%.1f,\"pop\":%d",
-						engine.step(), seconds, game.population()));
-			setup.startSpot();
-		}
+		if (engine.loads() > loadsBefore && game.landed() && !game.landingOpen())
+			ready((System.nanoTime() - loadStarted) / 1e9);
+	}
+
+	/** This PC holds the shared city, loaded {@code seconds} after the host's game came: the host hears it is ready. */
+	private void ready(double seconds) {
+		told = true;
+		log.line(String.format(Locale.ROOT, "co-op: the host's game loaded in %.1f s; this PC is ready", seconds));
+		if (autopilot != null)
+			autopilot.event("coopready", String.format(Locale.ROOT, "\"step\":%d,\"loadSeconds\":%.1f,\"pop\":%d,\"fromSave\":%b",
+					engine.step(), seconds, game.population(), setup.fromSave()));
+		setup.startSpot();
 	}
 }
