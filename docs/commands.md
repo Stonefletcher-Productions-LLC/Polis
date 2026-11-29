@@ -49,6 +49,7 @@ Status: **done** (hooked, with its command id), **to do**, or why it needs no co
 | rooms | `HaulerInstance` `setResource(RESOURCE)`, `fetchingSet(boolean)`, `prioSet()`, `storingSet(boolean)` | B | done: 2012-2015 |
 | rooms | `ImportInstance` `allocate(RESOURCE)` | B | done: 2016 importAllocate |
 | rooms | `StationInstance` `allocate(RESOURCE, int)` | B | done: 2017 stationAllocate |
+| rooms | `StationInstance` `setPrepared(double)`, `unreserve(RESOURCE)` at `station.Gui` (the prep button, a resource row's button) | B | done: 2047 stationPrepare, 2048 stationUnreserve (found in a shared city: Stonefletcher co-op fork) |
 | rooms | `TransportInstance` `fetchingSet(boolean)` | B | done: 2018 transportFetching |
 | rooms | `settlement.room.infra.transport.Cart` `resourceSet(RESOURCE, TransportInstance)` | B | done: 2020 transportResource (call site) |
 | rooms | `StockpileInstance` `fetchingSet(boolean)`, `prioritizeToggle()`, `storingSet(boolean)`, `allocateCrate(RESOURCE, int)`, `setSpecialAmount(RESOURCE, int)` | B | done: 2021-2025 |
@@ -162,3 +163,7 @@ Status: **done** (hooked, with its command id), **to do**, or why it needs no co
 | rooms | `RBIT$RBITImp.or(RBIT)` at `MoveOrderPullUI$Detail$3` | B | done: 2044 moveOrderRes |
 | laws/stats, world | `RMapInt.set`, `ArrayInt.set`, `INT_OE.set` at `CatPopulationGrowth$8`, `CatPopulationGrowth$9`, `UISubjectType$2`, `PlayPop$15`, `Army$10` | B/D | city side done: 1018 birthLimit, 1019 breeding, 1020 favourite; world side done: 7023 regionEdict (PlayPop$15), 7015 artillery (Army$10), patch 96-cmd-world |
 | world (generated battle) | `BattleState.deploy()`, `liveRetreat()`, `reloadBattle()` at `view.battle.IDeploy$1`, `BattlePanel$12$1`, `BattlePanel$11$1`, `UIBattleResult$3` | D | done (SOS-32): Start is 7960 battleDeploy, Retreat 7961 battleRetreat; restart is 7963 battleRestart (SOS-41), and with own cities a vote of every player, the host's restart log entry (SOS-231) |
+| laws/stats | `game.tourism.TOURISM` `permit(Race, boolean)` (the tourism screen's race buttons) | B | done: 1021 touristPermit |
+| laws/stats | `Player$PlayerRaces.order(Race, int)` at `view.sett.ui.right.UIMiniRaces$RaceUI.render` (a race dragged in the list) | B | done: 1022 raceOrder |
+| laws/stats | `StatsRelations.removeRef(int)` at `view.ui.family.UIFamilyTree.mouseClick` | B | done: 1023 familyRefRemove |
+| laws/stats | `StatCrime.commit`, `catchh` at `view.sett.ui.law.CrimeChart` ("commit:", "arrest:") | B | to do: a debug popup; `StatCrimePersecute.catchh` counts before its super call, so hook the call site, not the setter |

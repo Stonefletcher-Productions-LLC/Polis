@@ -179,6 +179,17 @@ diff -ru -U2 a/settlement/room/main/RoomUpgrades.java b/settlement/room/main/Roo
  					ci = GAME.updateI();
  					c = 0;
  					int am = 0;
+diff -ru -U2 a/settlement/room/military/supply/Cache.java b/settlement/room/military/supply/Cache.java
+--- a/settlement/room/military/supply/Cache.java	2025-09-22 07:59:34.000000000 -0400
++++ b/settlement/room/military/supply/Cache.java	2026-11-29 14:09:12.659237300 -0500
+@@ -48,6 +48,7 @@
+ 			return 0;
+ 		int needed = deliverableSecret(res);
+ 		if (needed <= 0) {
++			if (!sosdet.Hooks.outsideStep()) // SOSDET: the depot's tooltip asks too; only the step may write the saved quarter-day lock
+ 			lockedUntil[res.index()] = TIME.currentSecond()+TIME.secondsPerDay()*0.25;
+ 			return 0;
+ 		}
 diff -ru -U2 a/settlement/room/military/supply/ROOM_SUPPLY.java b/settlement/room/military/supply/ROOM_SUPPLY.java
 --- a/settlement/room/military/supply/ROOM_SUPPLY.java	2026-05-16 17:54:08.000000000 +0500
 +++ b/settlement/room/military/supply/ROOM_SUPPLY.java	2026-11-06 20:34:49.014192200 +0500
