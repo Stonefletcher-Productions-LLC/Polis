@@ -309,6 +309,20 @@ final class MpAutopilotCommands {
 		String why = "area " + ins.area() + " body " + body.x1() + "," + body.y1() + " " + body.width() + "x" + body.height()
 				+ " item " + p.width() + "x" + p.height() + " sizes " + p.sizes() + " rotations " + p.rotations();
 		why += " first: " + itemProblem(p, body.x1(), body.y1()) + " / centre: " + itemProblem(p, body.x1() + 1, body.y1() + 1);
+		{
+			CharSequence m = p.placable(body.x1() + 1, body.y1() + 1, 0, 0);
+			why += " | msg " + (m == null ? "null" : m.getClass().getName() + " len " + m.length() + " '" + m + "'")
+					+ " in " + ins.is(body.x1() + 1, body.y1() + 1) + " ftile " + SETT.ROOMS().fData.tile.is(body.x1() + 1, body.y1() + 1)
+					+ " placer.size " + placer.size() + " class " + p.getClass().getSimpleName()
+					+ " groups " + b.constructor().pgroups().size();
+			String sizes = "";
+			for (int sz = 0; sz < p.sizes(); sz++) {
+				p.sizeSet(sz);
+				sizes += " s" + sz + "=" + p.width() + "x" + p.height() + ":" + itemProblem(p, body.x1(), body.y1());
+			}
+			p.sizeSet(0);
+			why += " |" + sizes;
+		}
 		int placed = 0;
 		for (int k = 0; k < items; k++) {
 			boolean ok = false;
