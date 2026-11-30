@@ -49,10 +49,10 @@ def ended(evs):
 
 
 # speeds by host step: (from step, who presses, speed)
-SPEEDS = [(0, "host", 1), (3000, "join", 5), (5000, "host", 25), (9000, "host", 1), (12000, "join", 25),
-          (14000, "host", 5), (17000, "join", 1), (19000, "host", 25), (23000, "join", 5), (26000, "host", 25),
-          (TOTAL - 3500, "host", 5)]
-PROBES = [12500, 21500, TOTAL - 1200]  # quiet steps: no change in the 1500 steps before each
+SPEEDS = [(0, "host", 5), (2500, "host", 25), (6000, "join", 1), (7500, "host", 5), (10000, "join", 25),
+          (14000, "host", 1), (15500, "host", 5), (19000, "join", 25), (23000, "host", 1), (24500, "join", 5),
+          (26500, "host", 25), (TOTAL - 3500, "host", 5)]
+PROBES = [13000, 22500, TOTAL - 1200]  # quiet steps: no change in the 1500 steps before each
 QUIET = 1500
 
 t0 = time.time()
@@ -67,6 +67,8 @@ log("Go seen")
 while step_of(events("host")) < 200:
     time.sleep(0.5)
 cmd("host", "depots")
+cmd("host", "buildroom export 6 6 6")
+cmd("join", "buildroom import 6 6 6")
 cmd("host", "tradeprobe")
 cmd("join", "tradeprobe")
 info = probe = None
@@ -89,8 +91,7 @@ log("TRADABLES", R, "RESOURCES", RES)
 seq = []  # the category sequence each slot walks
 for k in ("buylimit", "buyprice", "buymoney", "selllimit", "sellprice"):
     seq.append(("tradeset", k))
-if nI: seq.append(("importres",))
-if nE: seq += [("exportres",), ("exportradius",)]
+seq += [("importres",), ("exportres",), ("exportradius",)]
 if nS: seq += [("stockcrates",), ("stockspecial",), ("stockstoring",), ("stockfetching",)]
 seq += [("npcdeal", "buy"), ("npcdeal", "sell")]
 VALS = {"buylimit": [40, 120, 0, 300, 75], "buyprice": [500, 90, 2500, 140, 60], "buymoney": [2000, 500, 15000, 1, 7000],
@@ -99,6 +100,8 @@ VALS = {"buylimit": [40, 120, 0, 300, 75], "buyprice": [500, 90, 2500, 140, 60],
 
 def action(i):
     c = seq[i % len(seq)]
+    if c[0] in ("importres",) and not nI or c[0] in ("exportres", "exportradius") and not nE:
+        c = seq[i % 5]  # no such depot yet: a trade setting instead
     n = i // len(seq)
     r = R[(i + n) % len(R)]
     rs = RES[(i + n) % len(RES)]
@@ -118,7 +121,7 @@ def action(i):
         return "stockstoring %d %d" % (n % nS, n % 2)
     if c[0] == "stockfetching":
         return "stockfetching %d %d" % (n % nS, (n + 1) % 2)
-    return "npcdeal %s %s %d" % (c[1], r, [10, 5, 20][n % 3])
+    return "npcdeal %s auto %d" % (c[1], [10, 5, 20][n % 3])
 
 
 slots = []
@@ -126,25 +129,37 @@ s = 400
 i = 0
 while s < TOTAL - 1500 - QUIET:
     if not any(p - QUIET <= s <= p for p in PROBES):
-        slots.append((s, "host" if i % 2 == 0 else "join", action(i)))
+        slots.append((s, "host" if i % 2 == 0 else "join", i))
         i += 1
     s += 150
 log("SLOTS", len(slots), "host", sum(1 for x in slots if x[1] == "host"), "join", sum(1 for x in slots if x[1] == "join"))
 sent_slots = 0
 sent_speed = 0
 sent_probe = 0
+asked = -10**9
 while True:
+    if not (nI and nE):
+        for e in events("host")[::-1]:
+            if e.get("event") == "cmd" and e.get("action") == "depots":
+                m = re.findall(r"import (\d+) export (\d+)", e["result"])
+                if m and (int(m[0][0]), int(m[0][1])) != (nI, nE):
+                    nI, nE = int(m[0][0]), int(m[0][1])
+                    log("DEPOTS now import %d export %d" % (nI, nE))
+                break
     h = events("host")
     if ended(h):
         break
     st = step_of(h)
+    if not (nI and nE) and st - asked >= 500:
+        asked = st
+        cmd("host", "depots")
     while sent_speed < len(SPEEDS) and st >= SPEEDS[sent_speed][0]:
         _, who, sp = SPEEDS[sent_speed]
         cmd(who, ("speed %d" if who == "host" else "press %d") % sp)
         sent_speed += 1
     while sent_slots < len(slots) and st >= slots[sent_slots][0]:
-        _, who, c = slots[sent_slots]
-        cmd(who, c)
+        _, who, k = slots[sent_slots]
+        cmd(who, action(k))
         sent_slots += 1
     while sent_probe < len(PROBES) and st >= PROBES[sent_probe] - QUIET + 300:
         cmd("host", "probeat %d" % PROBES[sent_probe])

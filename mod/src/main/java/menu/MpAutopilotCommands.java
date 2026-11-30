@@ -267,6 +267,134 @@ final class MpAutopilotCommands {
 	/** Test tooling (trade check): the step {@code probeat} asked for a probe at; -1 for none. */
 	private long probeAt = -1;
 
+	/**
+	 * Test tooling (trade check): a new Export or Import depot, as a player builds one with the room tool (the rig's
+	 * plan, plan-items, plan-door and build, SOS-34): the area tool dragged over the first free w x h square ring by
+	 * ring around the throne, up to {@code items} crates at the first spots they fit, a doorway if the plan wants one,
+	 * then the Build button, which SOSDET makes a command. Nothing is built when no spot fits.
+	 */
+	private static String buildRoom(String which, int w, int h, int items) {
+		settlement.room.main.RoomBlueprintImp b = which.equals("export") ? SETT.ROOMS().EXPORT : SETT.ROOMS().IMPORT;
+		settlement.room.main.placement.RoomPlacer placer = SETT.ROOMS().placement.placer;
+		placer.init(b, 0);
+		view.tool.PlacableMulti tool = (view.tool.PlacableMulti) placer.area();
+		snake2d.util.datatypes.COORDINATE c = settlement.room.main.throne.THRONE.coo();
+		String at = null;
+		for (int d = 3; d < 150 && at == null; d++)
+			for (int y = c.y() - d; y <= c.y() + d && at == null; y++)
+				for (int x = c.x() - d; x <= c.x() + d && at == null; x++) {
+					boolean ring = y == c.y() - d || y == c.y() + d || x == c.x() - d || x == c.x() + d;
+					if (!ring || !fitsArea(tool, x, y, w, h))
+						continue;
+					PlanBox box = new PlanBox(new snake2d.util.datatypes.Rec(x, x + w, y, y + h));
+					tool.finishChecking(box);
+					if (tool.isPlacable(box, view.tool.PLACER_TYPE.SQUARE) != null)
+						continue;
+					for (int ty = y; ty < y + h; ty++)
+						for (int tx = x; tx < x + w; tx++)
+							if (tool.isPlacable(tx, ty, box, view.tool.PLACER_TYPE.SQUARE) == null)
+								tool.place(tx, ty, box, view.tool.PLACER_TYPE.SQUARE);
+					tool.finishPlacing(box);
+					at = x + "," + y;
+				}
+		if (at == null) {
+			placer.init(null, 0);
+			return "skipped: no free " + w + "x" + h + " area for the " + which + " depot";
+		}
+		settlement.room.main.Room.RoomInstanceImp ins = (settlement.room.main.Room.RoomInstanceImp) SETT.ROOMS().placement.embryo;
+		snake2d.util.datatypes.RECTANGLE body = new snake2d.util.datatypes.Rec(ins.body());
+		view.tool.PlacableFixed p = placer.item(0);
+		int placed = 0;
+		for (int k = 0; k < items; k++) {
+			boolean ok = false;
+			for (int y = body.y1(); y < body.y2() && !ok; y++)
+				for (int x = body.x1(); x < body.x2() && !ok; x++)
+					if (fitsItem(p, x, y)) {
+						for (int dy = 0; dy < p.height(); dy++)
+							for (int dx = 0; dx < p.width(); dx++)
+								p.place(x + dx, y + dy, dx, dy);
+						p.afterPlaced(x, y);
+						ok = true;
+					}
+			if (!ok)
+				break;
+			placed++;
+		}
+		CharSequence problem = placer.createProblem();
+		if (problem != null && placer.createProblemWalls()) { // the doorway tool on the first wall tile beside the plan
+			outer: for (int y = body.y2(); y >= body.y1() - 1; y--)
+				for (int x = body.x1() - 1; x <= body.x2(); x++) {
+					PlanBox tile = new PlanBox(new snake2d.util.datatypes.Rec(x, x + 1, y, y + 1));
+					if (ins.is(x, y) || placer.placerDoor.isPlacable(x, y, tile, view.tool.PLACER_TYPE.SQUARE) != null)
+						continue;
+					boolean side = false;
+					for (int i = 0; i < snake2d.util.datatypes.DIR.ORTHO.size(); i++)
+						side |= ins.is(x + snake2d.util.datatypes.DIR.ORTHO.get(i).x(), y + snake2d.util.datatypes.DIR.ORTHO.get(i).y());
+					if (!side)
+						continue;
+					placer.placerDoor.place(x, y, tile, view.tool.PLACER_TYPE.SQUARE);
+					break outer;
+				}
+			problem = placer.createProblem();
+		}
+		if (problem != null) {
+			placer.init(null, 0);
+			return "failed: the " + which + " depot plan at " + at + " (" + placed + " crates): " + problem;
+		}
+		placer.create(); // SFrame's Build: in a session the create hook makes it one command
+		boolean captured = ins.area() > 0; // a vanilla create leaves the placer empty
+		placer.init(null, 0);
+		return which + " depot " + w + "x" + h + " at " + at + " with " + placed + " crates built, captured " + captured;
+	}
+
+	private static boolean fitsArea(view.tool.PlacableMulti tool, int x1, int y1, int w, int h) {
+		PlanBox box = new PlanBox(new snake2d.util.datatypes.Rec(x1, x1 + w, y1, y1 + h));
+		for (int y = y1; y < y1 + h; y++)
+			for (int x = x1; x < x1 + w; x++)
+				if (!SETT.IN_BOUNDS(x, y) || tool.isPlacable(x, y, box, view.tool.PLACER_TYPE.SQUARE) != null)
+					return false;
+		return true;
+	}
+
+	private static boolean fitsItem(view.tool.PlacableFixed p, int x1, int y1) {
+		if (!SETT.IN_BOUNDS(x1, y1) || !SETT.IN_BOUNDS(x1 + p.width(), y1 + p.height()) || p.placableWhole(x1, y1) != null)
+			return false;
+		for (int dy = 0; dy < p.height(); dy++)
+			for (int dx = 0; dx < p.width(); dx++)
+				if (p.placable(x1 + dx, y1 + dy, dx, dy) != null)
+					return false;
+		return true;
+	}
+
+	/** A dragged square, as the area tools take it. */
+	private static final class PlanBox implements snake2d.util.datatypes.AREA {
+		final snake2d.util.datatypes.Rec body;
+
+		PlanBox(snake2d.util.datatypes.RECTANGLE r) {
+			body = new snake2d.util.datatypes.Rec(r);
+		}
+
+		@Override
+		public boolean is(int tile) {
+			return is(tile % SETT.TWIDTH, tile / SETT.TWIDTH);
+		}
+
+		@Override
+		public boolean is(int tx, int ty) {
+			return body.holdsPoint(tx, ty);
+		}
+
+		@Override
+		public snake2d.util.datatypes.RECTANGLE body() {
+			return body;
+		}
+
+		@Override
+		public int area() {
+			return body.width() * body.height();
+		}
+	}
+
 	/** A resource by key (with or without RES_) or index. */
 	private static init.resources.RESOURCE resource(String s) {
 		for (init.resources.RESOURCE r : RESOURCES.ALL())
@@ -334,9 +462,12 @@ final class MpAutopilotCommands {
 	 * sold to the first NPC with a capital whose deal can be accepted, with credits the other way, then the Accept
 	 * button's statement (UIDiplomacy, SOSDET's call site): the deal as a command.
 	 */
-	private static String npcDeal(boolean buy, TRADABLE t, int amount) {
+	private static String npcDeal(boolean buy, TRADABLE only, int amount) {
 		game.faction.diplomacy.deal.Deal deal = new game.faction.diplomacy.deal.Deal();
+		for (TRADABLE t : TR.ALL()) // "auto": the first goods any NPC deals in
 		for (int i = 0; i < FACTIONS.NPCs().size(); i++) {
+			if (only != null && t != only)
+				break;
 			FactionNPC f = FACTIONS.NPCs().get(i);
 			if (f.capitolRegion() == null || !f.isActive() || DIP.WAR().is(FACTIONS.player(), f))
 				continue;
@@ -365,7 +496,8 @@ final class MpAutopilotCommands {
 				deal.setFactionAndClear(deal.npc.npc(), deal.clearDeal);
 			return what;
 		}
-		return "refused: no NPC takes " + (buy ? "a purchase of " : "a sale of ") + amount + " " + t.key();
+		return "skipped: no NPC takes " + (buy ? "a purchase of " : "a sale of ") + amount + " "
+				+ (only == null ? "of any goods" : only.key()) + " (treasury " + (long) FACTIONS.player().credits().getD() + ")";
 	}
 
 	/**
@@ -1277,7 +1409,9 @@ final class MpAutopilotCommands {
 			return "stockpile " + a[1] + " fetching " + a[2] + ": " + sosdet.game.cmd.Rooms.stockpileFetching(r, a[2].equals("1"));
 		}
 		case "npcdeal": // test tooling (trade check): buy|sell <res> <amount> with the first NPC that accepts, as the deal panel's Accept
-			return npcDeal(a[1].equals("buy"), tradable(a[2]), Integer.parseInt(a[3]));
+			return npcDeal(a[1].equals("buy"), a[2].equals("auto") ? null : tradable(a[2]), Integer.parseInt(a[3]));
+		case "buildroom": // test tooling (trade check): export|import <w> <h> <crates>: a new depot, as the room tool builds one
+			return buildRoom(a[1], Integer.parseInt(a[2]), Integer.parseInt(a[3]), Integer.parseInt(a[4]));
 		case "tradeprobe": // test tooling (trade check): the trade settings, depots and stockpiles now, for comparing PCs
 			return tradeProbe(engine);
 		case "probeat": // test tooling (trade check): tradeprobe at the first frame at or after step N
