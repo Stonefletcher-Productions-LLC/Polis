@@ -225,6 +225,10 @@ final class MpAutopilotCommands {
 	void frame(EnginePlay engine, SetupSession setup) {
 		traceDue();
 		rout();
+		if (probeAt >= 0 && engine.step() >= probeAt) {
+			probeAt = -1;
+			event.accept("tradeprobe", "\"step\":" + engine.step() + ",\"probe\":\"" + clean(tradeProbe(engine)) + "\"");
+		}
 		if (autoBattles)
 			battles(setup);
 		int added = setup.chat().added();
@@ -258,6 +262,155 @@ final class MpAutopilotCommands {
 			}
 			event.accept("cmd", "\"action\":\"" + clean(l) + "\",\"step\":" + engine.step() + ",\"result\":\"" + clean(result) + "\"");
 		}
+	}
+
+	/** Test tooling (trade check): the step {@code probeat} asked for a probe at; -1 for none. */
+	private long probeAt = -1;
+
+	/** A resource by key (with or without RES_) or index. */
+	private static init.resources.RESOURCE resource(String s) {
+		for (init.resources.RESOURCE r : RESOURCES.ALL())
+			if (r.key().equalsIgnoreCase(s) || s.equalsIgnoreCase("RES_" + r.key()))
+				return r;
+		return RESOURCES.ALL().get(Integer.parseInt(s));
+	}
+
+	/** A tradable by its key, or a resource's key or index. */
+	private static TRADABLE tradable(String s) {
+		for (TRADABLE t : TR.ALL())
+			if (t.key().equalsIgnoreCase(s))
+				return t;
+		return TR.get(resource(s));
+	}
+
+	/** The goods panels' set() of each setting (UIGoodsImport, UIGoodsExport): the hook, or vanilla's write without a session. */
+	private static String tradeSet(String kind, TRADABLE t, int v) {
+		settlement.trade.PBuyer b = FACTIONS.player().buyer(t);
+		settlement.trade.PSeller s = FACTIONS.player().seller(t);
+		switch (kind) {
+		case "buylimit":
+			if (!sosdet.game.cmd.Laws.buyLimit(t, v))
+				b.limit.set(v);
+			break;
+		case "buyprice":
+			if (!sosdet.game.cmd.Laws.buyPriceCap(t, v))
+				b.priceCapsI.set(v);
+			break;
+		case "buymoney":
+			if (!sosdet.game.cmd.Laws.buyMinMoney(t, v))
+				b.minMoney.set(v);
+			break;
+		case "selllimit":
+			if (!sosdet.game.cmd.Laws.sellLimit(t, v))
+				s.limit.set(v);
+			break;
+		case "sellprice":
+			if (!sosdet.game.cmd.Laws.sellPriceCap(t, v))
+				s.priceCapsI.set(v);
+			break;
+		default:
+			return "unknown setting " + kind;
+		}
+		return kind + " " + t.key() + " " + v + " sent; now " + tradeValues(t);
+	}
+
+	private static String tradeValues(TRADABLE t) {
+		settlement.trade.PBuyer b = FACTIONS.player().buyer(t);
+		settlement.trade.PSeller s = FACTIONS.player().seller(t);
+		return "bl" + b.limit.get() + " bp" + b.priceCapsI.get() + " bm" + b.minMoney.get() + " sl" + s.limit.get() + " sp"
+				+ s.priceCapsI.get();
+	}
+
+	/** The depot panel's resource picker: the hook in ImportInstance.allocate / ExportInstance.resourceSet. */
+	private static String depotRes(settlement.room.main.RoomBlueprintIns<?> bp, int i, String res, boolean importing) {
+		settlement.room.main.RoomInstance r = bp.getInstance(i);
+		init.resources.RESOURCE rr = res.equals("none") ? null : resource(res);
+		boolean sent = importing ? sosdet.game.cmd.Rooms.importAllocate(r, rr) : sosdet.game.cmd.Rooms.exportResource(r, rr);
+		return (importing ? "import " : "export ") + i + " resource " + (rr == null ? "none" : rr.key()) + " sent " + sent;
+	}
+
+	/**
+	 * Vanilla's deal panel with an NPC (UIFactions.openBuy/openSell drafts it): {@code amount} of the goods bought from or
+	 * sold to the first NPC with a capital whose deal can be accepted, with credits the other way, then the Accept
+	 * button's statement (UIDiplomacy, SOSDET's call site): the deal as a command.
+	 */
+	private static String npcDeal(boolean buy, TRADABLE t, int amount) {
+		game.faction.diplomacy.deal.Deal deal = new game.faction.diplomacy.deal.Deal();
+		for (int i = 0; i < FACTIONS.NPCs().size(); i++) {
+			FactionNPC f = FACTIONS.NPCs().get(i);
+			if (f.capitolRegion() == null || !f.isActive() || DIP.WAR().is(FACTIONS.player(), f))
+				continue;
+			deal.setFactionAndClear(f, true);
+			game.faction.diplomacy.deal.DealParty goodsSide = buy ? deal.npc : deal.player;
+			game.faction.diplomacy.deal.DealParty payer = buy ? deal.player : deal.npc;
+			int am = Math.min(amount, goodsSide.resources.max(t));
+			if (am <= 0)
+				continue;
+			goodsSide.resources.set(t, am);
+			int price = Math.max(1, buy ? game.faction.diplomacy.deal.DealParty.manualPriceBuy(f, t, am)
+					: game.faction.diplomacy.deal.DealParty.manualPriceSell(f, t, am));
+			int credits = Math.min(payer.credits.max(), buy ? price * 2 : price / 2);
+			payer.credits.set(credits);
+			while (!deal.canBeAccepted() && (buy ? credits < payer.credits.max() : credits > 0)) {
+				credits = buy ? Math.min(payer.credits.max(), credits * 2 + 1) : credits / 2;
+				payer.credits.set(credits);
+			}
+			if (!deal.canBeAccepted())
+				continue;
+			String what = (buy ? "bought " : "sold ") + am + " " + t.key() + (buy ? " from " : " to ") + f.index() + " " + f.name
+					+ " for " + credits + " (treasury " + (long) FACTIONS.player().credits().getD() + ")";
+			if (!sosdet.game.cmd.Diplomacy.dealAccept(deal)) // UIDiplomacy's Accept, as SOSDET patches it
+				deal.execute(true);
+			else if (deal.npc.npc().isActive())
+				deal.setFactionAndClear(deal.npc.npc(), deal.clearDeal);
+			return what;
+		}
+		return "refused: no NPC takes " + (buy ? "a purchase of " : "a sale of ") + amount + " " + t.key();
+	}
+
+	/**
+	 * Test tooling (trade check): every tradable's five settings in full and as part of a digest, each depot's resource
+	 * (and an export depot's radius), each stockpile's storing, fetching, priority and its crates and limits per
+	 * resource that has any; and the treasury.
+	 */
+	private static String tradeProbe(EnginePlay engine) {
+		StringBuilder full = new StringBuilder();
+		long h = 1125899906842597L;
+		for (TRADABLE t : TR.ALL()) {
+			settlement.trade.PBuyer b = FACTIONS.player().buyer(t);
+			settlement.trade.PSeller s = FACTIONS.player().seller(t);
+			int[] v = { b.limit.get(), b.priceCapsI.get(), b.minMoney.get(), s.limit.get(), s.priceCapsI.get() };
+			for (int x : v)
+				h = 31 * h + x;
+			full.append(t.key()).append('=').append(v[0]).append('/').append(v[1]).append('/').append(v[2]).append('/')
+					.append(v[3]).append('/').append(v[4]).append(' ');
+		}
+		StringBuilder d = new StringBuilder();
+		for (int i = 0; i < SETT.ROOMS().IMPORT.instancesSize(); i++) {
+			init.resources.RESOURCE r = SETT.ROOMS().IMPORT.getInstance(i).resource();
+			d.append("I").append(i).append('=').append(r == null ? "-" : r.key()).append(' ');
+		}
+		for (int i = 0; i < SETT.ROOMS().EXPORT.instancesSize(); i++) {
+			settlement.room.infra.export.ExportInstance e = SETT.ROOMS().EXPORT.getInstance(i);
+			d.append("E").append(i).append('=').append(e.resource() == null ? "-" : e.resource().key()).append(",r")
+					.append(SETT.ROOMS().EXPORT.radiusInstance(e).radiusRaw()).append(' ');
+		}
+		for (int i = 0; i < SETT.ROOMS().STOCKPILE.instancesSize(); i++) {
+			settlement.room.infra.stockpile.StockpileInstance st = SETT.ROOMS().STOCKPILE.getInstance(i);
+			d.append("S").append(i).append('=').append(field(st, "storing")).append(',').append(field(st, "fetching"))
+					.append(',').append(st.prioritizing());
+			for (init.resources.RESOURCE r : RESOURCES.ALL()) {
+				int c = SETT.ROOMS().STOCKPILE.tally().crates.get(r, st);
+				int sp = st.getSpecialAmount(r);
+				if (c > 0 || sp > 0)
+					d.append(',').append(r.key()).append(':').append(c).append(':').append(sp);
+			}
+			d.append(' ');
+		}
+		for (char c : d.toString().toCharArray())
+			h = 31 * h + c;
+		return "digest " + Long.toHexString(h) + " step " + engine.step() + " treasury "
+				+ (long) FACTIONS.player().credits().getD() + " | depots " + d + "| trade " + full;
 	}
 
 	/** Test aid: the immigration panel's "Auto admit limit" for the capital's race, as its input shows it and the game's. */
@@ -1092,6 +1245,47 @@ final class MpAutopilotCommands {
 			return "battle " + k + (k == sosdet.BattleKey.NONE ? "" : " " + sosdet.BattleKey.of(k) + ", refusal "
 					+ engine.restartRefusal(k)) + ", open vote " + setup.restartVotes().heardOpen();
 		}
+		case "tradeset": // test tooling (trade check): an import/export setting, as the goods panels' INTE set() does
+			return tradeSet(a[1], tradable(a[2]), Integer.parseInt(a[3]));
+		case "importres": // test tooling (trade check): import depot I's resource, as its panel's picker (ImportInstance.allocate's hook)
+			return depotRes(SETT.ROOMS().IMPORT, Integer.parseInt(a[1]), a[2], true);
+		case "exportres": // test tooling (trade check): export depot I's resource (ExportInstance.resourceSet's hook)
+			return depotRes(SETT.ROOMS().EXPORT, Integer.parseInt(a[1]), a[2], false);
+		case "exportradius": { // test tooling (trade check): export depot I's work radius slider (ModuleRadius's call site)
+			settlement.room.main.RoomInstance r = SETT.ROOMS().EXPORT.getInstance(Integer.parseInt(a[1]));
+			byte v = (byte) Integer.parseInt(a[2]);
+			if (!sosdet.game.cmd.Rooms.radius(r, v))
+				SETT.ROOMS().EXPORT.radiusInstance(r).radiusRawSet(v);
+			return "export " + a[1] + " radius " + v;
+		}
+		case "stockcrates": { // test tooling (trade check): stockpile I's crates of a resource (allocateCrate's hook)
+			settlement.room.main.RoomInstance r = SETT.ROOMS().STOCKPILE.getInstance(Integer.parseInt(a[1]));
+			return "stockpile " + a[1] + " crates " + a[2] + " " + a[3] + ": "
+					+ sosdet.game.cmd.Rooms.stockpileCrates(r, resource(a[2]), Integer.parseInt(a[3]));
+		}
+		case "stockspecial": { // test tooling (trade check): stockpile I's limit of a resource (setSpecialAmount's hook)
+			settlement.room.main.RoomInstance r = SETT.ROOMS().STOCKPILE.getInstance(Integer.parseInt(a[1]));
+			return "stockpile " + a[1] + " special " + a[2] + " " + a[3] + ": "
+					+ sosdet.game.cmd.Rooms.stockpileSpecial(r, resource(a[2]), Integer.parseInt(a[3]));
+		}
+		case "stockstoring": { // test tooling (trade check): stockpile I's storing toggle (storingSet's hook)
+			settlement.room.main.RoomInstance r = SETT.ROOMS().STOCKPILE.getInstance(Integer.parseInt(a[1]));
+			return "stockpile " + a[1] + " storing " + a[2] + ": " + sosdet.game.cmd.Rooms.stockpileStoring(r, a[2].equals("1"));
+		}
+		case "stockfetching": { // test tooling (trade check): stockpile I's fetching toggle (fetchingSet's hook)
+			settlement.room.main.RoomInstance r = SETT.ROOMS().STOCKPILE.getInstance(Integer.parseInt(a[1]));
+			return "stockpile " + a[1] + " fetching " + a[2] + ": " + sosdet.game.cmd.Rooms.stockpileFetching(r, a[2].equals("1"));
+		}
+		case "npcdeal": // test tooling (trade check): buy|sell <res> <amount> with the first NPC that accepts, as the deal panel's Accept
+			return npcDeal(a[1].equals("buy"), tradable(a[2]), Integer.parseInt(a[3]));
+		case "tradeprobe": // test tooling (trade check): the trade settings, depots and stockpiles now, for comparing PCs
+			return tradeProbe(engine);
+		case "probeat": // test tooling (trade check): tradeprobe at the first frame at or after step N
+			probeAt = Long.parseLong(a[1]);
+			return "probe at " + probeAt;
+		case "depots": // test tooling (trade check): the depots and stockpiles there are
+			return "import " + SETT.ROOMS().IMPORT.instancesSize() + " export " + SETT.ROOMS().EXPORT.instancesSize()
+					+ " stockpile " + SETT.ROOMS().STOCKPILE.instancesSize() + " npcs " + FACTIONS.NPCs().size();
 		case "depotmsg": // the depot's message with player traders counted, beside vanilla's (SOS-210)
 			return depotMessage(a[1].equals("import"));
 		default:
