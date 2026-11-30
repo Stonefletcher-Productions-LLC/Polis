@@ -67,8 +67,8 @@ log("Go seen")
 while step_of(events("host")) < 200:
     time.sleep(0.5)
 cmd("host", "depots")
-cmd("host", "buildroom export 6 6 6")
-cmd("join", "buildroom import 6 6 6")
+cmd("host", "buildroom export 8 8 4")
+cmd("join", "buildroom import 8 8 4")
 cmd("host", "tradeprobe")
 cmd("join", "tradeprobe")
 info = probe = None

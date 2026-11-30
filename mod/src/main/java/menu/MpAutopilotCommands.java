@@ -304,11 +304,18 @@ final class MpAutopilotCommands {
 		settlement.room.main.Room.RoomInstanceImp ins = (settlement.room.main.Room.RoomInstanceImp) SETT.ROOMS().placement.embryo;
 		snake2d.util.datatypes.RECTANGLE body = new snake2d.util.datatypes.Rec(ins.body());
 		view.tool.PlacableFixed p = placer.item(0);
+		p.sizeSet(0);
+		p.rotSet(0);
+		String why = "area " + ins.area() + " body " + body.x1() + "," + body.y1() + " " + body.width() + "x" + body.height()
+				+ " item " + p.width() + "x" + p.height() + " sizes " + p.sizes() + " rotations " + p.rotations();
+		why += " first: " + itemProblem(p, body.x1(), body.y1()) + " / centre: " + itemProblem(p, body.x1() + 1, body.y1() + 1);
 		int placed = 0;
 		for (int k = 0; k < items; k++) {
 			boolean ok = false;
-			for (int y = body.y1(); y < body.y2() && !ok; y++)
-				for (int x = body.x1(); x < body.x2() && !ok; x++)
+			for (int r = 0; r < p.rotations() && !ok; r++) {
+			p.rotSet(r);
+			for (int y = body.y1() - 1; y < body.y2() && !ok; y++)
+				for (int x = body.x1() - 1; x < body.x2() && !ok; x++)
 					if (fitsItem(p, x, y)) {
 						for (int dy = 0; dy < p.height(); dy++)
 							for (int dx = 0; dx < p.width(); dx++)
@@ -316,6 +323,7 @@ final class MpAutopilotCommands {
 						p.afterPlaced(x, y);
 						ok = true;
 					}
+			}
 			if (!ok)
 				break;
 			placed++;
@@ -339,7 +347,7 @@ final class MpAutopilotCommands {
 		}
 		if (problem != null) {
 			placer.init(null, 0);
-			return "failed: the " + which + " depot plan at " + at + " (" + placed + " crates): " + problem;
+			return "failed: the " + which + " depot plan at " + at + " (" + placed + " crates): " + problem + " [" + why + "]";
 		}
 		placer.create(); // SFrame's Build: in a session the create hook makes it one command
 		boolean captured = ins.area() > 0; // a vanilla create leaves the placer empty
@@ -354,6 +362,19 @@ final class MpAutopilotCommands {
 				if (!SETT.IN_BOUNDS(x, y) || tool.isPlacable(x, y, box, view.tool.PLACER_TYPE.SQUARE) != null)
 					return false;
 		return true;
+	}
+
+	private static String itemProblem(view.tool.PlacableFixed p, int x1, int y1) {
+		CharSequence w = p.placableWhole(x1, y1);
+		if (w != null)
+			return "whole: " + w;
+		for (int dy = 0; dy < p.height(); dy++)
+			for (int dx = 0; dx < p.width(); dx++) {
+				CharSequence c = p.placable(x1 + dx, y1 + dy, dx, dy);
+				if (c != null)
+					return "tile " + dx + "," + dy + ": " + c;
+			}
+		return "fits";
 	}
 
 	private static boolean fitsItem(view.tool.PlacableFixed p, int x1, int y1) {
