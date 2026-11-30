@@ -277,105 +277,32 @@ final class MpAutopilotCommands {
 		settlement.room.main.RoomBlueprintImp b = which.equals("export") ? SETT.ROOMS().EXPORT : SETT.ROOMS().IMPORT;
 		settlement.room.main.placement.RoomPlacer placer = SETT.ROOMS().placement.placer;
 		placer.init(b, 0);
-		view.tool.PlacableMulti tool = (view.tool.PlacableMulti) placer.area();
-		snake2d.util.datatypes.COORDINATE c = settlement.room.main.throne.THRONE.coo();
-		String at = null;
-		for (int d = 3; d < 150 && at == null; d++)
-			for (int y = c.y() - d; y <= c.y() + d && at == null; y++)
-				for (int x = c.x() - d; x <= c.x() + d && at == null; x++) {
-					boolean ring = y == c.y() - d || y == c.y() + d || x == c.x() - d || x == c.x() + d;
-					if (!ring || !fitsArea(tool, x, y, w, h))
-						continue;
-					PlanBox box = new PlanBox(new snake2d.util.datatypes.Rec(x, x + w, y, y + h));
-					tool.finishChecking(box);
-					if (tool.isPlacable(box, view.tool.PLACER_TYPE.SQUARE) != null)
-						continue;
-					for (int ty = y; ty < y + h; ty++)
-						for (int tx = x; tx < x + w; tx++)
-							if (tool.isPlacable(tx, ty, box, view.tool.PLACER_TYPE.SQUARE) == null)
-								tool.place(tx, ty, box, view.tool.PLACER_TYPE.SQUARE);
-					tool.finishPlacing(box);
-					at = x + "," + y;
-				}
-		if (at == null) {
+		if (b.constructor().usesArea()) {
 			placer.init(null, 0);
-			return "skipped: no free " + w + "x" + h + " area for the " + which + " depot";
+			return "failed: the " + which + " depot is an area room; this tool places single-item rooms only";
 		}
-		settlement.room.main.Room.RoomInstanceImp ins = (settlement.room.main.Room.RoomInstanceImp) SETT.ROOMS().placement.embryo;
-		snake2d.util.datatypes.RECTANGLE body = new snake2d.util.datatypes.Rec(ins.body());
+		// a depot is one item, its size picked with the size buttons: the room tool's click (PlacableFixedTool), as the rig's roomitem
 		view.tool.PlacableFixed p = placer.item(0);
-		p.sizeSet(0);
+		p.sizeSet(Math.max(0, Math.min(p.sizes() - 1, items)));
 		p.rotSet(0);
-		String why = "area " + ins.area() + " body " + body.x1() + "," + body.y1() + " " + body.width() + "x" + body.height()
-				+ " item " + p.width() + "x" + p.height() + " sizes " + p.sizes() + " rotations " + p.rotations();
-		why += " first: " + itemProblem(p, body.x1(), body.y1()) + " / centre: " + itemProblem(p, body.x1() + 1, body.y1() + 1);
-		{
-			CharSequence m = p.placable(body.x1() + 1, body.y1() + 1, 0, 0);
-			why += " | msg " + (m == null ? "null" : m.getClass().getName() + " len " + m.length() + " '" + m + "'")
-					+ " in " + ins.is(body.x1() + 1, body.y1() + 1) + " ftile " + SETT.ROOMS().fData.tile.is(body.x1() + 1, body.y1() + 1)
-					+ " placer.size " + placer.size() + " class " + p.getClass().getSimpleName()
-					+ " groups " + b.constructor().pgroups().size();
-			String sizes = "";
-			for (int sz = 0; sz < p.sizes(); sz++) {
-				p.sizeSet(sz);
-				sizes += " s" + sz + "=" + p.width() + "x" + p.height() + ":" + itemProblem(p, body.x1(), body.y1());
-			}
-			p.sizeSet(0);
-			why += " |" + sizes;
-		}
-		int placed = 0;
-		for (int k = 0; k < items; k++) {
-			boolean ok = false;
-			for (int r = 0; r < p.rotations() && !ok; r++) {
-			p.rotSet(r);
-			for (int y = body.y1() - 1; y < body.y2() && !ok; y++)
-				for (int x = body.x1() - 1; x < body.x2() && !ok; x++)
-					if (fitsItem(p, x, y)) {
-						for (int dy = 0; dy < p.height(); dy++)
-							for (int dx = 0; dx < p.width(); dx++)
-								p.place(x + dx, y + dy, dx, dy);
-						p.afterPlaced(x, y);
-						ok = true;
-					}
-			}
-			if (!ok)
-				break;
-			placed++;
-		}
-		CharSequence problem = placer.createProblem();
-		if (problem != null && placer.createProblemWalls()) { // the doorway tool on the first wall tile beside the plan
-			outer: for (int y = body.y2(); y >= body.y1() - 1; y--)
-				for (int x = body.x1() - 1; x <= body.x2(); x++) {
-					PlanBox tile = new PlanBox(new snake2d.util.datatypes.Rec(x, x + 1, y, y + 1));
-					if (ins.is(x, y) || placer.placerDoor.isPlacable(x, y, tile, view.tool.PLACER_TYPE.SQUARE) != null)
+		snake2d.util.datatypes.COORDINATE c = settlement.room.main.throne.THRONE.coo();
+		for (int d = 3; d < 150; d++)
+			for (int y = c.y() - d; y <= c.y() + d; y++)
+				for (int x = c.x() - d; x <= c.x() + d; x++) {
+					boolean ring = y == c.y() - d || y == c.y() + d || x == c.x() - d || x == c.x() + d;
+					if (!ring || !fitsItem(p, x, y))
 						continue;
-					boolean side = false;
-					for (int i = 0; i < snake2d.util.datatypes.DIR.ORTHO.size(); i++)
-						side |= ins.is(x + snake2d.util.datatypes.DIR.ORTHO.get(i).x(), y + snake2d.util.datatypes.DIR.ORTHO.get(i).y());
-					if (!side)
-						continue;
-					placer.placerDoor.place(x, y, tile, view.tool.PLACER_TYPE.SQUARE);
-					break outer;
+					for (int dy = 0; dy < p.height(); dy++)
+						for (int dx = 0; dx < p.width(); dx++)
+							p.place(x + dx, y + dy, dx, dy);
+					p.afterPlaced(x, y);
+					String r = which + " depot " + p.width() + "x" + p.height() + " (size " + p.size() + ") placed at " + x + "," + y;
+					placer.init(null, 0); // the construction tool closing
+					return r;
 				}
-			problem = placer.createProblem();
-		}
-		if (problem != null) {
-			placer.init(null, 0);
-			return "failed: the " + which + " depot plan at " + at + " (" + placed + " crates): " + problem + " [" + why + "]";
-		}
-		placer.create(); // SFrame's Build: in a session the create hook makes it one command
-		boolean captured = ins.area() > 0; // a vanilla create leaves the placer empty
+		String why = itemProblem(p, c.x() + 5, c.y() + 5);
 		placer.init(null, 0);
-		return which + " depot " + w + "x" + h + " at " + at + " with " + placed + " crates built, captured " + captured;
-	}
-
-	private static boolean fitsArea(view.tool.PlacableMulti tool, int x1, int y1, int w, int h) {
-		PlanBox box = new PlanBox(new snake2d.util.datatypes.Rec(x1, x1 + w, y1, y1 + h));
-		for (int y = y1; y < y1 + h; y++)
-			for (int x = x1; x < x1 + w; x++)
-				if (!SETT.IN_BOUNDS(x, y) || tool.isPlacable(x, y, box, view.tool.PLACER_TYPE.SQUARE) != null)
-					return false;
-		return true;
+		return "failed: no spot for the " + which + " depot (" + why + ")";
 	}
 
 	private static String itemProblem(view.tool.PlacableFixed p, int x1, int y1) {
