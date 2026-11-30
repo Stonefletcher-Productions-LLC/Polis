@@ -49,8 +49,8 @@ def ended(evs):
 
 
 # speeds by host step: (from step, who presses, speed)
-SPEEDS = [(0, "host", 1), (1500, "join", 5), (5000, "host", 25), (9000, "host", 1), (10200, "join", 25),
-          (14000, "host", 5), (17000, "join", 1), (18000, "host", 25), (23000, "join", 5), (26000, "host", 25),
+SPEEDS = [(0, "host", 1), (3000, "join", 5), (5000, "host", 25), (9000, "host", 1), (12000, "join", 25),
+          (14000, "host", 5), (17000, "join", 1), (19000, "host", 25), (23000, "join", 5), (26000, "host", 25),
           (TOTAL - 3500, "host", 5)]
 PROBES = [12500, 21500, TOTAL - 1200]  # quiet steps: no change in the 1500 steps before each
 QUIET = 1500
