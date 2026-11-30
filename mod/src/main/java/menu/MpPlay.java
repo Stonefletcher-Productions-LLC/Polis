@@ -67,8 +67,12 @@ final class MpPlay implements ACTION {
 	private final MpClosed closed;
 	/** Co-op: the host's landing, which every PC loads before the game starts (spec §5 Co-op). */
 	private final MpCoopStart coopStart;
-	/** Host, co-op: the players the pace waits for, as last set; a player who leaves is dropped from it. */
-	private int pacedPlayers;
+	/** Co-op: a player who joins the running game, and the hold every PC loads the host's game at for them. */
+	private final MpCoopJoin coopJoin;
+	/** Whether the next frame runs: not once this PC's engine session ended in play (a Leave, a save that ended it). */
+	private final sosgsgmp.session.PlayGate gate = new sosgsgmp.session.PlayGate();
+	/** Host, co-op: the PCs the pace waits for, as last set; a player who leaves is dropped from it, one who joins added. */
+	private int[] pacedPcs = new int[0];
 
 	MpPlay(SetupSession setup, EnginePlay engine, WorldSetupAdapter game, MpLog log, MpSaves saves, MpExit exit, MpReports reports) {
 		this.setup = setup;
@@ -88,18 +92,27 @@ final class MpPlay implements ACTION {
 		this.hotJoin = new MpHotJoin(setup, game, saves, log, autopilot);
 		this.closed = new MpClosed(setup, engine, game);
 		this.coopStart = new MpCoopStart(setup, engine, game, log, autopilot);
+		this.coopJoin = new MpCoopJoin(setup, engine, game, saves, log, autopilot);
 	}
 
 	@Override
 	public void exe() {
+		// the session ended here, in the last frame or by a button since (a Leave): the game keeps this action until it
+		// leaves for the menu, and it does nothing more
+		if (!gate.after(setup.playing(), engine.active()))
+			return;
 		try {
 			frame();
 		} catch (RuntimeException | Error e) {
 			// the mod's per-frame boundary: the playtest log keeps what broke, and the game reports it as before
 			log.error("the game over the network failed at step " + (engine.active() ? engine.step() : -1), e);
+			if (autopilot != null)
+				autopilot.fatal(e); // a test game never leaves the game's error window on the screen
 			throw e;
 		}
 		log.frame(desync, exit);
+		if (!gate.after(setup.playing(), engine.active()))
+			log.line("this PC's engine session has ended: the game over the network stops here");
 	}
 
 	private void frame() {
@@ -111,14 +124,14 @@ final class MpPlay implements ACTION {
 			setup.update();
 			coopStart.frame();
 			if (!setup.playing() && !setup.closed() && setup.factions().started()) {
-				engine.start(setup.isHost(), otherPcs(setup));
-				pacedPlayers = setup.players().size();
+				pacedPcs = otherPcs(setup);
+				engine.start(setup.isHost(), pacedPcs);
 				setup.play(engine);
 			}
-			if (setup.playing() && setup.coop() && setup.isHost() && setup.players().size() != pacedPlayers) {
-				pacedPlayers = setup.players().size(); // co-op: a player left, and the city plays on without their PC
-				engine.pace(true, otherPcs(setup));
-				log.line("co-op: the pace waits for PCs " + java.util.Arrays.toString(otherPcs(setup)) + " from step " + engine.step());
+			if (setup.playing() && setup.coop() && setup.isHost() && !java.util.Arrays.equals(otherPcs(setup), pacedPcs)) {
+				pacedPcs = otherPcs(setup); // co-op: a player left or joined, and the city plays on with the PCs there
+				engine.pace(true, pacedPcs);
+				log.line("co-op: the pace waits for PCs " + java.util.Arrays.toString(pacedPcs) + " from step " + engine.step());
 			}
 			if (setup.playing()) {
 				setup.exchange();
@@ -145,7 +158,10 @@ final class MpPlay implements ACTION {
 				if (!setup.coop()) // co-op: one city, nobody else's to view or station at (spec §5 Co-op)
 					views.frame();
 				saves.frame();
-				hotJoin.frame(); // after the saves: the snapshot and the founding save it waits for are done in their frame
+				if (setup.coop())
+					coopJoin.frame(); // co-op: a join while the game runs, one load for every PC (spec §5 Co-op)
+				else
+					hotJoin.frame(); // after the saves: the snapshot and the founding save it waits for are done in their frame
 				if (hotJoin.ended())
 					return;
 				exit.frame(); // after the saves: a save that ends the session ends it in the frame it is done

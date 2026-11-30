@@ -1006,6 +1006,8 @@ public final class MpAutopilot {
 			}
 			return;
 		}
+		if (setup.playing() && !engine.active())
+			return; // the session ended here: nothing calls the engine any more
 		if (VIEW.inters().load.isActivated())
 			VIEW.inters().load.deactivate(); // vanilla's "click to continue" after a load holds the game until a click
 		if (first("ingame"))
@@ -1019,7 +1021,9 @@ public final class MpAutopilot {
 		if (!setup.playing())
 			return;
 		if (first("go")) {
-			event("go", String.format(Locale.ROOT, "\"speed\":%.2f,\"paused\":%b", GAME.SPEED.speedTarget(), GAME.SPEED.isPaused()));
+			event("go", String.format(Locale.ROOT, "\"speed\":%.2f,\"paused\":%b,\"step\":%d", GAME.SPEED.speedTarget(),
+					GAME.SPEED.isPaused(), engine.step()));
+			hashedAt = engine.step() / HASH_EVERY * HASH_EVERY; // a PC joining a running co-op game has no hash before its join
 		}
 		if (host && speed > 0 && first("speed"))
 			GAME.SPEED.speedSet(speed);
@@ -1038,8 +1042,13 @@ public final class MpAutopilot {
 			event("freeze", "\"step\":" + engine.step());
 		}
 		if (quit >= 0 && engine.step() >= quit && !quitPreview(exit) && first("quit")) {
+			long at = engine.step();
 			exit.quitConfirmed(true); // the escape menu's Exit, confirmed
-			event("quit", "\"step\":" + engine.step());
+			event("quit", "\"step\":" + at);
+			if (!engine.active()) { // co-op: this PC left at once (spec §5 Co-op), and the game closes
+				CORE.annihilate();
+				return;
+			}
 		}
 		if (saves.changes() != shownSaves) {
 			shownSaves = saves.changes();
@@ -1182,6 +1191,15 @@ public final class MpAutopilot {
 			throw new IllegalStateException("SOSGSGMP autopilot: corrupt", e);
 		}
 		event("corrupt", "\"step\":" + step);
+	}
+
+	/**
+	 * The game over the network broke on this PC: the event says what, and the test game stops dead instead of leaving the
+	 * game's error window on the screen of whoever uses the PC; its playtest log and crash files keep the rest.
+	 */
+	void fatal(Throwable e) {
+		event("error", "\"what\":\"" + clean(String.valueOf(e)) + "\"");
+		Runtime.getRuntime().halt(3);
 	}
 
 	/** The load is done: this PC's world hash, the view it shows, and every human's titles (spec §5 Titles). */
@@ -1530,11 +1548,15 @@ public final class MpAutopilot {
 	 * with a GUI preview).
 	 */
 	boolean acceptJoin(java.util.function.Consumer<String> say) {
-		return !stageChat("joinask", say) && first("acceptjoin");
+		return !stageChat("joinask", say) && first("acceptjoin" + joinAnswers); // each ask once: co-op takes several
 	}
+
+	/** Host: the answers given so far, one per ask. */
+	private int joinAnswers;
 
 	/** Host: the answer {@link #acceptJoin} gives: true for Accept (the default), false for Refuse. */
 	boolean joinAccepted() {
+		joinAnswers++;
 		event("joinanswer", "\"accept\":" + !refuseJoin);
 		return !refuseJoin;
 	}
