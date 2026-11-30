@@ -473,7 +473,7 @@ public final class AiLog {
                 }
                 applier.ownCommandReached(payload);
             }
-            (due.pc == AiEntry.AI ? recentAi : recentOrders).add(due);
+            (due.pc == AiEntry.AI ? recentAi : recentOrders).add(due, recorded);
             applied++;
             appliedByKind[due.kind]++;
             if (due.pc != AiEntry.AI && !skipped && due.kind != AiEntry.COMMANDERS && due.kind != AiEntry.HOLD
@@ -871,18 +871,21 @@ public final class AiLog {
     }
 
     /** The last {@link #RECENT} entries applied, in a ring. */
+    /** The entries applied last, each with its number in the applied ring: the recorder's {@code seq} (N9). */
     private static final class Recent {
         private final AiEntry[] ring = new AiEntry[RECENT];
+        private final long[] numbers = new long[RECENT];
         private long count;
 
-        void add(AiEntry e) {
+        void add(AiEntry e, long number) {
+            numbers[(int) (count % RECENT)] = number;
             ring[(int) (count++ % RECENT)] = e;
         }
 
         List<String> lines() {
             List<String> lines = new ArrayList<>();
             for (long i = Math.max(0, count - RECENT); i < count; i++) {
-                lines.add(ring[(int) (i % RECENT)].line());
+                lines.add(ring[(int) (i % RECENT)].line(numbers[(int) (i % RECENT)]));
             }
             return lines;
         }
