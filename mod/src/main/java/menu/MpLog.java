@@ -76,6 +76,8 @@ final class MpLog {
 	private boolean battleAwaiting;
 	private DesyncHold hold;
 	private long desyncStep = -1;
+	/** The desync whose report values were logged (the engine's detail, a round trip after it). */
+	private long detailStep = -1;
 	/** The engine's last speed line logged (SOS-94): each change of the agreed speed's reason is logged once. */
 	private String speedNotice;
 	private long resyncedStep = -1;
@@ -630,6 +632,13 @@ final class MpLog {
 			line("this PC's engine found a desync at step " + d + (report == null ? "" : ":\n" + report));
 		}
 		desyncStep = d;
+		if (d >= 0 && d != detailStep) {
+			String detail = engine.desyncDetail();
+			if (detail != null) {
+				detailStep = d;
+				line("desync at step " + d + ", the city report's values that differ (this PC's, the other's):\n" + detail);
+			}
+		}
 		if (desync.resyncedStep() > resyncedStep) {
 			resyncedStep = desync.resyncedStep();
 			line("world resync loaded at step " + resyncedStep);
