@@ -18,6 +18,7 @@ import game.save.Savable;
 import settlement.entity.ENTETIES;
 import settlement.entity.ENTITY;
 import settlement.entity.animal.Animal;
+import settlement.entity.humanoid.Humanoid;
 import settlement.main.SETT;
 import settlement.room.main.ROOMS;
 import settlement.room.main.RoomBlueprint;
@@ -245,15 +246,33 @@ public final class GameCity {
         }
     }
 
-    /** A person or animal as ENTETIES.save writes it: its kind, then its own save. */
+    /**
+     * A person or animal as ENTETIES.save writes it: its kind, then its own save, with a person's
+     * {@code Humanoid.relTimer} written as 0. That timer is the walk animation's: only drawing writes it (HSprite.render
+     * adds the frame's time while the person walks on this PC's screen, zero when they stand), and nothing but drawing
+     * reads it, so it follows what each PC has on screen and how fast it draws (a camera tour on one copy: 11 of 105
+     * people differ at bytes 16 to 19 from the end). Every other byte of the person is the simulation's.
+     */
     private void entity(FilePutter p, int i) throws Throwable {
         ENTITY e = ents[i];
         if (e == null) {
             p.i(0);
             return;
         }
-        p.i(e instanceof Animal ? 1 : 2);
-        ENTITY_SAVE.invokeExact(e, p);
+        if (e instanceof Animal) {
+            p.i(1);
+            ENTITY_SAVE.invokeExact(e, p);
+            return;
+        }
+        p.i(2);
+        Humanoid h = (Humanoid) e;
+        float drawn = h.relTimer;
+        h.relTimer = 0; // back before anything else runs: hashing is inside the step, drawing is not
+        try {
+            ENTITY_SAVE.invokeExact(e, p);
+        } finally {
+            h.relTimer = drawn;
+        }
     }
 
     // ------------------------------------------------------------ the parts (once per load)
@@ -464,7 +483,9 @@ public final class GameCity {
         if (at.length == 0) {
             return "  (not kept)" + System.lineSeparator();
         }
-        StringBuilder b = new StringBuilder();
+        // the items as they are now, which is when this PC noticed: another PC's list compares item by item only when
+        // it was made at the same step (a PC that noticed later lists every moving person as different)
+        StringBuilder b = new StringBuilder(String.format(Locale.ROOT, "  (items as at step %d)%n", sosdet.Engine.step()));
         for (int part : at) {
             describe(b, part);
         }
@@ -524,6 +545,49 @@ public final class GameCity {
             }
         }
         return null;
+    }
+
+    /**
+     * The rig's item dump: every item of the fixed parts whose name starts with {@code prefix}, now, as hashed: the
+     * item's name, its byte count and its bytes in hex, one line each. Not for the step.
+     */
+    public String itemsDump(String prefix) {
+        parts();
+        StringBuilder b = new StringBuilder();
+        for (Part p : parts) {
+            for (int i = 0; i < p.saves.length; i++) {
+                if (!p.items[i].startsWith(prefix)) {
+                    continue;
+                }
+                item(p.saves[i]);
+                byte[] bytes = codec.written();
+                b.append(p.items[i].replace(' ', '_')).append(' ').append(bytes.length).append(' ');
+                for (byte x : bytes) {
+                    b.append(Character.forDigit((x >> 4) & 15, 16)).append(Character.forDigit(x & 15, 16));
+                }
+                b.append('\n');
+            }
+        }
+        return b.toString();
+    }
+
+    /** The rig's entity dump: the last slot in use now. Not for the step. */
+    public int lastSlot() {
+        parts();
+        return lastEntity();
+    }
+
+    /**
+     * The rig's entity dump: the person or animal in {@code slot} now, as a part hashes it (its kind, then its save);
+     * null for an empty slot. Two copies' dumps compare byte by byte to the field. Not for the step.
+     */
+    public byte[] entityBytes(int slot) {
+        parts();
+        if (ents[slot] == null) {
+            return null;
+        }
+        entityHash(slot);
+        return codec.written();
     }
 
     /**

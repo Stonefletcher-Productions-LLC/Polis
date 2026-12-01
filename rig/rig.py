@@ -785,6 +785,15 @@ def main():
     ap.add_argument("--city-dump", default="",
                     help="STEP:NAME: at that step every copy writes the save data of the first city part whose name holds"
                          " NAME (spaces as _), as the engine hashes it (<tag>-citydump-<step>.bin), to compare byte by byte")
+    ap.add_argument("--entity-dump", default="",
+                    help="steps (e.g. 600,1200) at which every copy writes every person's and animal's save data as the"
+                         " city section hashes it (<tag>-entities-<step>.txt in its rig folder): diff two copies' files")
+    ap.add_argument("--dump-at-hold", action="store_true",
+                    help="at a desync hold every copy writes its people's bytes, its rooms field by field and its room"
+                         " types' bytes (<tag>-entities/rooms/roomtypes-<hold step>.txt): every copy holds at the same step")
+    ap.add_argument("--rooms-dump", default="",
+                    help="steps at which every copy writes every saved room field by field (<tag>-rooms-<step>.txt in its"
+                         " rig folder): diff two copies' files to the room and field")
     ap.add_argument("--city-parts", default="",
                     help="steps (e.g. 600,1200) at which every copy writes each city part's bytes, save time and hash"
                          " (<tag>-cityparts-<step>.txt in its rig folder), inside the step")
@@ -1274,6 +1283,12 @@ def main():
             c.send("citydump %d %s" % (int(at), name.replace(" ", "_")), "citydump")
         for at in [int(x) for x in args.city_parts.split(",") if x]:
             c.send("cityparts %d" % at, "cityparts")
+        for at in [int(x) for x in args.entity_dump.split(",") if x]:
+            c.send("entitydump %d" % at, "entitydump")
+        for at in [int(x) for x in args.rooms_dump.split(",") if x]:
+            c.send("roomsdump %d" % at, "roomsdump")
+        if args.dump_at_hold:
+            c.send("dumpathold", "dumpathold")
         if args.link_delay:
             c.send("link %d %d" % link_delay, "link")
         if c.k == 1 and len(copies) > 1 and args.pace_lead > 0:
