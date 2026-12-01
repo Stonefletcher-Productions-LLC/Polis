@@ -263,6 +263,9 @@ public final class Rig implements SCRIPT {
         private String cityDumpName;
         private final List<Long> entityDumpSteps = new ArrayList<>();
         private final List<Long> roomsDumpSteps = new ArrayList<>();
+        /** dumpathold: at a desync hold, every copy dumps its people, rooms and room types (at the same step). */
+        private boolean dumpAtHold;
+        private boolean heldDumped;
         /** The player action room-tour: every that many steps this copy opens and hovers the next room's panel (0: off). */
         private int roomEvery;
         private int roomNext;
@@ -962,6 +965,11 @@ public final class Rig implements SCRIPT {
                 throw new IllegalStateException("SOSDET rig: hash file", e);
             }
             Desync d = Engine.desync();
+            sosdet.DesyncHold hold = Engine.desyncHold();
+            if (dumpAtHold && d != null && !heldDumped && hold != null && Engine.step() >= hold.holdStep) {
+                heldDumped = true; // every copy holds at the same step: its state there compares field by field
+                heldDump(Engine.step());
+            }
             if (d != null && !desyncReported) {
                 desyncReported = true;
                 try {
@@ -1138,6 +1146,19 @@ public final class Rig implements SCRIPT {
                     return;
                 }
             }
+        }
+
+        /** At a desync hold (outside the step): the people's bytes, the rooms field by field, the room types' bytes. */
+        private void heldDump(long step) {
+            entityDump(step);
+            roomsDump(step);
+            try {
+                Files.write(dir.resolve(tag + "-roomtypes-" + step + ".txt"),
+                        cityProbe.itemsDump("room ").getBytes(StandardCharsets.UTF_8));
+            } catch (IOException e) {
+                throw new IllegalStateException("SOSDET rig: cannot write the room types dump", e);
+            }
+            event("helddumped", "\"step\":" + step);
         }
 
         /** Every saved room, field by field, at this step (inside it). */
@@ -1845,6 +1866,10 @@ public final class Rig implements SCRIPT {
                 cityDumpStep = Long.parseLong(c[1]);
                 cityDumpName = c[2].replace('_', ' ');
                 event("citydump", "\"step\":" + cityDumpStep);
+                return;
+            case "dumpathold":
+                dumpAtHold = true;
+                event("dumpathold", "\"on\":true");
                 return;
             case "roomsdump":
                 roomsDumpSteps.add(Long.parseLong(c[1]));

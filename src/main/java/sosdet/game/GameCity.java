@@ -526,6 +526,30 @@ public final class GameCity {
         return null;
     }
 
+    /**
+     * The rig's item dump: every item of the fixed parts whose name starts with {@code prefix}, now, as hashed: the
+     * item's name, its byte count and its bytes in hex, one line each. Not for the step.
+     */
+    public String itemsDump(String prefix) {
+        parts();
+        StringBuilder b = new StringBuilder();
+        for (Part p : parts) {
+            for (int i = 0; i < p.saves.length; i++) {
+                if (!p.items[i].startsWith(prefix)) {
+                    continue;
+                }
+                item(p.saves[i]);
+                byte[] bytes = codec.written();
+                b.append(p.items[i].replace(' ', '_')).append(' ').append(bytes.length).append(' ');
+                for (byte x : bytes) {
+                    b.append(Character.forDigit((x >> 4) & 15, 16)).append(Character.forDigit(x & 15, 16));
+                }
+                b.append('\n');
+            }
+        }
+        return b.toString();
+    }
+
     /** The rig's entity dump: the last slot in use now. Not for the step. */
     public int lastSlot() {
         parts();
