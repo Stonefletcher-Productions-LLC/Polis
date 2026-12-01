@@ -526,6 +526,25 @@ public final class GameCity {
         return null;
     }
 
+    /** The rig's entity dump: the last slot in use now. Not for the step. */
+    public int lastSlot() {
+        parts();
+        return lastEntity();
+    }
+
+    /**
+     * The rig's entity dump: the person or animal in {@code slot} now, as a part hashes it (its kind, then its save);
+     * null for an empty slot. Two copies' dumps compare byte by byte to the field. Not for the step.
+     */
+    public byte[] entityBytes(int slot) {
+        parts();
+        if (ents[slot] == null) {
+            return null;
+        }
+        entityHash(slot);
+        return codec.written();
+    }
+
     /**
      * The rig's probe: every part now, one line each: index, name, bytes, the first hash's and the warm hashes' times in
      * microseconds (min, median, max of {@link #REPEATS}), hash. Not for the step: it allocates and takes long.

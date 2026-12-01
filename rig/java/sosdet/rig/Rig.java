@@ -119,6 +119,9 @@ import view.main.VIEW;
  *                                       contains &lt;name&gt; (spaces as _), to &lt;tag&gt;-citydump-&lt;step&gt;.bin
  *   cityparts &lt;step&gt;                    at that step, inside it: every city part's bytes, save time and hash, to
  *                                       &lt;tag&gt;-cityparts-&lt;step&gt;.txt (the city section, SOS city hash)
+ *   entitydump &lt;step&gt;                   at that step, inside it: every person's and animal's save data as the city
+ *                                       section hashes it, one line each (slot, kind, id, bytes, hex), to
+ *                                       &lt;tag&gt;-entities-&lt;step&gt;.txt: two copies' files diff to the person and field
  *   resyncat &lt;step&gt; &lt;save&gt; &lt;state&gt;     host: hold the run at that step, save the resync there and load it
  *   resyncnow &lt;save&gt; &lt;state&gt;           host: save the resync at the current step and load it
  *   resyncload &lt;save&gt; &lt;state&gt;          peer: load the host's resync and run on from its step
@@ -256,6 +259,10 @@ public final class Rig implements SCRIPT {
         private final List<Long> cityPartsSteps = new ArrayList<>();
         private long cityDumpStep = -1;
         private String cityDumpName;
+        private final List<Long> entityDumpSteps = new ArrayList<>();
+        /** The player action camera-tour: every that many steps this copy's camera moves to the next person (0: off). */
+        private int cameraEvery;
+        private int cameraNext;
         // pacing (SOS-38, in the engine since SOS-42): the host runs at most that many steps past its slowest peer
         private long paceLead;
         /** A slow link to the other copies (SOS-94): what this copy reads from them arrives late. */
@@ -428,6 +435,12 @@ public final class Rig implements SCRIPT {
             }
             if (step == cityDumpStep) {
                 cityDump(step);
+            }
+            if (entityDumpSteps.contains(step)) {
+                entityDump(step);
+            }
+            if (cameraEvery > 0 && step % cameraEvery == 0) {
+                later(this::cameraMove);
             }
             try {
                 log.write(step + "," + Long.toHexString(stateHash()) + "," + men() + ","
@@ -1063,6 +1076,54 @@ public final class Rig implements SCRIPT {
                 throw new IllegalStateException("SOSDET rig: cannot write the city dump", e);
             }
             event("citydumped", "\"step\":" + step + ",\"bytes\":" + bytes.length);
+        }
+
+        /** Every person's and animal's save data at this step, as the city section hashes it, one line each. */
+        private void entityDump(long step) {
+            if (cityProbe == null) {
+                cityProbe = new sosdet.game.GameCity();
+            }
+            StringBuilder b = new StringBuilder();
+            ENTITY[] all = SETT.ENTITIES().getAllEnts();
+            int last = cityProbe.lastSlot();
+            for (int i = 0; i <= last; i++) {
+                byte[] bytes = cityProbe.entityBytes(i);
+                if (bytes == null) {
+                    continue;
+                }
+                b.append(i).append(' ').append(all[i].getClass().getSimpleName()).append(' ').append(all[i].id())
+                        .append(' ').append(bytes.length).append(' ');
+                for (byte x : bytes) {
+                    b.append(Character.forDigit((x >> 4) & 15, 16)).append(Character.forDigit(x & 15, 16));
+                }
+                b.append('\n');
+            }
+            try {
+                Files.write(dir.resolve(tag + "-entities-" + step + ".txt"), b.toString().getBytes(StandardCharsets.UTF_8));
+            } catch (IOException e) {
+                throw new IllegalStateException("SOSDET rig: cannot write the entity dump", e);
+            }
+            event("entitydumped", "\"step\":" + step);
+        }
+
+        /**
+         * The player action camera-tour (outside the step): this copy's camera goes to the next person in the city, at
+         * zoom 0, 1 or 2 in turn, so this copy draws people the others don't (per-PC draw writes, engine ADR 0006).
+         */
+        private void cameraMove() {
+            ENTITY[] all = SETT.ENTITIES().getAllEnts();
+            int last = SETT.ENTITIES().Imax();
+            for (int n = 0; n <= last; n++) {
+                int i = (cameraNext + n * 97) % (last + 1);
+                ENTITY e = all[i];
+                if (e instanceof Humanoid && !e.isRemoved()) {
+                    cameraNext = (i + 211) % (last + 1);
+                    view.subview.GameWindow w = VIEW.s().getWindow();
+                    w.setZoomout((int) (Engine.step() / cameraEvery % 3));
+                    w.centerAt(e.body().cX(), e.body().cY());
+                    return;
+                }
+            }
         }
 
         /** Host: saves the resync at the current step (between steps), then loads it like every peer. */
@@ -1735,6 +1796,10 @@ public final class Rig implements SCRIPT {
                 cityDumpName = c[2].replace('_', ' ');
                 event("citydump", "\"step\":" + cityDumpStep);
                 return;
+            case "entitydump":
+                entityDumpSteps.add(Long.parseLong(c[1]));
+                event("entitydump", "\"step\":" + c[1]);
+                return;
             case "cityparts":
                 cityPartsSteps.add(Long.parseLong(c[1]));
                 event("cityparts", "\"step\":" + c[1]);
@@ -1930,6 +1995,10 @@ public final class Rig implements SCRIPT {
         }
 
         private void playerAction(String[] a) {
+            if (a[0].equals("camera-tour")) { // camera-tour <steps>: this copy's camera visits a person every <steps> steps
+                cameraEvery = Integer.parseInt(a[1]);
+                return;
+            }
             if (!(LawActions.run(a) || RoomActions.run(a) || EmploymentActions.run(a) || MilitaryActions.run(a)
                     || NameActions.run(a) || ToolActions.run(a) || CopyActions.run(a)
                     || WorldActions.run(a))) {
