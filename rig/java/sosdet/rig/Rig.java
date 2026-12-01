@@ -122,6 +122,8 @@ import view.main.VIEW;
  *   entitydump &lt;step&gt;                   at that step, inside it: every person's and animal's save data as the city
  *                                       section hashes it, one line each (slot, kind, id, bytes, hex), to
  *                                       &lt;tag&gt;-entities-&lt;step&gt;.txt: two copies' files diff to the person and field
+ *   roomsdump &lt;step&gt;                    at that step, inside it: every saved room, field by field, to
+ *                                       &lt;tag&gt;-rooms-&lt;step&gt;.txt (RoomStateDump): two copies' files diff to the field
  *   resyncat &lt;step&gt; &lt;save&gt; &lt;state&gt;     host: hold the run at that step, save the resync there and load it
  *   resyncnow &lt;save&gt; &lt;state&gt;           host: save the resync at the current step and load it
  *   resyncload &lt;save&gt; &lt;state&gt;          peer: load the host's resync and run on from its step
@@ -260,6 +262,10 @@ public final class Rig implements SCRIPT {
         private long cityDumpStep = -1;
         private String cityDumpName;
         private final List<Long> entityDumpSteps = new ArrayList<>();
+        private final List<Long> roomsDumpSteps = new ArrayList<>();
+        /** The player action room-tour: every that many steps this copy opens and hovers the next room's panel (0: off). */
+        private int roomEvery;
+        private int roomNext;
         /** The player action camera-tour: every that many steps this copy's camera moves to the next person (0: off). */
         private int cameraEvery;
         private int cameraNext;
@@ -439,8 +445,14 @@ public final class Rig implements SCRIPT {
             if (entityDumpSteps.contains(step)) {
                 entityDump(step);
             }
+            if (roomsDumpSteps.contains(step)) {
+                roomsDump(step);
+            }
             if (cameraEvery > 0 && step % cameraEvery == 0) {
                 later(this::cameraMove);
+            }
+            if (roomEvery > 0 && step % roomEvery == 0) {
+                later(this::roomVisit);
             }
             try {
                 log.write(step + "," + Long.toHexString(stateHash()) + "," + men() + ","
@@ -1121,9 +1133,47 @@ public final class Rig implements SCRIPT {
                     view.subview.GameWindow w = VIEW.s().getWindow();
                     w.setZoomout((int) (Engine.step() / cameraEvery % 3));
                     w.centerAt(e.body().cX(), e.body().cY());
+                    e.hover(VIEW.hoverBox()); // the person's tooltip, then their panel, as the mouse would
+                    e.click();
                     return;
                 }
             }
+        }
+
+        /** Every saved room, field by field, at this step (inside it). */
+        private void roomsDump(long step) {
+            String text = RoomStateDump.dump();
+            try {
+                Files.write(dir.resolve(tag + "-rooms-" + step + ".txt"), text.getBytes(StandardCharsets.UTF_8));
+            } catch (IOException e) {
+                throw new IllegalStateException("SOSDET rig: cannot write the rooms dump", e);
+            }
+            event("roomsdumped", "\"step\":" + step);
+        }
+
+        /**
+         * The player action room-tour (outside the step): this copy's camera goes to the next room (every other visit a
+         * stockpile, the warehouse panel), hovers it and opens its panel, as a player's mouse would; nothing is a command.
+         */
+        private void roomVisit() {
+            List<settlement.room.main.RoomInstance> all = new ArrayList<>();
+            for (settlement.room.main.RoomBlueprintIns<?> b : SETT.ROOMS().ins()) {
+                if ((roomNext & 1) == 0 && b != SETT.ROOMS().STOCKPILE) {
+                    continue;
+                }
+                for (int i = 0; i < b.instancesSize(); i++) {
+                    all.add(b.getInstance(i));
+                }
+            }
+            if (all.isEmpty()) {
+                roomNext++;
+                return;
+            }
+            settlement.room.main.RoomInstance r = all.get((roomNext / 2 * 7) % all.size());
+            roomNext++;
+            VIEW.s().getWindow().centerAtTile(r.mX(), r.mY());
+            VIEW.s().ui.rooms.hover(VIEW.hoverBox(), r, r.mX(), r.mY());
+            VIEW.s().ui.rooms.open(r);
         }
 
         /** Host: saves the resync at the current step (between steps), then loads it like every peer. */
@@ -1796,6 +1846,10 @@ public final class Rig implements SCRIPT {
                 cityDumpName = c[2].replace('_', ' ');
                 event("citydump", "\"step\":" + cityDumpStep);
                 return;
+            case "roomsdump":
+                roomsDumpSteps.add(Long.parseLong(c[1]));
+                event("roomsdump", "\"step\":" + c[1]);
+                return;
             case "entitydump":
                 entityDumpSteps.add(Long.parseLong(c[1]));
                 event("entitydump", "\"step\":" + c[1]);
@@ -1997,6 +2051,10 @@ public final class Rig implements SCRIPT {
         private void playerAction(String[] a) {
             if (a[0].equals("camera-tour")) { // camera-tour <steps>: this copy's camera visits a person every <steps> steps
                 cameraEvery = Integer.parseInt(a[1]);
+                return;
+            }
+            if (a[0].equals("room-tour")) { // room-tour <steps>: this copy opens and hovers a room's panel every <steps> steps
+                roomEvery = Integer.parseInt(a[1]);
                 return;
             }
             if (!(LawActions.run(a) || RoomActions.run(a) || EmploymentActions.run(a) || MilitaryActions.run(a)
