@@ -759,6 +759,11 @@ public final class EnginePlay implements EnginePort {
         return Engine.commandName(id);
     }
 
+    /** What a command's first argument names (6000 toolArea: the area tool), "" when nothing (session 2). */
+    public String commandDetail(int id, int arg) {
+        return Engine.commandDetail(id, arg);
+    }
+
     /** The world armies' orders and creations after {@code afterSeq}, into {@code out}; how many were lost (SOS-249). */
     public long armyOrders(long afterSeq, java.util.List<sosdet.ArmyOrder> out) {
         return Engine.armyOrders(afterSeq, out);

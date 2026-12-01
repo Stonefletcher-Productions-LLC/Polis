@@ -20,6 +20,8 @@ import sosgsgmp.log.SameLine;
 final class MpEngineRings {
 
 	private static final int WORLD_COMMANDS = 7000, LAST_WORLD_COMMAND = 8199;
+	/** The engine's 6000 toolArea: an area tool's drag, its tool named in the log. */
+	private static final int AREA_TOOL = 6000;
 
 	private final EnginePlay engine;
 	private final Recorder recorder;
@@ -61,9 +63,12 @@ final class MpEngineRings {
 		for (Applied a : applied) {
 			appliedSeq = a.seq();
 			boolean command = a.command() >= 0;
-			if (recorder != null)
-				recorder.recordAt(a.step(), command ? Recorder.COMMAND : Recorder.AI, a.pc(), a.div(), a.seq(),
-						(command ? a.command() : a.kind()) | (a.skipped() ? 1 << 16 : 0));
+			if (recorder != null) // a command's first argument in A's high half: tools\recorder.py names the area tool's key
+				recorder.recordAt(a.step(), command ? Recorder.COMMAND : Recorder.AI, a.pc(), a.div(),
+						(a.seq() & 0xFFFFFFFFL) | (long) a.arg() << 32, (command ? a.command() : a.kind()) | (a.skipped() ? 1 << 16 : 0));
+			if (command && a.command() == AREA_TOOL) // which area tool (session 2: 32 toolArea commands, no tool named)
+				out.line("command at step " + a.step() + ": " + engine.commandName(a.command()) + " (" + a.command() + "), "
+						+ engine.commandDetail(a.command(), a.arg()) + ", PC " + a.pc() + (a.skipped() ? ", skipped" : ""));
 			if (command && a.command() >= WORLD_COMMANDS && a.command() <= LAST_WORLD_COMMAND)
 				out.line(SameLine.atStep(SameLine.CONFIRMED, a.step(), "command: " + engine.commandName(a.command()) + " (" + a.command()
 						+ "), " + (a.pc() < 0 ? "the AI general" : "PC " + a.pc()) + (a.div() < 0 ? "" : ", division " + a.div())));
