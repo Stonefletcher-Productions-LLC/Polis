@@ -17,6 +17,9 @@ package sosdet;
  *                was gone or whose human was removed. Not the same on every PC: a stationed player's order for its own
  *                soldiers is skipped only on the PCs that don't run its city (SOS-234), and in own-city mode a city's
  *                command runs, and so can be skipped, only on its own PC
+ * @param arg     a command's first int argument (the area tool's key for 6000 toolArea, named by
+ *                {@link Engine#commandDetail}); 0 for every other kind and for a command with none
  */
-public record Applied(long seq, long step, int logSeq, int kind, int pc, int div, int command, boolean skipped) {
+public record Applied(long seq, long step, int logSeq, int kind, int pc, int div, int command, boolean skipped,
+        int arg) {
 }

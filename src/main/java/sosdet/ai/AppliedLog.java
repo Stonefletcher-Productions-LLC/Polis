@@ -27,6 +27,7 @@ public final class AppliedLog {
     private final int[] pc = new int[CAPACITY];
     private final int[] div = new int[CAPACITY];
     private final int[] command = new int[CAPACITY];
+    private final int[] arg = new int[CAPACITY];
     private final boolean[] skipped = new boolean[CAPACITY];
     /** The number given last; 0 before the first. */
     private long last;
@@ -41,6 +42,7 @@ public final class AppliedLog {
         pc[i] = e.pc;
         div[i] = e.div;
         command[i] = e.kind == AiEntry.COMMAND ? e.commandId() : -1;
+        arg[i] = e.kind == AiEntry.COMMAND ? e.commandArg() : 0;
         skipped[i] = false;
         return last;
     }
@@ -84,7 +86,7 @@ public final class AppliedLog {
         for (long s = Math.max(from, 1); s <= last; s++) {
             int i = (int) (s % CAPACITY);
             if (seqAt[i] == s) {
-                out.add(new Applied(s, step[i], logSeq[i], kind[i], pc[i], div[i], command[i], skipped[i]));
+                out.add(new Applied(s, step[i], logSeq[i], kind[i], pc[i], div[i], command[i], skipped[i], arg[i]));
             }
         }
         return lost;

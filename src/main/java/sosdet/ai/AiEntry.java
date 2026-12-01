@@ -108,6 +108,17 @@ public final class AiEntry {
         return CmdReader.idOf(payload);
     }
 
+    /**
+     * A command's first int argument, after its id (the area tool's key for 6000), for the logs; 0 when it has none.
+     * Allocates nothing: the applied ring reads it in the step.
+     */
+    int commandArg() {
+        if (payload.length < 6) {
+            return 0;
+        }
+        return (payload[2] & 0xFF) << 24 | (payload[3] & 0xFF) << 16 | (payload[4] & 0xFF) << 8 | payload[5] & 0xFF;
+    }
+
     void payloadTo(ByteBuffer to) {
         to.put(payload);
     }
@@ -147,7 +158,7 @@ public final class AiEntry {
     String line(long number) {
         return "step " + step + ", #" + number + ", " + KIND_NAMES[kind] + ", division " + div
                 + (isSetting() ? " = " + intAt(0) : kind == SPEED ? " = " + intAt(0) / 1000.0 + "x" : "")
-                + (kind == COMMAND ? " " + CmdReader.idOf(payload) : "")
+                + (kind == COMMAND ? " " + CmdReader.idOf(payload) + (payload.length >= 6 ? " (" + commandArg() + ")" : "") : "")
                 + (pc == AI ? "" : ", PC " + pc);
     }
 }

@@ -20,7 +20,7 @@ class AppliedLogTest {
     }
 
     @Test
-    void entriesComeBackInOrderAfterTheLastOneReadWithTheCommandsId() {
+    void entriesComeBackInOrderAfterTheLastOneReadWithTheCommandsIdAndFirstArgument() {
         AppliedLog l = new AppliedLog();
         List<Applied> out = new ArrayList<>();
         assertEquals(0, l.read(0, out));
@@ -30,9 +30,9 @@ class AppliedLogTest {
         l.skip(2);
         assertEquals(3, l.record(32, entry(3, AiEntry.SPEED, -1, 0, AiEntry.ints(2000))));
         assertEquals(0, l.read(0, out));
-        assertEquals(List.of(new Applied(1, 31, 1, AiEntry.GUARD, AiEntry.AI, 4, -1, false),
-                new Applied(2, 31, 2, AiEntry.COMMAND, 1, -1, 7001, true),
-                new Applied(3, 32, 3, AiEntry.SPEED, 0, -1, -1, false)), out);
+        assertEquals(List.of(new Applied(1, 31, 1, AiEntry.GUARD, AiEntry.AI, 4, -1, false, 0),
+                new Applied(2, 31, 2, AiEntry.COMMAND, 1, -1, 7001, true, 5),
+                new Applied(3, 32, 3, AiEntry.SPEED, 0, -1, -1, false, 0)), out);
         out.clear();
         assertEquals(0, l.read(2, out));
         assertEquals(1, out.size());
@@ -81,7 +81,7 @@ class AppliedLogTest {
         }
         out.clear();
         l.read(3, out); // a reader that had read entry 3 before the resync
-        assertEquals(List.of(new Applied(4, 12, 3, AiEntry.GUARD, AiEntry.AI, 2, -1, false)), out);
+        assertEquals(List.of(new Applied(4, 12, 3, AiEntry.GUARD, AiEntry.AI, 2, -1, false, 0)), out);
     }
 
     /**
@@ -135,11 +135,11 @@ class AppliedLogTest {
         assertEquals(0, peer.appliedLog().read(0, p));
         assertEquals(h, p);
         // the general's batch is stamped first, then the players' orders in the order captured
-        assertEquals(List.of(new Applied(1, 31, 0, AiEntry.COMMANDERS, 0, -1, -1, false),
-                new Applied(2, 32, 1, AiEntry.TASK, AiEntry.AI, 3, -1, false),
-                new Applied(3, 32, 2, AiEntry.GUARD, 0, 0, -1, false),
-                new Applied(4, 32, 3, AiEntry.GUARD, 0, 2, -1, true),
-                new Applied(5, 32, 4, AiEntry.COMMAND, 1, -1, 7003, false)), h);
+        assertEquals(List.of(new Applied(1, 31, 0, AiEntry.COMMANDERS, 0, -1, -1, false, 0),
+                new Applied(2, 32, 1, AiEntry.TASK, AiEntry.AI, 3, -1, false, 0),
+                new Applied(3, 32, 2, AiEntry.GUARD, 0, 0, -1, false, 0),
+                new Applied(4, 32, 3, AiEntry.GUARD, 0, 2, -1, true, 0),
+                new Applied(5, 32, 4, AiEntry.COMMAND, 1, -1, 7003, false, 2)), h);
         assertEquals(5, host.appliedLog().last());
         assertEquals(List.of(2L, 3L, 5L), hostKinds.numbers, "while each applies, its own number (Hooks.appliedNow)");
         assertEquals(-1, host.applyingSeq(), "none between entries");
