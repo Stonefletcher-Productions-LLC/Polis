@@ -832,6 +832,151 @@ public final class ToolActions {
     }
 
     /** A filled rectangle, as a square drag gives it. */
+    /**
+     * The player action tool-tour (outside the step), one visit: the next area tool of the engine's list
+     * ({@code Tools.multiTools}, by reflection) is picked in the game's tool bar, previewed over a square on the n-th
+     * room for three frames as {@code PlacableMultiTool} previews it on the issuing PC only (the tool's
+     * {@code updateRegardless}, the area's and every tile's {@code isPlacable}, its {@code expandsTo} fill and
+     * {@code placeInfo}), then released: its hook makes the drag one command every copy applies. The tool stays picked,
+     * as a player's does, so the game's own per-frame preview runs on this copy until the next visit.
+     */
+    public static void tourVisit(int n) {
+        List<PlacableMulti> tools = multiTools();
+        PlacableMulti tool = tools.get(n % tools.size());
+        List<RoomInstance> rooms = new ArrayList<>();
+        for (RoomBlueprintIns<?> b : SETT.ROOMS().ins()) {
+            for (int i = 0; i < b.instancesSize(); i++) {
+                rooms.add(b.getInstance(i));
+            }
+        }
+        if (rooms.isEmpty()) {
+            return;
+        }
+        RoomInstance r = rooms.get((n * 7) % rooms.size());
+        int side = 2 + n % 4;
+        int x1 = Math.max(0, Math.min(SETT.TWIDTH - side, r.mX() - side / 2));
+        int y1 = Math.max(0, Math.min(SETT.THEIGHT - side, r.mY() - side / 2));
+        List<PLACER_TYPE> types = new ArrayList<>();
+        for (PLACER_TYPE t : PLACER_TYPE.all) {
+            if (tool.canBePlacedAs(t)) {
+                types.add(t);
+            }
+        }
+        PLACER_TYPE type = types.isEmpty() ? PLACER_TYPE.SQUARE : types.get((n / tools.size()) % types.size());
+        int typeIndex = -1;
+        for (int i = 0; i < PLACER_TYPE.all.size(); i++) {
+            if (PLACER_TYPE.all.get(i) == type) {
+                typeIndex = i;
+            }
+        }
+        VIEW.s().getWindow().centerAtTile(r.mX(), r.mY());
+        VIEW.s().tools.place(tool);
+        Tiles area = new Tiles(new Rec(x1, x1 + side, y1, y1 + side));
+        int ok = 0;
+        for (int frame = 0; frame < 3; frame++) {
+            area.fill(tool); // updateHovered: the drag's square, then the tool's expandsTo flood
+            tool.updateRegardless(VIEW.s().getWindow(), area);
+            tool.isPlacable(area, type); // render: the area's check, then each tile's
+            ok = 0;
+            for (int y = area.body().y1(); y < area.body().y2(); y++) {
+                for (int x = area.body().x1(); x < area.body().x2(); x++) {
+                    if (area.is(x, y) && tool.isPlacable(x, y, area, type) == null) {
+                        ok++;
+                    }
+                }
+            }
+            tool.placeInfo(VIEW.hoverBox(), ok, area);
+        }
+        boolean captured = Tools.multiPlace(tool, type, area);
+        Rig.note("tool-tour " + n + ": " + tool.name() + " (" + tool.getClass().getName() + "), type " + typeIndex + " over "
+                + area.area() + " tiles at " + x1 + "," + y1 + " on " + r.blueprint().key + ", " + ok + " placable, "
+                + (captured ? "a command" : "not a command"));
+    }
+
+    @SuppressWarnings("unchecked") // Tools.multiTools returns List<PlacableMulti>
+    private static List<PlacableMulti> multiTools() {
+        try {
+            java.lang.reflect.Method m = Tools.class.getDeclaredMethod("multiTools");
+            m.setAccessible(true);
+            return (List<PlacableMulti>) m.invoke(null);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("SOSDET rig: Tools.multiTools", e);
+        }
+    }
+
+    /** A dragged square and the tiles the tool's {@code expandsTo} adds, as {@code PlacableMultiTool} builds it. */
+    private static final class Tiles implements AREA {
+
+        final Rec square;
+        Rec body;
+        final java.util.BitSet set = new java.util.BitSet(SETT.TAREA);
+        int count;
+        int bx1, by1, bx2, by2;
+
+        Tiles(Rec square) {
+            this.square = square;
+        }
+
+        void fill(PlacableMulti tool) {
+            set.clear();
+            count = 0;
+            bx1 = square.x1();
+            by1 = square.y1();
+            bx2 = square.x2();
+            by2 = square.y2();
+            java.util.ArrayDeque<Integer> open = new java.util.ArrayDeque<>();
+            for (int y = square.y1(); y < square.y2(); y++) {
+                for (int x = square.x1(); x < square.x2(); x++) {
+                    add(x, y, open);
+                }
+            }
+            while (!open.isEmpty() && count < 4096) {
+                int t = open.poll();
+                int cx = t % SETT.TWIDTH;
+                int cy = t / SETT.TWIDTH;
+                for (int i = 0; i < DIR.ALL.size(); i++) {
+                    DIR d = DIR.ALL.get(i);
+                    int dx = cx + d.x();
+                    int dy = cy + d.y();
+                    if (SETT.IN_BOUNDS(dx, dy) && !set.get(dx + dy * SETT.TWIDTH) && tool.expandsTo(cx, cy, dx, dy)) {
+                        add(dx, dy, open);
+                    }
+                }
+            }
+            body = new Rec(bx1, bx2, by1, by2);
+        }
+
+        private void add(int x, int y, java.util.ArrayDeque<Integer> open) {
+            set.set(x + y * SETT.TWIDTH);
+            count++;
+            open.add(x + y * SETT.TWIDTH);
+            bx1 = Math.min(bx1, x);
+            by1 = Math.min(by1, y);
+            bx2 = Math.max(bx2, x + 1);
+            by2 = Math.max(by2, y + 1);
+        }
+
+        @Override
+        public boolean is(int tile) {
+            return tile >= 0 && tile < SETT.TAREA && set.get(tile);
+        }
+
+        @Override
+        public boolean is(int tx, int ty) {
+            return SETT.IN_BOUNDS(tx, ty) && set.get(tx + ty * SETT.TWIDTH);
+        }
+
+        @Override
+        public RECTANGLE body() {
+            return body;
+        }
+
+        @Override
+        public int area() {
+            return count;
+        }
+    }
+
     private static final class Box implements AREA {
 
         final Rec body;

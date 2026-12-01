@@ -377,6 +377,7 @@ tasks.test {
     inputs.dir(modDir)
     systemProperty("sosdet.modDir", modDir.get().asFile.absolutePath)
     systemProperty("sosdet.gamePatchClasses", gamePatchClassesDir.get().asFile.absolutePath)
+    systemProperty("sosdet.gameJar", gameJar().absolutePath)
     systemProperty("sosdet.version", project.version.toString())
 }
 

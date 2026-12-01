@@ -550,6 +550,25 @@ public final class Tools {
         return i < 0 ? NOT_A_COMMAND : i;
     }
 
+    /** An area tool's key, named for a log: the tool's name and class, or "tool N" for a key this engine lacks. */
+    static String toolName(int key) {
+        switch (key) {
+        case UPGRADER:
+            return "upgrade (RoomUpgrader)";
+        case ROADIFY:
+            return "road matching";
+        case UNROADIFY:
+            return "road matching undo";
+        default:
+            List<PlacableMulti> all = multiTools();
+            if (key < 0 || key >= all.size()) {
+                return "tool " + key;
+            }
+            PlacableMulti t = all.get(key);
+            return t.name() + " (" + t.getClass().getName() + ")";
+        }
+    }
+
     private static PlacableMulti multiTool(int key) {
         switch (key) {
         case UPGRADER:

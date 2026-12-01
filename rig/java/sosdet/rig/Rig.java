@@ -272,6 +272,9 @@ public final class Rig implements SCRIPT {
         /** The player action camera-tour: every that many steps this copy's camera moves to the next person (0: off). */
         private int cameraEvery;
         private int cameraNext;
+        /** The player action tool-tour: every that many steps this copy previews and releases the next area tool (0: off). */
+        private int toolEvery;
+        private int toolNext;
         // pacing (SOS-38, in the engine since SOS-42): the host runs at most that many steps past its slowest peer
         private long paceLead;
         /** A slow link to the other copies (SOS-94): what this copy reads from them arrives late. */
@@ -456,6 +459,9 @@ public final class Rig implements SCRIPT {
             }
             if (roomEvery > 0 && step % roomEvery == 0) {
                 later(this::roomVisit);
+            }
+            if (toolEvery > 0 && step % toolEvery == 0) {
+                later(() -> sosdet.rig.act.ToolActions.tourVisit(toolNext++));
             }
             try {
                 log.write(step + "," + Long.toHexString(stateHash()) + "," + men() + ","
@@ -2076,6 +2082,10 @@ public final class Rig implements SCRIPT {
         private void playerAction(String[] a) {
             if (a[0].equals("camera-tour")) { // camera-tour <steps>: this copy's camera visits a person every <steps> steps
                 cameraEvery = Integer.parseInt(a[1]);
+                return;
+            }
+            if (a[0].equals("tool-tour")) { // tool-tour <steps>: this copy previews and releases the next area tool every <steps> steps
+                toolEvery = Integer.parseInt(a[1]);
                 return;
             }
             if (a[0].equals("room-tour")) { // room-tour <steps>: this copy opens and hovers a room's panel every <steps> steps

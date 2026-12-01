@@ -162,6 +162,7 @@ Each line is a class of cause found in practice. The patch named holds the fix; 
 | | Caches filled by whoever calls first; caches keyed on the render frame (`VIEW.RI()`) | `67`, `98` |
 | | Drafts the UI refills every frame and the step reads (`DIP.TMP`, `RDLevelsTmp`) | `98` |
 | | Getters the UI calls that write world state: an army's move remainder (`WPath.moving`), an interceptor's lost target, a region's previous owner, `FACTIONS.active()`'s fresh mark (SOS-46 PT3) | `98`, `99`, `16`, `12` |
+| | A tooltip's or panel's check that runs the step's own search: a move order's warning (a stockpile's tooltip, the move-order tool) moved the crate cursor and the last crate the step's next haul starts from, so one PC reserved other crates (session 2: entities at steps 450,180 and 645,270, 8 clothes in the report at 1,544,850) | `67`, `96` |
 | | Lazy world caches rebuilt or stamped outside the world part, and a rebuild inside a loop over the same list resetting its one iterator (SOS-46 PT1) | `15`, `14` |
 | | A formation's unused tail carrying this PC's move preview | `66` |
 | **The world reading a live city** | Trade stock, credits, population, the garrison, army power, opinion and trust read from this PC's city in the world step; own cities differ per PC | `12`, `13`, `14`, `98`: the city report and transactions (ADR 0005 in SOSGSGMP) |

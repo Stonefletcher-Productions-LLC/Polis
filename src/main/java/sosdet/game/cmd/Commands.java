@@ -120,4 +120,9 @@ public final class Commands {
         Command c = BY_ID.get(id);
         return c == null ? "command " + id : c.name;
     }
+
+    /** What a command's first int argument names, for a log ({@code Engine.commandDetail}); "" when nothing. */
+    public static String detail(int id, int arg) {
+        return id == Tools.MULTI ? Tools.toolName(arg) : "";
+    }
 }

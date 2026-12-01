@@ -2654,6 +2654,14 @@ public final class Engine {
         return sosdet.game.cmd.Commands.name(id);
     }
 
+    /**
+     * What a command's first argument names, for a log ({@link Applied#arg}): for 6000 toolArea the area tool's name and
+     * class (session 2: a desync report listed 32 toolArea commands and nothing said which tool); "" for other commands.
+     */
+    public static String commandDetail(int id, int arg) {
+        return sosdet.game.cmd.Commands.detail(id, arg);
+    }
+
     /** An AI log entry kind's name for a log ({@link Applied#kind}), such as "command" or "speed"; "kind N" if unknown. */
     public static String aiKindName(int kind) {
         return AiEntry.kindName(kind);

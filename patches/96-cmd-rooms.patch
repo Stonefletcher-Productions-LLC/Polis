@@ -48,7 +48,7 @@ diff -ru -U2 a/settlement/room/industry/module/consumption/RoomConsumption.java 
  		if (!enabled(res, ins)) {
 diff -ru -U2 a/settlement/room/infra/export/ExportInstance.java b/settlement/room/infra/export/ExportInstance.java
 --- a/settlement/room/infra/export/ExportInstance.java	2026-06-22 09:26:16.000000000 +0500
-+++ b/settlement/room/infra/export/ExportInstance.java	2026-10-23 02:36:58.144296400 +0500
++++ b/settlement/room/infra/export/ExportInstance.java	2026-11-30 22:52:40.934742600 -0500
 @@ -126,6 +126,8 @@
  	}
  	
@@ -58,7 +58,20 @@ diff -ru -U2 a/settlement/room/infra/export/ExportInstance.java b/settlement/roo
  		if (r == resource())
  			return;
  		
-@@ -385,6 +387,8 @@
+@@ -348,8 +350,10 @@
+ 				continue;
+ 			Crate crate = blueprintI().crate(c.x(), c.y());
+ 			if (crate != null && crate.storageReservable() >= minAm) {
+-				lastCX = (short) c.x();
+-				lastCY = (short) c.y();
++				if (!sosdet.Hooks.outsideStep()) { // SOSDET: a move order's warning (a room's tooltip, its panel, the move-order tool) searched here between steps on one PC and moved the crate the step's next search starts from; there it only reads (patch 67's MoveOrderPull)
++					lastCX = (short) c.x();
++					lastCY = (short) c.y();
++				}
+ 				return crate;
+ 			}
+ 		}
+@@ -385,6 +389,8 @@
  	}
  	
  	public void fetchingSet(boolean f) {
@@ -67,7 +80,7 @@ diff -ru -U2 a/settlement/room/infra/export/ExportInstance.java b/settlement/roo
  		this.fetching = f;
  		coolFetch = 0;
  	}
-@@ -447,6 +451,8 @@
+@@ -447,6 +453,8 @@
  	}
  	
  	void prioSet() {
@@ -249,7 +262,7 @@ diff -ru -U2 a/settlement/room/infra/station/Gui.java b/settlement/room/infra/st
  						}
 diff -ru -U2 a/settlement/room/infra/station/StationInstance.java b/settlement/room/infra/station/StationInstance.java
 --- a/settlement/room/infra/station/StationInstance.java	2026-06-27 11:05:12.000000000 +0500
-+++ b/settlement/room/infra/station/StationInstance.java	2026-10-23 02:36:58.147299300 +0500
++++ b/settlement/room/infra/station/StationInstance.java	2026-11-30 22:52:40.925802700 -0500
 @@ -113,6 +113,8 @@
  	}
  
@@ -259,9 +272,26 @@ diff -ru -U2 a/settlement/room/infra/station/StationInstance.java b/settlement/r
  		
  		am = am-tally(res).crates();
  
+@@ -308,6 +310,16 @@
+ 	
+ 	@Override
+ 	public RESOURCE_TILE sourceCrate(RBIT okMask, int minAm, int ox, int oy, double limit) {
++		int sosdetCursor = crates.getI(); // SOSDET: a move order's warning (a room's tooltip, its panel, the move-order tool) runs this search between steps on one PC; there it leaves what the step reads and saves as it found it (patch 67's MoveOrderPull)
++		try {
++			return sosdetSourceCrate(okMask, minAm, ox, oy, limit);
++		} finally {
++			if (sosdet.Hooks.outsideStep() && crates.size() > 0)
++				crates.set(sosdetCursor);
++		}
++	}
++	
++	private RESOURCE_TILE sosdetSourceCrate(RBIT okMask, int minAm, int ox, int oy, double limit) {
+ 		
+ 		tmp.clearSet(okMask);
+ 		tmp.and(bamount);
 diff -ru -U2 a/settlement/room/infra/stockpile/StockpileInstance.java b/settlement/room/infra/stockpile/StockpileInstance.java
 --- a/settlement/room/infra/stockpile/StockpileInstance.java	2026-06-17 18:45:40.000000000 +0500
-+++ b/settlement/room/infra/stockpile/StockpileInstance.java	2026-10-23 02:36:58.147299300 +0500
++++ b/settlement/room/infra/stockpile/StockpileInstance.java	2026-11-30 22:52:40.917848100 -0500
 @@ -188,6 +188,8 @@
  	}
  
@@ -280,7 +310,47 @@ diff -ru -U2 a/settlement/room/infra/stockpile/StockpileInstance.java b/settleme
  		amount = CLAMP.i(amount, 0, crateSize());
  		if (amount == limits[res.index()])
  			return;
-@@ -634,6 +638,8 @@
+@@ -430,6 +434,19 @@
+ 	
+ 	@Override
+ 	public RESOURCE_TILE sourceCrate(RBIT okMask, int minAm, int ox, int oy, double limit) {
++		int sosdetCursor = crates.getI(); // SOSDET: a move order's warning (a room's tooltip, its panel, the move-order tool) runs this search between steps on one PC; there it leaves what the step reads and saves as it found it (patch 67's MoveOrderPull)
++		RBITImp sosdetTmp = sosdet.Hooks.outsideStep() ? new RBITImp().clearSet(tmp) : null;
++		try {
++			return sosdetSourceCrate(okMask, minAm, ox, oy, limit);
++		} finally {
++			if (sosdet.Hooks.outsideStep() && crates.size() > 0)
++				crates.set(sosdetCursor);
++			if (sosdetTmp != null)
++				tmp.clearSet(sosdetTmp);
++		}
++	}
++	
++	private RESOURCE_TILE sosdetSourceCrate(RBIT okMask, int minAm, int ox, int oy, double limit) {
+ 
+ 		tmp.clearSet(okMask);
+ 		tmp.and(reservableMask);
+@@ -523,6 +540,19 @@
+ 	
+ 	@Override
+ 	public TILE_STORAGE destCrate(RBIT okMask, int minAmount, int ox, int oy) {
++		int sosdetCursor = crates.getI(); // SOSDET: a move order's warning (a room's tooltip, its panel, the move-order tool) runs this search between steps on one PC; there it leaves what the step reads and saves as it found it (patch 67's MoveOrderPull)
++		RBITImp sosdetTmp = sosdet.Hooks.outsideStep() ? new RBITImp().clearSet(tmp) : null;
++		try {
++			return sosdetDestCrate(okMask, minAmount, ox, oy);
++		} finally {
++			if (sosdet.Hooks.outsideStep() && crates.size() > 0)
++				crates.set(sosdetCursor);
++			if (sosdetTmp != null)
++				tmp.clearSet(sosdetTmp);
++		}
++	}
++	
++	private TILE_STORAGE sosdetDestCrate(RBIT okMask, int minAmount, int ox, int oy) {
+ 		
+ 		tmp.clearSet(okMask);
+ 		tmp.and(minAmount > 64 ? fetchMaskBig : fetchMask);
+@@ -634,6 +664,8 @@
  	}
  	
  	void storingSet(boolean s) {
@@ -289,7 +359,7 @@ diff -ru -U2 a/settlement/room/infra/stockpile/StockpileInstance.java b/settleme
  		if (s == storing)
  			return;
  		for (int i = 0; i < crates.size(); i++) {
-@@ -652,6 +658,8 @@
+@@ -652,6 +684,8 @@
  	}
  	
  	void fetchingSet(boolean s) {
@@ -298,7 +368,7 @@ diff -ru -U2 a/settlement/room/infra/stockpile/StockpileInstance.java b/settleme
  		if (s == fetching)
  			return;
  		fetching = s;
-@@ -659,6 +667,8 @@
+@@ -659,6 +693,8 @@
  	}
  	
  	public void prioritizeToggle() {
@@ -306,6 +376,14 @@ diff -ru -U2 a/settlement/room/infra/stockpile/StockpileInstance.java b/settleme
 +			return;
  		for (int i = 0; i < crates.size(); i++) {
  			blueprintI().crate.get(crates.get().x(), crates.get().y(), this, sdata).remove();
+ 			crates.inc();
+@@ -701,6 +737,7 @@
+ 
+ 	@Override
+ 	public RBIT moveOrderPullAvailable() {
++		RBITImp tmp = sosdet.Hooks.outsideStep() ? new RBITImp() : this.tmp; // SOSDET: a move order's warning asks this between steps on one PC; the saved scratch bits stay the step's
+ 		tmp.clear();
+ 		for (int i = 0; i < crates.size(); i++) {
  			crates.inc();
 diff -ru -U2 a/settlement/room/infra/transport/Gui.java b/settlement/room/infra/transport/Gui.java
 --- a/settlement/room/infra/transport/Gui.java	2026-04-09 18:45:38.000000000 +0500
@@ -456,7 +534,7 @@ diff -ru -U2 a/settlement/room/military/supply/Gui.java b/settlement/room/milita
  						}	
 diff -ru -U2 a/settlement/room/military/supply/SupplyInstance.java b/settlement/room/military/supply/SupplyInstance.java
 --- a/settlement/room/military/supply/SupplyInstance.java	2025-11-29 09:05:18.000000000 +0500
-+++ b/settlement/room/military/supply/SupplyInstance.java	2026-10-23 02:36:58.152292100 +0500
++++ b/settlement/room/military/supply/SupplyInstance.java	2026-11-30 22:52:40.949759000 -0500
 @@ -184,6 +184,8 @@
  	}
  	
@@ -475,6 +553,22 @@ diff -ru -U2 a/settlement/room/military/supply/SupplyInstance.java b/settlement/
  		fetch = !fetch;
  		reset();
  	}
+@@ -283,11 +287,15 @@
+ 		}
+ 		
+ 		if (eX == -1) {
++			if (sosdet.Hooks.outsideStep()) // SOSDET: a push order's warning asked between steps on one PC: it only reads (patch 67's MoveOrderPush)
++				return null;
+ 			LOG.ln("Weird " + mX() + " " + mY());
+ 			okMask.debug();
+ 			reset();
+ 			return null;
+ 		}
++		if (sosdet.Hooks.outsideStep()) // SOSDET: an empty crate is there; giving it a resource is the step's work, not a warning's
++			return blueprintI().crate.get(eX, eY).storage();
+ 		
+ 		Crate cr = blueprintI().crate.get(eX, eY);
+ 		cr.clear();
 diff -ru -U2 a/settlement/room/military/training/Gui.java b/settlement/room/military/training/Gui.java
 --- a/settlement/room/military/training/Gui.java	2026-01-31 09:04:10.000000000 +0500
 +++ b/settlement/room/military/training/Gui.java	2026-11-29 22:50:21.241336100 -0500
