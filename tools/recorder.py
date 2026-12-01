@@ -88,8 +88,10 @@ def describe(e, types):
         return "%s from/to peer %d, %d bytes" % (types.get(a, "type %d" % a), peer, size)
     if kind in (3, 4):
         return "peer %d" % peer
-    if kind == 5:
-        return "seq %d, PC %d, division %d, command %d%s" % (a, peer, size, b & 0xFFFF, ", skipped" if b >> 16 else "")
+    if kind == 5:  # A: the applied number, and since session 2 the command's first int argument in the high half
+        arg = a >> 32
+        return "seq %d, PC %d, division %d, command %d%s%s" % (a & 0xFFFFFFFF, peer, size, b & 0xFFFF,
+                                                               ", arg %d" % arg if arg else "", ", skipped" if b >> 16 else "")
     if kind == 6:
         return "seq %d, PC %d, division %d, kind %d%s" % (a, peer, size, b & 0xFFFF, ", skipped" if b >> 16 else "")
     if kind == 7:
