@@ -310,7 +310,7 @@ val modInfo by tasks.registering {
             """
             VERSION: "$version",
             NAME: "Polis",
-            DESC: "Deterministic engine and multiplayer framework for Songs of Syx V71: one shared city, tick for tick.",
+            DESC: "Co-op for Songs of Syx: two to eight players run one settlement together, the same city on every PC, tick for tick.",
             AUTHOR: "Stonefletcher Productions",
             INFO: "https://github.com/Stonefletcher-Productions-LLC/Polis",
             """.trimIndent() + "\n")

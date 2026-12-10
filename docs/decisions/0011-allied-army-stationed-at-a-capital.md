@@ -1,6 +1,6 @@
 # 0011: An allied player's army stationed at another player's capital
 
-Status: Accepted (owner, 2026-11-18) · Batch 13, item 10c (SOS-233); item 10b (SOS-234) builds on it · Builds on [ADR 0005](0005-world-lockstep-and-city-world-link.md) (own cities), [ADR 0006](0006-lockstep-city-viewing-and-assaults.md) (views and assaults), [ADR 0009](0009-several-humans-in-a-battle.md) (allies in battles)
+Status: **Superseded by [ADR 0016](0016-polis-is-coop-only.md)** (2026-12-10: Polis is co-op only, with no stationing). Accepted (owner, 2026-11-18) · Batch 13, item 10c (SOS-233); item 10b (SOS-234) builds on it · Builds on [ADR 0005](0005-world-lockstep-and-city-world-link.md) (own cities), [ADR 0006](0006-lockstep-city-viewing-and-assaults.md) (views and assaults), [ADR 0009](0009-several-humans-in-a-battle.md) (allies in battles)
 
 ## Context
 

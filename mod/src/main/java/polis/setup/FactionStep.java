@@ -10,13 +10,12 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The setup after the map (spec §5 Factions and starting locations; setup-factions-step.md §3): every player's picks,
- * the host's Initialize World, every PC's load of that world, its landing party, and the start.
+ * The setup after the map (spec §5 Factions and starting locations; setup-factions-step.md §3): the host's pick, the
+ * host's Initialize World, every PC's load of that world, its landing party, and the start.
  *
- * <p>One class for both sides, as {@link MapStep}. The host holds every player's latest picks and checks each
- * location on receipt; it initializes the world, numbers the transfer of its save and collects every PC's world hash
- * and start spot. A joining PC follows the host's tables. A stale or repeated message changes nothing. Game thread
- * only.
+ * <p>One class for both sides, as {@link MapStep}. The host holds the latest picks and checks the location on receipt;
+ * it initializes the world, numbers the transfer of its save and collects every PC's world hash and start spot. A
+ * joining PC follows the host's tables. A stale or repeated message changes nothing. Game thread only.
  */
 public final class FactionStep {
 
@@ -200,15 +199,12 @@ public final class FactionStep {
         return p != null && p.ready();
     }
 
-    /** Host: every player is ready: in co-op only the host picks and is ready. */
+    /** Host: the host is ready: in co-op only the host picks and is ready. */
     private boolean everyoneReady() {
-        for (int id : order)
-            if (!isReady(id) && id == localId)
-                return false;
-        return !order.isEmpty();
+        return !order.isEmpty() && isReady(localId);
     }
 
-    /** Initialize World is active when every player is ready, until it is pressed. */
+    /** Initialize World is active when the host is ready, until it is pressed. */
     public boolean canInitialize() {
         return host && transfer == 0 && everyoneReady();
     }
