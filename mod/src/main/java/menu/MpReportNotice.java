@@ -1,11 +1,9 @@
 package menu;
 
-import init.constant.C;
 import snake2d.SPRITE_RENDERER;
-import snake2d.util.color.COLOR;
-import snake2d.util.color.OPACITY;
 import snake2d.util.gui.GuiSection;
 import util.gui.misc.GButt;
+import util.gui.panel.GPanel;
 import view.menu.MenuScreen;
 import polis.lobby.ReportNotice;
 
@@ -23,18 +21,19 @@ final class MpReportNotice extends GuiSection implements SC {
 			+ " the Songs of Syx data folder under polis/logs and polis/reports, by campaign and player.";
 	private static final String LOCAL = "Polis keeps local logs on your computer either way. When you host, you receive"
 			+ " reports from players who choose to share.";
-	private static final int TEXT_WIDTH = 640;
+	private static final int TEXT_WIDTH = 704;
 	private final Runnable onFrame;
 
 	MpReportNotice(ReportNotice notice, Consumer<Boolean> answer, Runnable onFrame) {
 		this.onFrame = onFrame;
-		add(MpMenu.heading(TITLE));
-		addDown(12, MpMenu.para(INTRO, TEXT_WIDTH));
-		addDown(12, MpMenu.para(DETAILS, TEXT_WIDTH));
-		addDown(12, MpMenu.para(STORAGE, TEXT_WIDTH));
-		addDown(12, MpMenu.para(LOCAL, TEXT_WIDTH));
-		addDown(16, MpMenu.rule(TEXT_WIDTH));
-		addDown(12, new GButt.Checkbox("Don't show this again") {
+		GuiSection content = new GuiSection();
+		content.add(MpMenu.heading(TITLE));
+		content.addDown(12, MpMenu.para(INTRO, TEXT_WIDTH));
+		content.addDown(12, MpMenu.para(DETAILS, TEXT_WIDTH));
+		content.addDown(12, MpMenu.para(STORAGE, TEXT_WIDTH));
+		content.addDown(12, MpMenu.para(LOCAL, TEXT_WIDTH));
+		content.addDown(16, MpMenu.rule(TEXT_WIDTH));
+		content.addDown(12, new GButt.Checkbox("Don't show this again") {
 			@Override
 			protected void clickA() {
 				notice.toggleDontAskAgain();
@@ -42,27 +41,29 @@ final class MpReportNotice extends GuiSection implements SC {
 			}
 		});
 		GuiSection buttons = new GuiSection();
-		buttons.add(new GButt.ButtPanel("Share my logs", 180) {
+		buttons.add(new GButt.ButtPanel("Share my logs", 216) {
 			@Override
 			protected void clickA() {
 				answer.accept(true);
 			}
 		});
-		buttons.addRightC(16, new GButt.ButtPanel("Don't share", 180) {
+		buttons.addRightC(16, new GButt.ButtPanel("Don't share", 216) {
 			@Override
 			protected void clickA() {
 				answer.accept(false);
 			}
 		});
-		addC(buttons, body().cX(), body().y2() + 16 + buttons.body().height() / 2);
-		body().centerIn(MenuScreen.inner);
+		content.addC(buttons, content.body().cX(), content.body().y2() + 16 + buttons.body().height() / 2);
+		content.body().centerIn(MenuScreen.inner);
+		GPanel panel = new GPanel(content.body().width() + 32, content.body().height() + 32);
+		panel.inner().centerIn(content);
+		add(panel);
+		add(content);
 	}
 
 	@Override
 	public void render(SPRITE_RENDERER r, float ds) {
-		OPACITY.O75.bind();
-		COLOR.BLACK.render(r, 0, C.WIDTH(), 0, C.HEIGHT());
-		OPACITY.unbind();
+		GUI.Shadower.ren(r, ds);
 		super.render(r, ds);
 		onFrame.run();
 	}
