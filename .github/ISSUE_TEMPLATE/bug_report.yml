@@ -1,0 +1,90 @@
+name: Bug report
+description: Something went wrong in a co-op game.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. This tracker is for bugs; for questions and general help, use the mod's
+        Steam Workshop page.
+
+  - type: input
+    id: syx-build
+    attributes:
+      label: Songs of Syx build
+      description: The version in the game's main menu. Polis is built for V71, build 71.44.
+      placeholder: 71.44
+    validations:
+      required: true
+
+  - type: input
+    id: polis-build
+    attributes:
+      label: Polis build
+      description: |
+        The Polis version in the game launcher's mod list, or, if you can, the `Engine-Commit` and `Mod-Commit` lines
+        from `V71/script/Polis.jar` → `META-INF/MANIFEST.MF` in your mods folder.
+      placeholder: 1.0-beta (Mod-Commit 5921688, Engine-Commit 96dfe7f)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: players
+    attributes:
+      label: Players
+      description: How many PCs were in the game?
+      options:
+        - "2"
+        - "3"
+        - "4"
+        - "5"
+        - "6"
+        - "7"
+        - "8"
+        - Not sure
+    validations:
+      required: true
+
+  - type: dropdown
+    id: role
+    attributes:
+      label: Your PC
+      options:
+        - Host
+        - Joined the host
+    validations:
+      required: true
+
+  - type: dropdown
+    id: connection
+    attributes:
+      label: How the PCs connected
+      options:
+        - Steam
+        - Direct address
+        - Not sure
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead. Copy any message the game showed.
+      placeholder: |
+        We were about a year in. The host placed a road and my game stopped updating while theirs carried on.
+    validations:
+      required: true
+
+  - type: input
+    id: logs
+    attributes:
+      label: Log folder
+      description: |
+        Every PC writes a log of each session. Close the game, then attach the newest folder in
+        `%APPDATA%\songsofsyx\polis\logs` (Linux `~/.local/share/songsofsyx/polis/logs`, macOS
+        `~/Library/Application Support/songsofsyx/polis/logs`). Paste the path here and drag the folder into this issue.
+      placeholder: C:\Users\me\AppData\Roaming\songsofsyx\polis\logs\2026-12-10_20-14-03
+    validations:
+      required: true

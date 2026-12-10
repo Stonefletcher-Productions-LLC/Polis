@@ -1,0 +1,5 @@
+# Blank issues are off: the bug template asks for the game build, the Polis build, the players and the log folder,
+# and a report without them can't be acted on.
+blank_issues_enabled: false
+# No contact links: the mod's Steam Workshop item is unlisted until release, so there is no page to send people to yet.
+# Add a link to it here once it is listed.
