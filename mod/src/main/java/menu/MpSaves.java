@@ -200,7 +200,7 @@ final class MpSaves {
 			throw new IllegalStateException("Polis: a campaign save can't start now");
 		Campaign c = setup.campaign();
 		int keep = kind == CampaignRecord.Kind.AUTO ? Math.max(1, S.get().autoSaveFiles.get()) : 0;
-		setup.orderSave(new SaveOrder(store.nextNumber(c.id()), step, kind, keep, c, exit, quitter));
+		setup.orderSave(new SaveOrder(store.nextNumber(c.id()), step, kind, keep, c, exit, quitter, setup.handoff(), setup.markers()));
 		autoClock.restart();
 	}
 
@@ -297,7 +297,7 @@ final class MpSaves {
 				int slot = setup.factions().slotOf(setup.localPlayerId());
 				// this engine's saves hold every playing human's last report: a resume can freeze a missing player (SOSDET 0021)
 				store.write(new CampaignRecord(order.campaign(), order.number(), order.kind(), System.currentTimeMillis(), slot,
-						file, writingHash, true));
+						file, writingHash, true, order.handoff(), order.markers()));
 				if (order.keep() > 0)
 					for (CampaignRecord gone : store.rotate(order.campaign().id(), order.keep(), goodAuto))
 						game.deleteSave(gone.file());

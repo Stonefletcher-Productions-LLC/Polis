@@ -1,0 +1,83 @@
+﻿<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Polis saved marker mockups</title>
+<style>
+*{box-sizing:border-box} h2{font-size:15px;margin:14px 0 7px;color:var(--foreground)}
+.scene{background:#283126;border:1px solid #8a754d;border-radius:4px;position:relative;display:grid;grid-template-columns:minmax(115px,1fr) minmax(200px,265px);gap:12px;min-height:272px;padding:16px;color:#ece1c7;overflow:hidden;font:14px/1.4 Georgia,serif}
+.map{min-height:240px;position:relative;background:repeating-linear-gradient(0deg,transparent 0 13px,#ffffff08 13px 14px),repeating-linear-gradient(90deg,transparent 0 13px,#ffffff08 13px 14px),#3b4a33;border:1px solid #a09265;overflow:hidden}
+.river{position:absolute;top:-20%;height:150%;width:32%;left:20%;background:#344f57;border:4px solid #77816c;transform:rotate(24deg)}
+.road{position:absolute;top:65%;left:0;width:100%;height:9px;background:#867456;transform:rotate(-9deg)}
+.lot{position:absolute;background:repeating-linear-gradient(90deg,#796846 0 7px,#998563 7px 9px);border:4px ridge #aa956c;box-shadow:0 2px 0 #191a14}
+.a{left:53%;top:19%;width:27%;height:23%}.b{left:67%;top:55%;width:26%;height:26%}.c{left:45%;top:72%;width:19%;height:18%}
+.pin{position:absolute;border:1px solid #e0c486;background:#241d15;color:#f0d29d;padding:2px 5px;box-shadow:1px 2px #181610;white-space:nowrap;font-size:12px}
+.p1{left:48%;top:12%}.p2{right:3%;top:47%}.p3{left:35%;top:79%}.ping{position:absolute;left:39%;top:56%;color:#a4e1ee;border:2px solid #a4e1ee;padding:0 4px;font:13px monospace}
+.window{background:#211d17;border:1px solid #a28653;box-shadow:inset 0 0 0 2px #392c1d,0 3px 9px #13170e;align-self:center;padding:11px;min-width:0}
+.title{border-bottom:1px solid #715b37;padding:1px 1px 7px;text-align:center;color:#e6c98e;font-size:17px;font-weight:bold}
+label{display:block;color:#dbcbab;font-size:12px;margin:8px 0 4px} input{width:100%;font:inherit;background:#33291c;color:#f1e2c4;padding:5px 6px;border:1px solid #7c6643}
+.symbols{display:flex;gap:3px;flex-wrap:wrap} button{font:inherit;background:#3f3120;color:#f1dfbb;border:1px solid #866d47;padding:3px 7px;cursor:pointer}
+button[aria-pressed=true]{background:#6e522d;border-color:#f0cf8a;color:#fff3c9}button:hover{border-color:#f0cf8a}
+.actions{display:flex;gap:5px;margin-top:10px}.hint{color:#c2b497;font-size:11px;margin:7px 0 0}
+.entry{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;align-items:center;padding:7px 0;border-bottom:1px solid #574a35}.entry b{display:block;font-size:13px}.entry small{color:#baa687}
+.entry button{padding:2px 5px;font-size:11px}.entry.selected b{color:#f3cc82}
+@media(max-width:440px){.scene{padding:8px;gap:6px;grid-template-columns:minmax(95px,1fr) minmax(172px,1.4fr)}.map{min-height:230px}.pin{font-size:10px}.window{padding:7px}button{padding:3px 5px}}
+</style>
+<h2>Place a saved marker</h2>
+<section class="scene" aria-label="Saved marker placement mockup">
+  <div class="map" aria-label="Illustrative city map">
+    <div class="river"></div><div class="road"></div><div class="lot a"></div><div class="lot b"></div><div class="lot c"></div>
+    <span class="pin p1"><span id="map-symbol">⚒</span> <span id="map-label">North wall</span></span>
+    <span class="pin p2">◉ Granary</span><span class="ping" title="Temporary ping">+</span>
+  </div>
+  <div class="window">
+    <div class="title">Saved Markers</div>
+    <label for="label">Label</label>
+    <input id="label" value="North wall" maxlength="48">
+    <label>Symbol</label>
+    <div class="symbols" aria-label="Marker symbol">
+      <button title="Flag" aria-pressed="false">⚑</button><button title="Food" aria-pressed="false">◉</button><button title="Build" aria-pressed="true">⚒</button>
+      <button title="Defend" aria-pressed="false">⬟</button><button title="Resource" aria-pressed="false">◆</button><button title="Alert" aria-pressed="false">!</button>
+    </div>
+    <div class="actions"><button id="place">Place on map</button></div>
+    <p id="hint" class="hint">Choose a symbol and label for everyone to see.</p>
+  </div>
+</section>
+<h2>Find a marker when you return</h2>
+<section class="scene" aria-label="Saved marker list mockup">
+  <div class="map" aria-label="Illustrative city map">
+    <div class="river"></div><div class="road"></div><div class="lot a"></div><div class="lot b"></div><div class="lot c"></div>
+    <span class="pin p1">⚒ North wall</span><span class="pin p2">◉ Granary</span><span class="pin p3">◆ Iron seam</span>
+  </div>
+  <div class="window">
+    <div class="title">Saved Markers</div>
+    <div class="entry selected"><div><b>⚒ North wall</b><small>City</small></div><button class="go">Go to</button></div>
+    <div class="entry"><div><b>◉ Granary</b><small>City</small></div><button class="go">Go to</button></div>
+    <div class="entry"><div><b>◆ Iron seam</b><small>City</small></div><button class="go">Go to</button></div>
+    <div class="actions"><button id="new">New marker</button><button id="edit">Edit selected</button></div>
+    <p id="selection" class="hint">North wall selected.</p>
+  </div>
+</section>
+<script>
+const pinSymbol = document.querySelector('#map-symbol');
+const pinLabel = document.querySelector('#map-label');
+const input = document.querySelector('#label');
+const hint = document.querySelector('#hint');
+const choose = [...document.querySelectorAll('.symbols button')];
+choose.forEach(button => button.addEventListener('click', () => {
+  choose.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+  pinSymbol.textContent = button.textContent;
+}));
+input.addEventListener('input', () => { pinLabel.textContent = input.value || 'Marker'; });
+document.querySelector('#place').addEventListener('click', () => {
+  hint.textContent = 'Click a tile to place the marker. Right-click to cancel.';
+});
+const rows = [...document.querySelectorAll('.entry')];
+rows.forEach(row => row.querySelector('.go').addEventListener('click', () => {
+  rows.forEach(item => item.classList.toggle('selected', row === item));
+  document.querySelector('#selection').textContent = 'Camera centered on ' + row.querySelector('b').textContent.slice(2).trim() + '.';
+}));
+document.querySelector('#new').addEventListener('click', () => { input.value = ''; pinLabel.textContent = 'Marker'; input.focus(); });
+document.querySelector('#edit').addEventListener('click', () => { input.value = document.querySelector('.entry.selected b').textContent.slice(2).trim(); pinLabel.textContent = input.value; input.focus(); });
+</script>
+</html>

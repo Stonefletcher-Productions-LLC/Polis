@@ -140,6 +140,12 @@ You can ask to join at any time, including coming back after a drop. The host ac
 
 ## Playing together
 
+**Map pings.** In the Polis panel, enter a short label if you want one, choose **Ping**, and click a city or world tile. Everyone sees a temporary marker. **Go to ping** opens the latest marker's map and centers on it.
+
+**Saved markers.** Click the flag in the city or world toolbar, then click a tile to place a lasting marker. Open **Saved Markers** in the Polis panel to pick a symbol or label, jump to a marker, or remove it. Symbols stay visible as you zoom out. Hover over one for its label. Campaign saves keep the markers.
+
+**City Handoff.** The host can leave a short campaign note for everyone in the Polis panel. Players who join can read it there. Each campaign save remembers the note from when it was made.
+
 **The clock.** The host sets the speed, and the slowest PC caps it for everyone. A menu, a panel or a popup never pauses the game; only the shared pause does, and any player can call it.
 
 **The city.** Every player has the same powers: place and cancel rooms, plan work, set storage, trade, recruit, and give the army its orders. There are no turns and no waiting for the host to hand over control.

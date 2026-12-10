@@ -5,6 +5,7 @@ import java.util.List;
 import game.faction.FACTIONS;
 import init.constant.C;
 import init.sprite.UI.UI;
+import settlement.main.SETT;
 import snake2d.MButt;
 import snake2d.Renderer;
 import snake2d.SPRITE_RENDERER;
@@ -13,6 +14,7 @@ import snake2d.util.datatypes.COORDINATE;
 import snake2d.util.gui.GuiSection;
 import snake2d.util.gui.renderable.RENDEROBJ;
 import sosdet.BattleKey;
+import polis.campaign.MapMarker;
 import polis.game.EnginePlay;
 import polis.game.MinimapAdapter;
 import polis.game.PlayerSieges;
@@ -34,6 +36,7 @@ import view.interrupter.Interrupter;
 import view.sett.ui.minimap.MpCityMinimap;
 import view.main.VIEW;
 import view.subview.GameWindow;
+import world.WORLD;
 
 /**
  * Polis: the setup's panel in the loaded game (setup-factions-step.md §5): every player's progress (loading, placing
@@ -59,6 +62,26 @@ final class MpSessionPanel extends Interrupter implements MpPanelButton.Panel {
 	private double sinceRefresh;
 	private final GuiSection section = new GuiSection();
 	private final MpCursors cursors;
+	private final MpMapPing pings;
+	private final MpPanelButton.Panel quickMarker = new MpPanelButton.Panel() {
+		@Override
+		public boolean enabled() {
+			return shown() || MpSavedMarkers.canPlace(setup);
+		}
+
+		@Override
+		public boolean shown() {
+			return pings.target().armed(MpMapTarget.Use.SAVED_MARKER);
+		}
+
+		@Override
+		public void toggle() {
+			if (shown())
+				pings.target().cancel();
+			else if (MpSavedMarkers.canPlace(setup))
+				MpSavedMarkers.arm(setup, pings.target(), MapMarker.Symbol.FLAG, "");
+		}
+	};
 	private final MinimapAdapter minimap = new MinimapAdapter();
 	/** The siege of this PC's player's capital (spec §9; SOS-92): its notice. */
 	private final MpSieges sieges = new MpSieges();
@@ -90,6 +113,8 @@ final class MpSessionPanel extends Interrupter implements MpPanelButton.Panel {
 		this.engine = engine;
 		this.saves = saves;
 		this.cursors = new MpCursors(setup);
+		setup.mapPings().bounds(WORLD.TWIDTH(), WORLD.THEIGHT(), SETT.TWIDTH, SETT.THEIGHT);
+		pings = new MpMapPing(setup);
 		for (int i = 0; i < rows.length; i++)
 			rows[i] = new GText(UI.FONT().M, 96);
 		int rowH = UI.FONT().M.height() + 2;
@@ -110,6 +135,9 @@ final class MpSessionPanel extends Interrupter implements MpPanelButton.Panel {
 				COLOR.unbind();
 			}
 		});
+		inner.addDown(8, pings.controls());
+		inner.addDown(8, MpCityHandoff.button(setup));
+		inner.addRightC(8, MpSavedMarkers.button(setup, pings.target()));
 		inner.addDown(8, MpSetupLeave.button(setup, () -> {
 			leaving = true;
 			game.endSession();
@@ -124,6 +152,11 @@ final class MpSessionPanel extends Interrupter implements MpPanelButton.Panel {
 	}
 
 	@Override
+	public MpPanelButton.Panel quickMarker() {
+		return quickMarker;
+	}
+
+	@Override
 	public boolean shown() {
 		return !hidden;
 	}
@@ -131,6 +164,7 @@ final class MpSessionPanel extends Interrupter implements MpPanelButton.Panel {
 	@Override
 	public void toggle() {
 		hidden = !hidden;
+		pings.cancel();
 		drag.drop();
 	}
 
@@ -158,6 +192,7 @@ final class MpSessionPanel extends Interrupter implements MpPanelButton.Panel {
 	@Override
 	protected boolean render(Renderer r, float ds) {
 		pump(ds);
+		pings.refresh();
 		if (!leaving && cursorPlace() != Cursors.OFF) {
 			cursors.render(r, cursorWindow(), cursorPlace());
 			minimapCursors(r);

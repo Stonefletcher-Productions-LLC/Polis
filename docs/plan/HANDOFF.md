@@ -12,7 +12,7 @@ Updated 2026-12-10: after the co-op-only split and the 71.94 port. This file is 
 
 **Repository:** one project, `Stonefletcher-Productions-LLC/Polis`: the mod at the root, the deterministic engine as the `engine/` subproject ([ADR 0018](../decisions/0018-polis-is-one-repository.md)). The build ships both in one jar ([ADR 0017](../decisions/0017-single-jar-framework.md)). The game is `<game>`, found through `SOS_GAME_DIR`: V71 build 71.94 for this build. [Build setup](build-setup.md#1-game) identifies the matching Steam source archive.
 
-**Versions:** network protocol 44 (`Protocol.VERSION`), campaign record format 8 (`CampaignRecord.FORMAT`), data layout 3 (`DataLayout.VERSION`).
+**Versions:** network protocol 45 (`Protocol.VERSION`), campaign record format 9 (`CampaignRecord.FORMAT`), data layout 3 (`DataLayout.VERSION`).
 
 **Initial 71.94 port verification.** Temurin JDK 21.0.13.1 compiled the mod and engine against the pinned Steam jar and the version-matched source archive. `gradlew.bat compileJava compileTestJava --console=plain`, `gradlew.bat test --console=plain` and `gradlew.bat clean build --console=plain` passed. The clean build ran 364 mod and 519 engine tests, with zero failures or skips. `build/mod/Polis/V71/script/Polis.jar` has 2,170 classes, includes both packages and has no duplicate entry paths. Both manifest commit fields name `bd8f88d`.
 

@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import polis.campaign.Campaign;
 import polis.campaign.CampaignRecord;
+import polis.campaign.MapMarker;
 import polis.campaign.CampaignStoreTest;
 import polis.campaign.SaveOrder;
 import polis.lobby.Builds;
@@ -84,6 +85,16 @@ class ProtocolTest {
             new Message.Loading(0, 0, "", false),
             new Message.Chat(7, "Привет, world"),
             new Message.Chat(0, "x".repeat(polis.session.Chat.MAX_TEXT)),
+            new Message.MapPing(7, true, 135, 42, "Quarry"),
+            new Message.MapPing(0, false, 0, 0, ""),
+            new Message.CityHandoff("Finish the north wall."),
+            new Message.CityHandoff(""),
+            new Message.SaveMarker(new MapMarker(0, false, 14, 81, MapMarker.Symbol.DEFEND, "Gate")),
+            new Message.RemoveMarker(34),
+            new Message.SavedMarkers(List.of(new MapMarker(34, true, 88, 128, MapMarker.Symbol.ALERT, ""))),
+            new Message.SaveAt(new SaveOrder(11, 300, CampaignRecord.Kind.AUTO, 3, COOP, false,
+                    SaveOrder.NO_QUITTER, "Reserve iron.",
+                    List.of(new MapMarker(4, false, 12, 29, MapMarker.Symbol.FOOD, "Granary")))),
             new Message.Resync(1, 0, 0, 1, new byte[0]),
             new Message.Resync(Integer.MAX_VALUE, Long.MAX_VALUE, 2, 3, new byte[Pieces.PIECE_BYTES]),
             new Message.SaveAt(new SaveOrder(1, 0, CampaignRecord.Kind.SAVE, 0, COOP, false)),
