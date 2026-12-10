@@ -7,6 +7,7 @@ import java.util.List;
 import game.VERSION;
 import game.save.SaveFile;
 import init.sprite.UI.UI;
+import polis.game.CoopChrome;
 import menu.GUI.COLORS;
 import snake2d.SPRITE_RENDERER;
 import snake2d.util.color.COLOR;
@@ -39,13 +40,13 @@ final class MpScreenCoopSave extends GUI.Shadower implements SC {
 
 	MpScreenCoopSave(MpMenu mp) {
 		this.mp = mp;
-		MenuScreen screen = new MenuScreen("co-op from a save", GUI.labelColor) {
+		MpMenuScreen screen = new MpMenuScreen("co-op from a save") {
 			@Override
 			protected void back() {
 				mp.menu.switchScreen(mp.create);
 			}
 		};
-		screen.addButt(new MenuScreen.ScreenButton("host (IP)") {
+		screen.addButt(new MpMenuScreen.Action("host (IP)") {
 			@Override
 			protected void clickA() {
 				host(false);
@@ -56,7 +57,7 @@ final class MpScreenCoopSave extends GUI.Shadower implements SC {
 				activeSet(selected >= 0);
 			}
 		});
-		screen.addButt(new MenuScreen.ScreenButton("host Steam lobby") {
+		screen.addButt(new MpMenuScreen.Action("host Steam lobby") {
 			@Override
 			protected void clickA() {
 				host(true);
@@ -116,9 +117,9 @@ final class MpScreenCoopSave extends GUI.Shadower implements SC {
 			if (index < 0 || index >= saves.size())
 				return;
 			if (isSelected)
-				COLOR.WHITE100.renderFrame(r, body, -3, 2);
+				CoopChrome.GOLD.renderFrame(r, body, -3, 2);
 			else if (isHovered && isActive)
-				COLOR.WHITE50.renderFrame(r, body, -3, 1);
+				CoopChrome.RULE.renderFrame(r, body, -3, 1);
 			lines.get(index).renderCY(r, body.x1() + 8, body.cY());
 		}
 

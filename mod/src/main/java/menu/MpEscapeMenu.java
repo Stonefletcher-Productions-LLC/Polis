@@ -6,6 +6,7 @@ import java.util.function.Supplier;
 
 import init.constant.C;
 import init.sprite.UI.UI;
+import polis.game.CoopChrome;
 import snake2d.SPRITE_RENDERER;
 import snake2d.util.color.COLOR;
 import snake2d.util.gui.GuiSection;
@@ -145,6 +146,9 @@ public final class MpEscapeMenu {
 		title.body().centerX(main);
 		title.body().moveY2(main.body().y1());
 		main.add(title);
+		RENDEROBJ seal = CoopChrome.seal();
+		seal.body().moveX2(title.body().x1() - 10).moveCY(title.body().cY());
+		main.add(seal);
 		return main;
 	}
 

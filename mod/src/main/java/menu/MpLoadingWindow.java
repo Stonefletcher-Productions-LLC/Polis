@@ -4,6 +4,7 @@ import init.sprite.UI.UI;
 import snake2d.SPRITE_RENDERER;
 import snake2d.util.color.COLOR;
 import snake2d.util.gui.renderable.RENDEROBJ;
+import polis.game.CoopChrome;
 import polis.session.Loading;
 
 /**
@@ -29,7 +30,7 @@ final class MpLoadingWindow extends MpWindow {
 		inner.add(new RENDEROBJ.RenderImp(WIDTH, lines) {
 			@Override
 			public void render(SPRITE_RENDERER r, float ds) {
-				COLOR.WHITE100.bind();
+				CoopChrome.PARCHMENT.bind();
 				UI.FONT().M.render(r, text, body.x1(), body.y1(), body.width(), 1.0);
 				COLOR.unbind();
 			}

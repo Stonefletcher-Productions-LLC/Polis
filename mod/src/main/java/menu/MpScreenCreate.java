@@ -52,25 +52,25 @@ final class MpScreenCreate extends GUI.Shadower implements SC {
 
 	MpScreenCreate(MpMenu mp) {
 		this.mp = mp;
-		MenuScreen screen = new MenuScreen("create lobby", GUI.labelColor) {
+		MpMenuScreen screen = new MpMenuScreen("create lobby") {
 			@Override
 			protected void back() {
 				mp.menu.switchScreen(mp.main);
 			}
 		};
-		screen.addButt(new MenuScreen.ScreenButton("host a game (direct IP)") {
+		screen.addButt(new MpMenuScreen.Action("host a game (direct IP)") {
 			@Override
 			protected void clickA() {
 				create(false);
 			}
 		});
-		screen.addButt(new MenuScreen.ScreenButton("host a game on Steam") {
+		screen.addButt(new MpMenuScreen.Action("host a game on Steam") {
 			@Override
 			protected void clickA() {
 				create(true);
 			}
 		});
-		screen.addButt(new MenuScreen.ScreenButton("start from a save") {
+		screen.addButt(new MpMenuScreen.Action("start from a save") {
 			@Override
 			protected void clickA() {
 				remember(LobbyPrefs.parsePort(port.text())); // the save's list hosts with this form's name, port and limit
