@@ -4,18 +4,18 @@ Polis turns [i]Songs of Syx[/i] into a co-op game. Two to eight players found an
 
 Nothing is streamed from a host. Each PC runs the whole game and only the players' clicks travel between them, so the city in your window is the city, moving at your own PC's pace. A slow connection makes the game slower for everyone; it never makes your screen wrong.
 
-Polis is a fork of SoS GSG MP, cut down to the shared city. The deterministic engine ships inside the mod, so there is one subscribe, one entry in the launcher, and one version to keep in step.
+Polis is a fork of SoS GSG MP, cut down to the shared city. The deterministic engine ships inside, so there is one subscribe, one launcher entry, and one version to keep in step.
 
 [b]Open source.[/b] Polis is open source under the MIT licence, engine included: [url=https://github.com/Stonefletcher-Productions-LLC/Polis]github.com/Stonefletcher-Productions-LLC/Polis[/url]. The whole build is in that one repository.
 
 [h1]What it feels like[/h1]
 
 [list]
-[*][b]One settlement, shared.[/b] Someone plans the housing while someone digs the mine, a third watches the food and a fourth takes the army out. Every click lands on every PC at the same tick.
+[*][b]One settlement, shared.[/b] Someone plans housing while someone digs the mine, a third watches the food, a fourth takes the army out. Every click lands on every PC at the same tick.
 [*][b]Your view never waits.[/b] The city runs on your own PC, so doors open when you click them and the camera follows your mouse. You are not watching the host's screen.
-[*][b]The clock is the only cost.[/b] The host sets the speed and the slowest PC caps it for everyone. A panel or a popup never pauses the game; only the shared pause does, and any player can call it.
-[*][b]Battles together.[/b] Field battles and assaults run on every PC, tick for tick, with the same units in the same places. Everyone can give orders to the city's army.
-[*][b]Come and go.[/b] A player who drops out does not stop the city. When they come back, the host accepts them and everyone loads the host's city once.
+[*][b]The clock is the only cost.[/b] The host sets the speed and the slowest PC caps it for everyone. A panel never pauses the game; only the shared pause does, and any player can call it.
+[*][b]Battles together.[/b] Field battles and assaults run on every PC, tick for tick, the same units in the same places. Everyone can give the army orders.
+[*][b]Come and go.[/b] A player who drops out does not stop the city. When they return, the host accepts them and everyone reloads once.
 [/list]
 
 [h1]Deterministic lockstep, plainly[/h1]
@@ -30,7 +30,6 @@ Once every 30 steps, each PC takes a fingerprint of the city and the world and c
 [*][b]Songs of Syx V71, build 71.44[/b], on Steam, on Windows, Linux (the Steam Deck too) or macOS. Other builds are not supported.
 [*][b]This item, and nothing else.[/b] The deterministic engine ships inside Polis. Subscribe once and enable one mod in the launcher.
 [*][b]The same version of Polis on every PC.[/b] The lobby shows a game-files code and refuses a PC whose game, mods or Polis build differ, so a mismatch is caught before the city starts.
-[*][b]Two to eight players.[/b] Play with friends you trust: every PC runs the game, so there is no anti-cheat.
 [/list]
 
 [h1]How to play[/h1]
@@ -51,7 +50,7 @@ The host's Save Campaign writes the campaign for every player, and the host auto
 [h1]Known limits[/h1]
 
 [list]
-[*][b]Beta.[/b] Three players have played a full session over Steam. Expect bugs, and please send logs.
+[*][b]Beta.[/b] Three players have played a full session over Steam. Expect bugs, and please send logs. Play with friends you trust: every PC runs the game, so there is no anti-cheat.
 [*][b]Co-op only.[/b] One shared city. The separate-city game of SoS GSG MP, with diplomacy, trade and war between players, is not in this item.
 [*][b]Speed follows the slowest PC.[/b] The host sets the pace; the fastest PC still runs no faster than the slowest one, and a very large late-game city may not hold a high speed.
 [*][b]A join reloads every PC[/b] for a moment.
