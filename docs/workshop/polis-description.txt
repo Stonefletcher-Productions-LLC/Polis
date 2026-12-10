@@ -1,6 +1,6 @@
 [h1]One city, tick for tick[/h1]
 
-Polis turns [i]Songs of Syx[/i] into a co-op game. Two to eight players found and run one settlement together: one treasury, one work queue, one army, and every player can touch all of it. Nobody owns a corner of the city, and there is no second city to visit or trade with.
+Polis turns [i]Songs of Syx[/i] into a co-op game. Two to eight players, including the host, found and run one settlement together: one treasury, one work queue, one army, and every player can touch all of it. Nobody owns a corner of the city, and there is no second city to visit or trade with.
 
 Each PC runs the whole city. You can inspect food stocks while a friend plans a quarry. Orders that change the settlement take effect on every PC at the step the host confirms.
 

@@ -12,7 +12,7 @@ Updated 2026-12-10: after the co-op-only split and the 71.94 port. This file is 
 
 **Repository:** one project, `Stonefletcher-Productions-LLC/Polis`: the mod at the root, the deterministic engine as the `engine/` subproject ([ADR 0018](../decisions/0018-polis-is-one-repository.md)). The build ships both in one jar ([ADR 0017](../decisions/0017-single-jar-framework.md)). The game is `<game>`, found through `SOS_GAME_DIR`: V71 build 71.94 for this build. [Build setup](build-setup.md#1-game) identifies the matching Steam source archive.
 
-**Versions:** network protocol 43 (`Protocol.VERSION`), campaign record format 8 (`CampaignRecord.FORMAT`), data layout 3 (`DataLayout.VERSION`).
+**Versions:** network protocol 44 (`Protocol.VERSION`), campaign record format 8 (`CampaignRecord.FORMAT`), data layout 3 (`DataLayout.VERSION`).
 
 **71.94 build.** Temurin JDK 21.0.13.1 compiled the mod and engine against the pinned Steam jar and the version-matched source archive. `gradlew.bat compileJava compileTestJava --console=plain`, `gradlew.bat test --console=plain` and `gradlew.bat clean build --console=plain` passed. The clean build ran 364 mod and 519 engine tests, with zero failures or skips. `build/mod/Polis/V71/script/Polis.jar` has 2,170 classes, includes both packages and has no duplicate entry paths. Both manifest commit fields name `bd8f88d`.
 
@@ -20,9 +20,11 @@ Updated 2026-12-10: after the co-op-only split and the 71.94 port. This file is 
 
 **Packaged loopback smoke.** Using `tools/twopc.py --here --coop` with the built package, two local instances opened River Kings (2,739 people), took campaign save 1 at the same world step (391), and matched their step-600 hash. A second run resumed that save, corrupted the joiner at step 350, reported the split at step 360, held both instances at 397 and matched the hash at step 600 after resync. Both runs exited 0 and each checked one common hash. The save section was present in both campaign files and had no queued inputs.
 
+**Eight-player cap.** The lobby selector, Steam capacity, running-game admission and wire rosters cap Polis at eight players including the host. Protocol 44 refuses builds using protocol 43. Existing campaign records still load in format 8 and resume with the roster of the new lobby.
+
 **Published pre-port beta verification, 2026-12-10.** The [beta ZIP and standalone jar](https://github.com/Stonefletcher-Productions-LLC/Polis/releases/tag/v1.0.0-beta.1) contain the same `Polis.jar` (SHA-256 `9d3af2e67cb1508e62bc7dd59a085d72ba6f3b6fd38ff9dc7775e3ec539fbee4`). All 2,162 class files matched the local build. Both Java suites passed. Two-PC acceptance of this release, including guest panel response, is still open.
 
-**What the mod is:** co-op only, one shared city ([ADR 0016](../decisions/0016-polis-is-coop-only.md)). Two to eight friends run one settlement together on one world; every PC runs the same city and world in lockstep, and only the players' clicks travel between them.
+**What the mod is:** co-op only, one shared city ([ADR 0016](../decisions/0016-polis-is-coop-only.md)). Two to eight players, including the host, run one settlement together on one world; every PC runs the same city and world in lockstep, and only the players' clicks travel between them.
 
 **What works, end to end:**
 - The lobby, its same-files check and the game-files code; direct IP and Steam P2P.
@@ -44,7 +46,7 @@ Updated 2026-12-10: after the co-op-only split and the 71.94 port. This file is 
 1. **Playtests:** a two-PC session on a new city and on one of a game's saves, a join while running, a leave and a drop, a desync's resync, a campaign save and a resume; the owner's checks of the screens' text and layout.
 2. **Long tests:** the 2-hour world-and-city check, the 30-minute battle with 2,000 units per side, the 10,000-person city at 1×, and a playtest at a real 300 ms ping (emulated conditions passed: spec §16).
 3. **Steam tests:** a full session between a Mac and another PC over Valve's relays; a join through Steam while the game runs.
-4. **Owner decisions:** resolve the 0.25× code versus 0.5× spec speed floor, the 2–8 versus 2–16 player limit, and whether 71.94 becomes the only supported game version.
+4. **Owner decisions:** resolve the 0.25× code versus 0.5× spec speed floor and decide whether 71.94 becomes the only supported game version.
 5. **Release:** publishing on the Steam Workshop (SOS-18). The [acceptance matrix](acceptance-matrix.md) tracks SOS-19. The Workshop item stays unlisted until the build is final (brand sheet, `docs/workshop/UPLOAD.md` §6a).
 6. **Engine cleanup, later:** the engine keeps the API the mod stopped calling (spec §6 of the split plan lists it): own-city mode, city reports, viewing, player-on-player assaults, stationing, local battles, deals and tariffs, `worldResyncSave`. A later engine change may drop them.
 7. **Open cards:** SOS-245, the cold Steam invite via `+connect_lobby`, still needs a Steam playtest. The [engine handoff](../../engine/docs/plan/HANDOFF.md) lists engine follow-ups.

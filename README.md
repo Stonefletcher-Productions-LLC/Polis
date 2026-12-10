@@ -85,7 +85,7 @@ The game checks periodically that the shared state still matches. A difference c
 | **Mod** | **Polis** — one item, one entry in the launcher. Everything it needs is inside it |
 | **Version** | The same Polis build on every PC. The lobby shows a shared file code and refuses a PC that differs |
 | **System** | Windows, Linux (Steam Deck too) or macOS, through Steam |
-| **Players** | Two to eight, in one shared city |
+| **Players** | Two to eight total, including the host, in one shared city |
 | **Connection** | Steam, or a direct address with TCP port **47510** open |
 
 ## Install

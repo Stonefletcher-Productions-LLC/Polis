@@ -151,7 +151,7 @@ Use this as the first change note on the item:
 ```
 First release — Polis.
 - Renamed from SoS GSG MP to Polis.
-- Split to co-op only: two to eight players run one shared city, tick for tick.
+- Split to co-op only: two to eight players, including the host, run one shared city, tick for tick.
 - The separate-city game is not part of this item.
 - The deterministic engine (SOSDET) ships inside this item: one subscription, one enable.
 ```

@@ -20,7 +20,7 @@ It is built for a small group of friends playing together, usually 2–3 people,
 
 ## 2. Scope
 
-Version 1 is one game: a shared city, played by two to sixteen players.
+Version 1 is one game: a shared city, played by two to eight players, including the host.
 
 - A host founds a new city, or starts from one of their game's saves, and every PC loads it.
 - Every player plays the same city and world in real time, in lockstep.
@@ -44,7 +44,7 @@ Version 1 is one game: a shared city, played by two to sixteen players.
 
 | Item | Requirement |
 | --- | --- |
-| Players per campaign | 2–16 supported, tested so far with up to 3; 2–3 expected |
+| Players per campaign | 2–8 total, including the host |
 | Who plays | Friends who trust each other |
 | Location | Worldwide, with no ping limit |
 | Operating system | Windows, Linux (the Steam Deck too) and macOS (owner, 2026-11-16; SOS-157, PR #118). On a Mac with Apple Silicon, Steam P2P goes through Valve's relays only: the game's macOS Java is x86_64 and runs under Rosetta there, where Steam's direct-connection (ICE) code crashes the game. An Intel Mac connects directly, as Windows and Linux do. Direct IP works the same on every system. |
@@ -115,7 +115,7 @@ The host picks up to 5 on vanilla's title screen, after the race, and can change
 6. **From a save.** Host a game's Start from a save lists the game's own saves (vanilla's saves folder, a single player game say), newest first; the host picks one and hosts it over IP or Steam, with the lobby's name, port, player limit and difficulty. Anyone can join; the lobby says which save it starts from. There is no map step, no picks and no landing: at the start the host's PC sends the save to every PC, every player gets a slot in join order (only their PC's number), and every PC loads the save, the save's player faction being the one human every player plays; then the host's game goes to every PC as in 2, and the game unpauses once every PC has loaded it. A new campaign starts, named after the save.
 7. **Resuming.** Load a saved city lists this PC's campaign saves. Hosting one opens a lobby from this PC's save of it, as in 6, which anyone can join, whoever played it before; the campaign goes on under its same name, id and seed, with the players who joined. A save from the separate-cities version (before this build) is refused with the reason and left on the PC (section 11).
 8. **Leaving.** A player leaves the running game with Quit to menu, Exit, or the escape menu's Leave the game, once they confirm: nothing is saved, their game leaves the session and goes to the main menu or closes, and they keep the campaign saves they had. The others play on; every PC's chat says who left. A player's PC is dropped, with the same chat line, when it goes silent for 5 seconds (the lost-connection time, section 11), when its game stops keeping up while the host runs ahead of it for 30 seconds (2 minutes for one that has just joined), or at its third world desync in the session, instead of a third resync for every PC (the others resync as at any desync). A dropped player is told why once their game hears the host again, and can join again. The host's Quit to menu and Exit still save the campaign on every PC and end the session (section 11).
-9. **Joining the running game.** Anyone can ask to join a running game over the host's IP or Steam, after the same game-files check as a lobby: a player who left or was dropped, or a new one. The host Accepts or Refuses in a popup; one player joins at a time, and a join is refused when 16 players are in the game. Once no campaign save, battle or world desync is under way, every PC holds at one step, the host's whole game at that step goes to every PC as in 2, the newcomer's too, and every PC loads it, which holds every player for a few seconds; the newcomer then plays the city with the others, and the chat on every PC says they joined. The campaign lists every player who played: one who comes back is listed once.
+9. **Joining the running game.** Anyone can ask to join a running game over the host's IP or Steam, after the same game-files check as a lobby: a player who left or was dropped, or a new one. The host Accepts or Refuses in a popup; one player joins at a time, and a join is refused when eight players are in the game or when a new player would take the campaign roster above eight. Once no campaign save, battle or world desync is under way, every PC holds at one step, the host's whole game at that step goes to every PC as in 2, the newcomer's too, and every PC loads it, which holds every player for a few seconds; the newcomer then plays the city with the others, and the chat on every PC says they joined. The campaign lists every player who played: one who comes back is listed once.
 
 **World rules**
 
@@ -218,7 +218,7 @@ There is one city, and every player plays it. Nothing here is viewed, frozen or 
 
 **Resuming.** Any player can host when a saved campaign is resumed: the host's own save of it is what every PC loads, and anyone can join, whether or not they played it before. The campaign keeps its id, name, seed, titles and setting, and lists the players who played. There is no waiting for a missing player and nobody is frozen, removed or eliminated: a campaign goes on with the players who join.
 
-**Joining.** (owner, 2026-11-11; SOS-189, SOS-190; co-op: section 5.9) A player can join a running game through the host's IP or Steam, after the same game-files check as a lobby, and the host Accepts or Refuses in a popup. On Accept, every PC holds at one step, the host's whole game goes to every PC and to the newcomer, every PC loads it, which holds every player for a few seconds, and the newcomer plays the same city. A join waits while a battle, a save or a desync window is under way, and only one player joins at a time. A join is refused when the campaign has 16 players.
+**Joining.** (owner, 2026-11-11; SOS-189, SOS-190; co-op: section 5.9) A player can join a running game through the host's IP or Steam, after the same game-files check as a lobby, and the host Accepts or Refuses in a popup. On Accept, every PC holds at one step, the host's whole game goes to every PC and to the newcomer, every PC loads it, which holds every player for a few seconds, and the newcomer plays the same city. A join waits while a battle, a save or a desync window is under way, and only one player joins at a time. A ninth active player is refused. A new player is also refused when eight people are already recorded in the campaign, including those who left. A returning player who is already on that roster can take an open place.
 
 **Leaving a running game.** A joining player leaves with Quit to menu, Exit or the escape menu's Leave the game. Nothing is saved; their game leaves the session and the others play on (section 5.8). A player whose PC goes silent, falls far behind or keeps desyncing is dropped the same way, and can join again. The host's leaving ends the session: the host's Quit and Exit save the campaign first.
 
@@ -308,6 +308,8 @@ A v1 feature is accepted when every criterion below passes. **[AT]** marks an au
 - Every player starts with the same resources and difficulty. [AT]
 - Only the host lands, the world has one human, the host's landing reaches every PC as a resync at step 0, and the game starts once every PC has loaded it; the state hashes then stay equal on every PC. [AT]
 - In a game from a save, every PC loads the host's save, nobody lands, and the state hashes stay equal on every PC; a campaign's save resumes the same way, with any players. [AT]
+
+- The host can set the lobby limit from two through eight including the host. An eight-player lobby refuses a ninth player. [AT]
 
 ### World sync
 
