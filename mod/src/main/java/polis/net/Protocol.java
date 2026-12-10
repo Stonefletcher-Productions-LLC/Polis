@@ -100,7 +100,6 @@ public final class Protocol {
                     out.writeInt(w.yourId());
                     out.writeUTF(w.settings().difficulty());
                     out.writeByte(w.settings().maxPlayers());
-                    out.writeBoolean(w.settings().livingWorld());
                     out.writeByte(w.settings().titles().ordinal());
                     out.writeBoolean(w.settings().coop());
                     out.writeBoolean(w.settings().fromSave() != null);
@@ -568,7 +567,6 @@ public final class Protocol {
     private static LobbySettings settings(DataInputStream in) throws IOException {
         String difficulty = in.readUTF();
         int max = in.readUnsignedByte();
-        boolean livingWorld = in.readBoolean();
         TitlesMode titles = titles(in);
         boolean coop = in.readBoolean();
         String fromSave = in.readBoolean() ? in.readUTF() : null;
@@ -576,7 +574,7 @@ public final class Protocol {
         try {
             if (in.readBoolean())
                 resume = new LobbySettings.Resume(campaign(in), in.readInt());
-            return new LobbySettings(difficulty, max, resume, livingWorld, titles, coop, fromSave);
+            return new LobbySettings(difficulty, max, resume, titles, coop, fromSave);
         } catch (IllegalArgumentException e) {
             throw new IOException(e.getMessage(), e);
         }

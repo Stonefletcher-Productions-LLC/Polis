@@ -433,8 +433,6 @@ final class MpScreenLobby extends GUI.Shadower implements SC {
 			settings.add(mp.modes.name(ls.difficulty())).add(",  ").add(shownPlayers).add(" / ").add(ls.maxPlayers()).add(" players");
 		if (ls != null && ls.resume() != null)
 			settings.add(",  ").add(ls.resume().campaign().name()).add(", save ").add(ls.resume().number());
-		if (ls != null && ls.livingWorld())
-			settings.add(",  living world");
 		if (ls != null && ls.coop())
 			settings.add(",  co-op (shared city)");
 		if (ls != null && ls.fromSave() != null)
@@ -442,7 +440,7 @@ final class MpScreenLobby extends GUI.Shadower implements SC {
 		if (ls != null && ls.titles() != TitlesMode.NONE)
 			settings.add(",  titles: ").add(ls.titles().label);
 		settings.color(COLORS.label);
-		settings.adjustWidth(); // wraps at the block's width: a living world's line is longer than the block (SOS-187)
+		settings.adjustWidth();
 
 		status.clear();
 		switch (session.state()) {

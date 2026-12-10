@@ -41,19 +41,14 @@ public final class JoinedSetup implements SetupSession {
     private final Pieces.Receiver worldParts = new Pieces.Receiver();
     /** The host's world once all its pieces are here, until this PC takes it to load; null otherwise. */
     private byte[] save;
-    /** The lobby's world: a living world, where this PC's player settles on the host's built world (SOS-187). */
-    private final boolean livingWorld;
-    /** The lobby's titles setting, a resume's its campaign's (spec §5 Titles). */
-    private final TitlesMode titles;
     /** Co-op (spec §5 Co-op): this PC's player plays the host's city and picks nothing. */
     private final boolean coop;
     /** Co-op from a save (spec §5 Co-op): this PC loads the host's save, which follows the slot map; no map, no picks. */
     private final boolean fromSave;
-    private Pieces.Receiver settleParts = new Pieces.Receiver();
+    /** The lobby's titles setting, a resume's its campaign's (spec §5 Titles). */
+    private final TitlesMode titles;
     /** This PC's picks when a vote for a new world passed, without a location; null before. */
     private FactionPick keptPick;
-    /** A living world built around the host, once all its pieces are here, until this PC takes it; null otherwise. */
-    private byte[] settleWorld;
     private final Cursors cursors = new Cursors();
     private final Chat chat;
     private final Pauses pauses = new Pauses();
@@ -97,8 +92,8 @@ public final class JoinedSetup implements SetupSession {
      * not null) starts at the world-loaded step: the host's slot map follows, and every PC loads its own save (SOS-64).
      */
     JoinedSetup(Node node, int localId, List<LobbyPlayer> players, MapWorld world, FactionWorld factionWorld,
-            LobbySettings.Resume resume, boolean livingWorld, Chat chat, Builds builds) {
-        this(node, localId, players, world, factionWorld, resume, livingWorld, TitlesMode.NONE, false, false, chat, builds, false);
+            LobbySettings.Resume resume, Chat chat, Builds builds) {
+        this(node, localId, players, world, factionWorld, resume, TitlesMode.NONE, false, false, chat, builds, false);
     }
 
     /**
@@ -106,13 +101,12 @@ public final class JoinedSetup implements SetupSession {
      * (spec §5 Co-op); {@code fromSave}: from the host's save, which follows its slot map.
      */
     JoinedSetup(Node node, int localId, List<LobbyPlayer> players, MapWorld world, FactionWorld factionWorld,
-            LobbySettings.Resume resume, boolean livingWorld, TitlesMode titles, boolean coop, boolean fromSave, Chat chat,
+            LobbySettings.Resume resume, TitlesMode titles, boolean coop, boolean fromSave, Chat chat,
             Builds builds, boolean candidate) {
         if (fromSave && !coop)
             throw new IllegalArgumentException("Polis: only a co-op game starts from the host's save");
         this.candidate = candidate;
         this.node = node;
-        this.livingWorld = livingWorld;
         this.coop = coop;
         this.fromSave = fromSave;
         this.titles = resume != null ? resume.campaign().titles() : titles;
@@ -227,8 +221,6 @@ public final class JoinedSetup implements SetupSession {
         if (factions != null && factions.ownPick() != null)
             keptPick = factions.ownPick().at(FactionPick.NONE, FactionPick.NONE);
         factions = null;
-        settleWorld = null;
-        settleParts = new Pieces.Receiver();
         step.reopen();
         changes++;
     }
@@ -274,7 +266,7 @@ public final class JoinedSetup implements SetupSession {
             case Message.MapConfirm c -> {
                 if (step.onConfirm(c.genId(), c.hash())) {
                     world.lock();
-                    factions = coop ? FactionStep.coopJoiner(step.localPlayerId()) : FactionStep.joiner(step.localPlayerId(), livingWorld);
+                    factions = coop ? FactionStep.coopJoiner(step.localPlayerId()) : FactionStep.joiner(step.localPlayerId());
                 }
             }
             case Message.Picks p when factions != null -> {
@@ -285,13 +277,6 @@ public final class JoinedSetup implements SetupSession {
             case Message.SlotMap s when factions != null -> {
                 if (!factions.onSlotMap(s.transfer(), s.slots()) && !factions.initialized())
                     close("The host built a world without a place for you.");
-            }
-            case Message.SettlePart w when factions != null && factions.living() && !factions.settling() -> {
-                byte[] all = settleParts.accept(1, w.index(), w.count(), w.bytes());
-                if (all != null) {
-                    settleWorld = all;
-                    factions.onSettling();
-                }
             }
             case Message.CoopEnter c when candidate && coop && coopEnter == null -> { // co-op: let into the running game
                 coopEnter = c;
@@ -552,7 +537,7 @@ public final class JoinedSetup implements SetupSession {
     public String locationProblem(int x, int y) {
         if (factions == null)
             throw new IllegalStateException("Polis: a location before the map is confirmed");
-        return factions.locationProblem(x, y, factions.settling() ? factionWorld::settleProblem : factionWorld::locationProblem);
+        return factions.locationProblem(x, y, factionWorld::locationProblem);
     }
 
     @Override
@@ -564,13 +549,6 @@ public final class JoinedSetup implements SetupSession {
     @Override
     public boolean candidate() {
         return candidate;
-    }
-
-    @Override
-    public byte[] takeSettleWorld() {
-        byte[] s = settleWorld;
-        settleWorld = null;
-        return s;
     }
 
     @Override

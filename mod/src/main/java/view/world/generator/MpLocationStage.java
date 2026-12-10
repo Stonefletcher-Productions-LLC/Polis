@@ -8,7 +8,6 @@ import snake2d.util.sets.LIST;
 import snake2d.util.sets.LISTE;
 import util.gui.misc.GBox;
 import util.gui.misc.GButt;
-import util.gui.misc.GText;
 import util.gui.panel.GPanel;
 import view.tool.PlacableFixedImp;
 import view.tool.ToolConfig;
@@ -17,9 +16,9 @@ import world.map.regions.centre.WCentre;
 
 /**
  * Polis: the factions step's location screen (setup-factions-step.md §2): vanilla's capital placer on the world map,
- * as StageCapitol makes it, but placing only sends this PC's pick; the world is built later, once, by the host. A spot
+ * as StageCapitol makes it, but placing only sends the host's pick; the world is built later, once, by the host. A spot
  * the engine's rule refuses (the terrain, or 6 tiles from another player's location as this PC knows them) can't be
- * placed, and the tooltip says why. The players' capitals are {@link MpSpotMarks}', drawn from the side panel.
+ * placed, and the tooltip says why. The capital is {@link MpSpotMarks}', drawn from the side panel.
  */
 final class MpLocationStage {
 
@@ -51,7 +50,6 @@ final class MpLocationStage {
 		side.body().moveX1(16).moveY1(64);
 
 		Placer placer = new Placer(f);
-		MpSpotNotice notice = new MpSpotNotice(placer);
 		ToolConfig config = new ToolConfig() {
 			@Override
 			public boolean back() {
@@ -60,7 +58,6 @@ final class MpLocationStage {
 
 			@Override
 			public void addUI(LISTE<RENDEROBJ> uis) {
-				uis.add(notice);
 				uis.add(side);
 			}
 		};
@@ -68,21 +65,13 @@ final class MpLocationStage {
 	}
 
 	/**
-	 * The capital placer: a 3x3 square whose centre is the location, as vanilla's (StageCapitol.afterPlaced). It feeds
-	 * the notice (spec §5, SOS-120); on the terrain there are no road links to name yet.
+	 * The capital placer: a 3x3 square whose centre is the location, as vanilla's (StageCapitol.afterPlaced). On the
+	 * terrain there are no road links to name.
 	 */
-	private static final class Placer extends PlacableFixedImp implements MpSpotNotice.Spots {
+	private static final class Placer extends PlacableFixedImp {
 
 		private final MpFactions f;
 		private final UIWorldToolCapitolPlaceInfo info = new UIWorldToolCapitolPlaceInfo();
-		// The rule's answer for the last centre asked, until the centre or the session changes.
-		private int checkedX = -1;
-		private int checkedY = -1;
-		private int checkedChanges = -1;
-		private CharSequence problem;
-		// The notice's frames, and the last one with the cursor over a spot where a city can go: the notice follows it.
-		private int frames;
-		private int spotAt = -2;
 
 		Placer(MpFactions f) {
 			super(TITLE, 1, 1);
@@ -113,62 +102,7 @@ final class MpLocationStage {
 		public CharSequence placableWhole(int tx1, int ty1) {
 			if (f.locked())
 				return f.initialized() ? LOCKED : READY_LOCKED;
-			int cx = tx1 + HALF;
-			int cy = ty1 + HALF;
-			if (cx != checkedX || cy != checkedY || f.setup.changes() != checkedChanges) {
-				checkedX = cx;
-				checkedY = cy;
-				checkedChanges = f.setup.changes();
-				problem = f.setup.locationProblem(cx, cy);
-			}
-			if (problem == null)
-				spotAt = frames; // asked every frame the cursor is on the map (PlacableFixedTool.render)
-			return problem;
-		}
-
-		/** The cursor is over a spot a city can go, this frame or the last: {@link #checkedX}, {@link #checkedY}. */
-		private boolean onSpot() {
-			return frames - spotAt <= 1;
-		}
-
-		@Override
-		public void frame() {
-			frames++;
-		}
-
-		@Override
-		public int noticeX() {
-			return onSpot() ? checkedX : f.ownX();
-		}
-
-		@Override
-		public int noticeY() {
-			return onSpot() ? checkedY : f.ownY();
-		}
-
-		@Override
-		public int noticeKey() {
-			return f.setup.changes();
-		}
-
-		@Override
-		public int others() {
-			return f.others;
-		}
-
-		@Override
-		public int otherX(int i) {
-			return f.otherX[i];
-		}
-
-		@Override
-		public int otherY(int i) {
-			return f.otherY[i];
-		}
-
-		@Override
-		public GText otherName(int i) {
-			return f.otherNames[i];
+			return f.setup.locationProblem(tx1 + HALF, ty1 + HALF);
 		}
 
 		@Override

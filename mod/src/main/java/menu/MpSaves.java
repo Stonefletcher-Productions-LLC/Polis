@@ -21,7 +21,7 @@ import polis.session.SetupSession;
  * Polis: campaign saves in the running game (spec §11 Saving, SOS-64; docs/archive/campaign-saves.md). The host orders a
  * save from the panel's button or on its autosave interval; every PC, the host too, holds at the order's step, saves
  * its own game there and plays on once its state is taken (its file, the campaign record and its report follow once the
- * file is written); a save that ends the session or freezes a player, and the save before a battle, hold until every PC has
+ * file is written); a save that ends the session, and the save before a battle, hold until every PC has
  * reported. Once per frame from {@link MpPlay}, between steps.
  */
 final class MpSaves {
@@ -430,7 +430,7 @@ final class MpSaves {
 			return "Saving the campaign (save " + order.number() + ")...";
 		if (waiting == null)
 			return status;
-		return waitsForUnpause() ? "The campaign saves once the game is unpaused." : "The campaign saves once no player is viewing a city.";
+		return waitsForUnpause() ? "The campaign saves once the game is unpaused." : "The campaign saves once a save can start.";
 	}
 
 	/** Counts changes to {@link #status()}, so the panel redraws only when it moves. */

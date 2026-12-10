@@ -11,7 +11,6 @@ import init.sprite.UI.UI;
 import menu.MpAutopilot;
 import menu.MpCursors;
 import menu.MpSetupLeave;
-import menu.MpSettle;
 import menu.MpWorldLoad;
 import menu.MpWorldVote;
 import snake2d.CORE;
@@ -56,9 +55,6 @@ final class MpFactions implements MpFactionScreens {
 	private static final String READY_STATUS = "Press Ready when your city is where you want it.";
 	private static final CharSequence READY_INFO = "While you are ready your picks can't change. The host can initialize the world once every player is ready.";
 	private static final String INITIALIZE_STATUS = "Every player is ready. Initialize World builds the world and starts every player's game; the picks can't change after it.";
-	/** A living world's players (SOS-187), the host too (SOS-214): no location on the terrain. */
-	private static final String SETTLE_LATER_STATUS = "Pick your race and customize your faction, then press Ready. Once the world is built, you pick where your city-state goes on its real map, with its kingdoms, borders and roads.";
-	private static final String BUILD_STATUS = "Every player is ready. Build World builds the world; then every player, you too, picks their spot on it.";
 	/** A co-op joiner (spec §5 Co-op): the host picks for the one city every player plays. */
 	private static final String COOP_STATUS = "Co-op: the host picks the faction, its race and where the city goes, and places the landing party. You play that city together. Waiting for the host to initialize the world.";
 
@@ -85,11 +81,7 @@ final class MpFactions implements MpFactionScreens {
 	private int ownX = FactionPick.NONE;
 	private int ownY = FactionPick.NONE;
 
-	/** The other players' locations and names as last shown, for the location screen's markers. */
-	final int[] otherX = new int[LobbySettings.MAX_PLAYERS];
-	final int[] otherY = new int[LobbySettings.MAX_PLAYERS];
-	final GText[] otherNames = new GText[LobbySettings.MAX_PLAYERS];
-	int others;
+	/** The other players' locations and names as last shown, for the location markers. */
 	/** Every player's capital on the map (owner, 2026-11-26). */
 	private final MpSpotMarks marks = new MpSpotMarks();
 	/** The host's vote for a new world, and every PC's answer (spec §5). */
@@ -107,7 +99,6 @@ final class MpFactions implements MpFactionScreens {
 		for (int i = 0; i < rows.length; i++) {
 			rows[i] = new GText(UI.FONT().M, 128).setMaxWidth(SIDE_WIDTH);
 			rows[i].setMultipleLines(true);
-			otherNames[i] = new GText(UI.FONT().S, FactionPick.MAX_NAME);
 		}
 	}
 
@@ -139,15 +130,10 @@ final class MpFactions implements MpFactionScreens {
 		pump(0);
 		if (leaving || autopilot == null || setup.factions() == null || coopJoiner())
 			return; // a co-op joiner picks nothing
-		autopilot.factions(setup, ownX != FactionPick.NONE || settlesLater(), (x, y) -> {
+		autopilot.factions(setup, ownX != FactionPick.NONE, (x, y) -> {
 			placeAt(x, y);
 			return ownX;
-		}, () -> {
-			if (settlesLater())
-				MpFactionStage.customize(this); // a living world's player has no location here: Ready is on Customize
-			else
-				MpLocationStage.place(this);
-		});
+		}, () -> MpLocationStage.place(this));
 	}
 
 	/**
@@ -199,7 +185,7 @@ final class MpFactions implements MpFactionScreens {
 			buttons.addRightC(0, back);
 		if (next != null)
 			buttons.addRightC(16, next);
-		if (next == null && setup.isHost() && !settlesLater()) // Place Capital: the host's vote for a new world (spec §5)
+		if (next == null && setup.isHost()) // Place Capital: the host's vote for a new world (spec §5)
 			s.addDown(12, locking(wrap(worldVote.button()), this::initialized));
 		GuiSection row = new GuiSection();
 		row.add(locking(buttons, this::locked));
@@ -228,7 +214,7 @@ final class MpFactions implements MpFactionScreens {
 			}
 		}.hoverInfoSet(READY_INFO));
 		if (setup.isHost()) {
-			s.addRightC(16, new GButt.ButtPanel(setup.factions().living() ? "build world" : "initialize world") {
+			s.addRightC(16, new GButt.ButtPanel("initialize world") {
 				@Override
 				protected void clickA() {
 					setup.initialize();
@@ -254,7 +240,6 @@ final class MpFactions implements MpFactionScreens {
 	/** Tall enough for the longest status line, with a line to spare for a reason sent by the host. */
 	private static int statusHeight() {
 		int h = Math.max(UI.FONT().M.getHeight(PICK_STATUS, SIDE_WIDTH), UI.FONT().M.getHeight(INITIALIZE_STATUS, SIDE_WIDTH));
-		h = Math.max(h, UI.FONT().M.getHeight(SETTLE_LATER_STATUS, SIDE_WIDTH));
 		h = Math.max(h, UI.FONT().M.getHeight(COOP_STATUS, SIDE_WIDTH));
 		return h + UI.FONT().M.height();
 	}
@@ -264,18 +249,13 @@ final class MpFactions implements MpFactionScreens {
 		return setup.coop() && !setup.isHost();
 	}
 
-	/** A living world's player, the host too (SOS-187, SOS-214): they settle on the built world, so this step places nothing. */
-	boolean settlesLater() {
-		return setup.factions().living();
-	}
-
 	/**
 	 * From Ready, or from Initialize World until this PC leaves for the load, the picks can't change: every button but
 	 * Leave is locked, and Ready and Initialize World until the world is built.
 	 */
 	boolean locked() {
 		FactionStep f = setup.factions();
-		return !setup.closed() && (f == null || f.initialized() || f.ready() || f.settling());
+		return !setup.closed() && (f == null || f.initialized() || f.ready());
 	}
 
 	/** The world is built, or being built, or gone after a vote for a new world: nothing can change now. */
@@ -304,8 +284,6 @@ final class MpFactions implements MpFactionScreens {
 
 	@Override
 	public GButt.ButtPanel afterCustomize() {
-		if (settlesLater())
-			return null;
 		return new GButt.ButtPanel("Pick Location") {
 			@Override
 			protected void clickA() {
@@ -389,12 +367,6 @@ final class MpFactions implements MpFactionScreens {
 			CORE.setCurrentState(new MpWorldLoad(setup, world));
 			return;
 		}
-		byte[] settle = setup.takeSettleWorld();
-		if (settle != null) { // a living world (SOS-187): every PC loads the host's world and settles on it
-			leaving = true;
-			CORE.setCurrentState(new MpSettle(setup, settle, rebuild));
-			return;
-		}
 		cursors.send(g.window, onLocation ? polis.session.Cursors.WORLD : polis.session.Cursors.OFF);
 		sincePickCheck += ds;
 		if (sincePickCheck >= PICK_CHECK_SECONDS) {
@@ -418,7 +390,7 @@ final class MpFactions implements MpFactionScreens {
 
 	private void refresh() {
 		shownChanges = setup.changes();
-		canInitialize = !setup.closed() && setup.isHost() && (setup.factions().canInitialize() || setup.factions().canBuildForSettling());
+		canInitialize = !setup.closed() && setup.isHost() && (setup.factions().canInitialize());
 		canReady = !setup.closed() && setup.factions().canReady();
 		named = game.pick(FactionPick.NONE, FactionPick.NONE) != null;
 		FactionStep f = setup.factions();
@@ -431,8 +403,6 @@ final class MpFactions implements MpFactionScreens {
 		ownY = own == null || refused ? FactionPick.NONE : own.y();
 		List<LobbyPlayer> players = setup.players();
 		shownRows = Math.min(players.size(), rows.length);
-		others = 0;
-		marks.clear();
 		marks.own(FACTIONS.player().name, FACTIONS.player().banner());
 		for (int i = 0; i < shownRows; i++) {
 			LobbyPlayer p = players.get(i);
@@ -455,22 +425,9 @@ final class MpFactions implements MpFactionScreens {
 				if (pick.ready())
 					row.add(", ready");
 				row.color(GCOLOR.T().IGOOD);
-				if (p.id() != setup.localPlayerId()) {
-					otherX[others] = fp.x();
-					otherY[others] = fp.y();
-					otherNames[others].clear().add(fp.name());
-					others++;
-					marks.add(fp);
-				}
 			} else if (pick.refused() != null) {
 				row.add(", location refused");
 				row.color(GCOLOR.T().IBAD);
-			} else if (f.living()) {
-				row.add(", settles on the built world");
-				if (pick.ready()) {
-					row.add(", ready");
-					row.color(GCOLOR.T().IGOOD);
-				}
 			} else {
 				row.add(", no location");
 			}
@@ -483,26 +440,20 @@ final class MpFactions implements MpFactionScreens {
 			status.add(setup.closedReason());
 		else if (f.initialized())
 			status.add(setup.isHost() ? "Sending the world to every player." : "The host built the world; getting it.");
-		else if (f.settling())
-			status.add(setup.isHost() ? "Sending the world to every player." : "The host built the world; getting it to settle on.");
 		else if (coopJoiner())
 			status.add(COOP_STATUS);
 		else if (!named)
 			status.add("Your faction needs a name.");
 		else if (mine != null && mine.refused() != null)
 			status.add("Your location was refused: ").add(mine.refused()).add(". Pick another.");
-		else if (settlesLater() && !f.ready())
-			status.add(SETTLE_LATER_STATUS);
-		else if (!settlesLater() && (mine == null || !mine.pick().hasLocation()))
+		else if (mine == null || !mine.pick().hasLocation())
 			status.add(PICK_STATUS);
 		else if (!f.ready())
 			status.add(READY_STATUS);
 		else if (setup.isHost() && f.canInitialize())
 			status.add(INITIALIZE_STATUS);
-		else if (setup.isHost() && f.canBuildForSettling())
-			status.add(BUILD_STATUS);
 		else if (!setup.isHost() && allReady(table, players))
-			status.add(f.living() ? "Every player is ready. Waiting for the host to build the world." : "Every player is ready. Waiting for the host to initialize the world.");
+			status.add("Every player is ready. Waiting for the host to initialize the world.");
 		else
 			status.add("Waiting for every player to be ready.");
 	}

@@ -57,19 +57,10 @@ public final class FactionStep {
     private final int localId;
     private final LocationRule rule;
     /**
-     * A living world (SOS-187): nobody places a capital on the terrain; once the world is built, every player, the host
-     * too (SOS-214), settles on that world's map, by {@link #settleRule} on the host.
-     */
-    private final boolean living;
-    /** Host, in a living world: why a city-state can't be carved at a spot, with the others' spots held. */
-    private final LocationRule settleRule;
-    /**
      * Co-op (spec §5 Co-op): the world has one human, the host's pick, and every player plays its city. Only the host
      * picks and is ready; each player still has a slot, which is only their PC's number (0 to N-1), never a faction.
      */
     private final boolean coop;
-    /** A living world's second half: the built world is out, and every player picks their spot on it. */
-    private boolean settling;
     /** Host: the players still in the setup, in slot order (the host first, then the joiners in join order). */
     private final List<Integer> order = new ArrayList<>();
     /** Every player's latest picks: on the host its own record, on a joining PC as the host last sent them. */
@@ -89,35 +80,25 @@ public final class FactionStep {
     private final Map<Integer, Progress> hostView = new HashMap<>();
     private boolean go;
 
-    private FactionStep(boolean host, int localId, LocationRule rule, boolean living, LocationRule settleRule, boolean coop) {
+    private FactionStep(boolean host, int localId, LocationRule rule, boolean coop) {
         this.host = host;
         this.localId = localId;
         this.rule = rule;
-        this.living = living;
-        this.settleRule = settleRule;
         this.coop = coop;
     }
 
     /** The host's side, with the players who joined, in join order. */
     public static FactionStep host(int hostId, Collection<Integer> joinerIds, LocationRule rule) {
-        return host(hostId, joinerIds, rule, null);
-    }
-
-    /**
-     * The host's side; with a {@code settleRule}, a living world (SOS-187): every player settles on the world once it is
-     * built, by that rule.
-     */
-    public static FactionStep host(int hostId, Collection<Integer> joinerIds, LocationRule rule, LocationRule settleRule) {
-        return host(hostId, joinerIds, rule, settleRule, false);
+        return host(hostId, joinerIds, rule, false);
     }
 
     /** The host's side of a co-op setup (spec §5 Co-op): only the host picks; the others play the host's city. */
     public static FactionStep coopHost(int hostId, Collection<Integer> joinerIds, LocationRule rule) {
-        return host(hostId, joinerIds, rule, null, true);
+        return host(hostId, joinerIds, rule, true);
     }
 
-    private static FactionStep host(int hostId, Collection<Integer> joinerIds, LocationRule rule, LocationRule settleRule, boolean coop) {
-        FactionStep step = new FactionStep(true, hostId, rule, settleRule != null, settleRule, coop);
+    private static FactionStep host(int hostId, Collection<Integer> joinerIds, LocationRule rule, boolean coop) {
+        FactionStep step = new FactionStep(true, hostId, rule, coop);
         step.order.add(hostId);
         for (int id : joinerIds) {
             if (id == hostId || step.order.contains(id))
@@ -148,7 +129,7 @@ public final class FactionStep {
     private static FactionStep resumed(int hostId, Map<Integer, Integer> slots, boolean coop) {
         if (!slots.containsKey(hostId))
             throw new IllegalArgumentException("Polis: a resume of slots " + slots + " by host " + hostId);
-        FactionStep step = new FactionStep(true, hostId, null, false, null, coop);
+        FactionStep step = new FactionStep(true, hostId, null, coop);
         slots.entrySet().stream().sorted(Map.Entry.comparingByValue()).forEach(e -> step.order.add(e.getKey()));
         step.slots.putAll(slots);
         step.transfer = 1;
@@ -157,17 +138,12 @@ public final class FactionStep {
 
     /** A joining PC's side. */
     public static FactionStep joiner(int localId) {
-        return joiner(localId, false);
-    }
-
-    /** A joining PC's side; {@code living}: the lobby's world is a living world (SOS-187). */
-    public static FactionStep joiner(int localId, boolean living) {
-        return new FactionStep(false, localId, null, living, null, false);
+        return new FactionStep(false, localId, null, false);
     }
 
     /** A joining PC's side of a co-op setup (spec §5 Co-op): it picks nothing and waits for the host. */
     public static FactionStep coopJoiner(int localId) {
-        return new FactionStep(false, localId, null, false, null, true);
+        return new FactionStep(false, localId, null, true);
     }
 
     // ------------------------------------------------------------ host
@@ -180,11 +156,9 @@ public final class FactionStep {
         requireHost("collect picks");
         if (transfer > 0 || !order.contains(playerId) || isReady(playerId) || coop && playerId != localId)
             return false; // in co-op only the host picks
-        if (living && !settling && pick.hasLocation())
-            pick = pick.at(FactionPick.NONE, FactionPick.NONE); // every player settles on the built world, not on the terrain
         PlayerPick held = new PlayerPick(playerId, pick, null, false);
         if (pick.hasLocation()) {
-            String problem = problem(playerId, pick.x(), pick.y(), settling ? settleRule : rule);
+            String problem = problem(playerId, pick.x(), pick.y(), rule);
             if (problem != null)
                 held = new PlayerPick(playerId, pick.at(FactionPick.NONE, FactionPick.NONE), problem, false);
         }
@@ -224,15 +198,14 @@ public final class FactionStep {
     }
 
     /**
-     * Host: a player pressed Ready or pressed it again (SOS-120). Ready needs a location, but in a living world before
-     * the players settle. False, changing nothing, when the world is built, the player isn't in the setup, or nothing
-     * changes.
+     * Host: a player pressed Ready or pressed it again (SOS-120). Ready needs a location. False, changing nothing, when
+     * the world is built, the player isn't in the setup, or nothing changes.
      */
     public boolean onReady(int playerId, boolean ready) {
         requireHost("collect ready");
         PlayerPick p = picks.get(playerId);
         if (transfer > 0 || !order.contains(playerId) || p == null || p.ready() == ready || coop && playerId != localId
-                || (ready && !p.pick().hasLocation() && needsLocation()))
+                || (ready && !p.pick().hasLocation()))
             return false;
         picks.put(playerId, new PlayerPick(playerId, p.pick(), p.refused(), ready));
         if (playerId == localId)
@@ -250,54 +223,10 @@ public final class FactionStep {
         return ownReady;
     }
 
-    /** This PC's player can press Ready: the host's table holds their location, when they need one. */
+    /** This PC's player can press Ready: the host's table holds their location. */
     public boolean canReady() {
         PlayerPick p = picks.get(localId);
-        return transfer == 0 && p != null && (p.pick().hasLocation() || !needsLocation());
-    }
-
-    /** Whether Ready needs a location: always in a classic world; in a living world once the players settle. */
-    private boolean needsLocation() {
-        return !living || settling;
-    }
-
-    /**
-     * Host, a living world's every player ready: the world is built, and every player, the host too (SOS-214), settles
-     * on it. Every Ready goes, as each now picks a spot. Check {@link #canBuildForSettling} first.
-     */
-    public void beginSettling() {
-        requireHost("begin the settling");
-        if (!canBuildForSettling())
-            throw new IllegalStateException("Polis: the world can't be built for settling now (picks " + picks.keySet() + ")");
-        settling = true;
-        for (int id : order)
-            picks.put(id, new PlayerPick(id, picks.get(id).pick().at(FactionPick.NONE, FactionPick.NONE), null, false));
-        ownPick = picks.get(localId).pick();
-        ownReady = false;
-    }
-
-    /** Host: a living world's first Initialize builds the world, once every player is ready. */
-    public boolean canBuildForSettling() {
-        return host && living && !settling && transfer == 0 && everyoneReady();
-    }
-
-    /** Joining PC: the world for settling is here; this PC's player picks a spot on it and presses Ready again. */
-    public void onSettling() {
-        requireJoiner("follow the settling");
-        if (!living)
-            throw new IllegalStateException("Polis: a world for settling in a classic lobby");
-        settling = true;
-        ownReady = false;
-    }
-
-    /** A living world (SOS-187): every player settles on the built world. */
-    public boolean living() {
-        return living;
-    }
-
-    /** A living world's second half: the built world is out, and every player settles on it. */
-    public boolean settling() {
-        return settling;
+        return transfer == 0 && p != null && p.pick().hasLocation();
     }
 
     private boolean isReady(int playerId) {
@@ -313,12 +242,9 @@ public final class FactionStep {
         return !order.isEmpty();
     }
 
-    /**
-     * Initialize World is active when every player is ready, until it is pressed. In a living world, only once the others
-     * settled ({@link #canBuildForSettling} before).
-     */
+    /** Initialize World is active when every player is ready, until it is pressed. */
     public boolean canInitialize() {
-        return host && transfer == 0 && everyoneReady() && (!living || settling);
+        return host && transfer == 0 && everyoneReady();
     }
 
     /** Host: locks every pick and gives every player its slot. Returns the save's transfer number. */
@@ -497,7 +423,7 @@ public final class FactionStep {
         picks.clear();
         picks.putAll(now);
         PlayerPick mine = now.get(localId);
-        if (mine != null && !mine.pick().hasLocation() && needsLocation())
+        if (mine != null && !mine.pick().hasLocation())
             ownReady = false; // the host refused the location this PC pressed Ready on
         return true;
     }

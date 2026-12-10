@@ -65,7 +65,6 @@ import world.WORLD;
  * SOS-228), {@code crash} (this PC's game stops dead at
  * this step, as a crash or a pulled cable leaves the others: SOS-65), {@code startafter} (host: keep the lobby open this
  * many seconds first),
- * {@code living} (host, {@code 1}: the lobby's world is a living world, every joiner settling on the host's map: SOS-187),
  * {@code coop} (host, {@code 1}: the lobby is co-op, spec §5 Co-op: only the host picks and lands; a joiner skips the
  * factions and the landing, and loads the host's landing),
  * {@code fromsave} (host: co-op from this game save, a file name in vanilla's saves folder, as Create Lobby's Co-op from
@@ -100,8 +99,6 @@ public final class MpAutopilot {
 	private final String onDesync;
 	private final long save;
 	private final long crash;
-	/** Host: the lobby's world is a living world (SOS-187). */
-	private final boolean living;
 	/** Host: the lobby is co-op (spec §5 Co-op). */
 	private final boolean coop;
 	/** Host: the game save's file name co-op starts from (spec §5 Co-op); empty for none. */
@@ -217,7 +214,6 @@ public final class MpAutopilot {
 		resumeOldest = m.getOrDefault("resume", "0").equals("oldest");
 		resume = m.getOrDefault("resume", "0").equals("1") || resumeOldest;
 		crash = Long.parseLong(m.getOrDefault("crash", "-1"));
-		living = "1".equals(m.getOrDefault("living", "0"));
 		coop = "1".equals(m.getOrDefault("coop", "0"));
 		fromSave = m.getOrDefault("fromsave", "");
 		titles = TitlesMode.byName(m.getOrDefault("titles", "NONE"));
@@ -355,7 +351,7 @@ public final class MpAutopilot {
 		if (!resume)
 			// as Create Lobby: the remembered mode, or the game's first when none is (a fresh profile)
 			return new LobbySettings(difficulty.isEmpty() ? mp.modes.keys[mp.modes.index(mp.prefs.difficulty)] : difficulty,
-					Math.max(players, 2)).withLivingWorld(living).withTitles(titles).withCoop(coop);
+					Math.max(players, 2)).withTitles(titles).withCoop(coop);
 		List<CampaignRecord> all = MpSaves.store().all();
 		if (all.isEmpty())
 			throw new IllegalStateException("Polis: " + VARIABLE + " resume=1, but this data folder has no campaign save");
@@ -547,65 +543,9 @@ public final class MpAutopilot {
 		}
 		if (f.ready() && stageChat("ready", setup::say))
 			return;
-		if (host && f.canBuildForSettling() && !stageChat("allready", setup::say) && first("buildforsettling")) {
-			event("buildingforsettling", "");
-			setup.initialize(); // a living world's first Initialize (SOS-187); the rest is settle()'s
-			return;
-		}
 		if (host && f.canInitialize() && (guiPreview < 0 || unreadySeen(setup)) && !stageChat("allready", setup::say)
 				&& first("initialize")) {
 			event("initializing", "");
-			setup.initialize();
-		}
-	}
-
-	/**
-	 * A living world's settling (SOS-187), once per frame on the world to settle on: a joining PC places its city-state
-	 * on the nearest spot the carving rule takes, 7 tiles or more from the host's capital (the others' too), and presses
-	 * Ready; the host presses Initialize World once every player is ready.
-	 */
-	public void settle(SetupSession setup, boolean placed, IntBinaryOperator placeAt) {
-		if (VIEW.inters().load.isActivated())
-			VIEW.inters().load.deactivate(); // vanilla's "click to continue" after the load, as after the world's
-		if (setup.closed() || setup.factions().initialized() || stageChat("settling", setup::say))
-			return;
-		FactionStep f = setup.factions();
-		spotHover = false;
-		if (!placed && due()) {
-			// the host nearest its stand-in capital (SOS-214), each other player nearest the host's spot, 7 tiles out
-			int fromX;
-			int fromY;
-			if (host) {
-				world.map.regions.Region standIn = FACTIONS.getByIndex(0).capitolRegion();
-				if (standIn == null)
-					return;
-				fromX = standIn.cx();
-				fromY = standIn.cy();
-			} else {
-				FactionPick at = f.table().isEmpty() ? null : f.table().get(0).pick();
-				if (at == null || !at.hasLocation())
-					return;
-				fromX = at.x();
-				fromY = at.y();
-			}
-			for (int r = 7; r < WORLD.TWIDTH(); r++) {
-				int found = spiral(fromX, fromY, r, (x, y) -> setup.locationProblem(x, y) == null ? 1 : 0);
-				if (found >= 0) {
-					int x = found >> 16, y = found & 0xFFFF;
-					placeAt.applyAsInt(x, y);
-					event("settled", "\"x\":" + x + ",\"y\":" + y);
-					break;
-				}
-			}
-		}
-		if (placed && previewSpot("settleshot", "settle"))
-			return;
-		if (f.canReady() && !f.ready() && placed && !stageChat("settled", setup::say)) {
-			event("ready", "\"settling\":true");
-			setup.ready(true);
-		}
-		if (host && f.canInitialize() && !stageChat("allsettled", setup::say) && first("initialize")) {
-			event("initializing", "\"settled\":true");
 			setup.initialize();
 		}
 	}
@@ -1142,75 +1082,9 @@ public final class MpAutopilot {
 		}
 	}
 
-	/** With a GUI preview: when this PC picked its spot, for the shot of the pick screen (SOS-198, SOS-213). */
-	private long spotPlacedAt;
-	/** The pick screen's shot waits: the spot's hover window shows meanwhile (SOS-213). */
-	private boolean spotHover;
-
 	/**
-	 * With a GUI preview, once this PC picked its spot: three seconds with the spot's hover window shown, then a shot named
-	 * {@code shot}, once ({@code key}). True while it waits.
+	 * With a GUI preview, on a joining PC's screens: a shot of the window once it is drawn (SOS-198).
 	 */
-	private boolean previewSpot(String key, String shot) {
-		if (guiPreview < 0 || once.containsKey(key))
-			return false;
-		if (spotPlacedAt == 0)
-			spotPlacedAt = System.nanoTime();
-		spotHover = true;
-		if (System.nanoTime() - spotPlacedAt >= 3_000_000_000L && first(key))
-			guiShot(shot);
-		return true;
-	}
-
-	/** With a GUI preview, while the pick screen's shot waits: the screen shows the picked spot's hover window. */
-	boolean spotHover() {
-		return spotHover;
-	}
-
-	/**
-	 * Hot-join (SOS-190), on the joining PC's snapshot: the nearest spot 7 tiles or more from the host's capital that the
-	 * carving rule takes (or {@code capital=X:Y} when the rule takes it, SOS-216), then Ready, once; with a GUI preview, a
-	 * shot of the screen three seconds after the spot is picked.
-	 */
-	void joinSettle(int hostX, int hostY, boolean placed, java.util.function.BiFunction<Integer, Integer, String> problem,
-			IntBinaryOperator placeAt, Runnable ready) {
-		if (VIEW.inters().load.isActivated()) {
-			VIEW.inters().load.deactivate(); // vanilla's "click to continue" after the snapshot's load, as settle's
-			return;
-		}
-		if (stageChat("joinsettling", s -> {
-		}))
-			return;
-		if (!placed && due() && first("joinplace")) {
-			if (capitalX >= 0) {
-				String why = problem.apply(capitalX, capitalY);
-				if (why == null) {
-					placeAt.applyAsInt(capitalX, capitalY);
-					event("joinsettled", "\"x\":" + capitalX + ",\"y\":" + capitalY);
-					return;
-				}
-				event("capitalrefused", "\"x\":" + capitalX + ",\"y\":" + capitalY + ",\"reason\":\"" + clean(why) + "\"");
-			}
-			for (int r = 7; r < WORLD.TWIDTH(); r++) {
-				int found = spiral(hostX, hostY, r, (x, y) -> problem.apply(x, y) == null ? 1 : 0);
-				if (found >= 0) {
-					int x = found >> 16, y = found & 0xFFFF;
-					placeAt.applyAsInt(x, y);
-					event("joinsettled", "\"x\":" + x + ",\"y\":" + y);
-					return;
-				}
-			}
-			event("joinsettled", "\"x\":-1");
-		}
-		spotHover = false;
-		if (placed && previewSpot("joinshot", "joinsettle")) // the pick screen as a newcomer sees it (SOS-198)
-			return;
-		if (placed && first("joinready")) {
-			event("joinready", "");
-			ready.run();
-		}
-	}
-
 	private boolean first(String what) {
 		return once.putIfAbsent(what, Boolean.TRUE) == null;
 	}

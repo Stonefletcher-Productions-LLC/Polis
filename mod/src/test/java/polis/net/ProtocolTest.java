@@ -33,7 +33,7 @@ class ProtocolTest {
         List<Message> all = List.of(
             new Message.Hello("Ann", -42L, new Builds("0.71.44", 1, 2, new GameFiles(3, List.of()))),
             new Message.Welcome(3, new LobbySettings("hard", 16)),
-            new Message.Welcome(5, new LobbySettings("hard", 16).withLivingWorld(true)),
+            new Message.Welcome(5, new LobbySettings("hard", 16)),
             new Message.Welcome(6, new LobbySettings("hard", 16).withTitles(polis.setup.TitlesMode.HOST)),
             new Message.Welcome(7, new LobbySettings("hard", 4).withCoop(true)),
             new Message.Welcome(8, new LobbySettings("hard", 4).withFromSave("Jamtopia, save 3")),

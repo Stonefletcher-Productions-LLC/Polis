@@ -33,9 +33,7 @@ final class MpScreenCreate extends GUI.Shadower implements SC {
 	private final MpInput port;
 	private final IntImp players = new IntImp(LobbySettings.MIN_PLAYERS, LobbySettings.MAX_PLAYERS);
 	private int mode;
-	/** The world: vanilla, or the players settle in a living world (SOS-187). */
-	private boolean livingWorld;
-	/** Co-op: every player plays the host's one city (spec §5 Co-op); a choice of the world row, beside the other two. */
+	/** Co-op: every player plays the host's one city (spec §5 Co-op). */
 	private boolean coop;
 	/** Which titles the factions hold (spec §5 Titles). */
 	private TitlesMode titles = TitlesMode.NONE;
@@ -121,12 +119,11 @@ final class MpScreenCreate extends GUI.Shadower implements SC {
 		form.addDown(22, MpMenu.rule(TEXT_WIDTH));
 		form.addDown(14, MpMenu.heading("the world"));
 		GuiSection world = new GuiSection();
-		world.add(worldButton("Vanilla", false, false));
-		world.addRightC(24, worldButton("Living world", true, false));
-		world.addRightC(24, worldButton("Co-op (shared city)", false, true));
+		world.add(worldButton("Vanilla", false));
+		world.addRightC(24, worldButton("Co-op (shared city)", true));
 		form.addDown(4, MpMenu.row("world", world));
-		form.addDown(6, MpMenu.para("Vanilla builds a world around every player's capital. A living world is built around"
-				+ " yours, and the others settle city-states on it. Co-op is one shared city, played by everyone.", TEXT_WIDTH));
+		form.addDown(6, MpMenu.para("Vanilla builds a world around every player's capital. Co-op is one shared city,"
+				+ " played by everyone.", TEXT_WIDTH));
 
 		form.addDown(14, MpMenu.heading("titles"));
 		GuiSection titleRow = new GuiSection();
@@ -180,27 +177,23 @@ final class MpScreenCreate extends GUI.Shadower implements SC {
 	}
 
 	/**
-	 * One choice of the world (spec §5 World, SOS-187): vanilla, built around every player's pick; or a living world,
-	 * built around the host, where every other player settles a city-state carved into the real political map; or co-op
-	 * (spec §5 Co-op), one city the host founds, which every player plays together.
+	 * One choice of the world (spec §5 Co-op): vanilla, built around every player's pick; or co-op, one city the host
+	 * founds, which every player plays together.
 	 */
-	private CLICKABLE worldButton(CharSequence label, boolean living, boolean shared) {
+	private CLICKABLE worldButton(CharSequence label, boolean shared) {
 		CharSequence tip = shared ? "One city for everyone. Only the host picks the faction, its race and location, and places "
 				+ "the landing party; every player then plays that city together, and every player's actions apply on every PC."
 				+ " Or start from one of your game's saves: Co-op from a save."
-				: living ? "The world is built around the host. Every other player then picks a spot on the real map, "
-				+ "with its kingdoms, borders and roads, and their city-state is carved there."
 				: "The world is built as in vanilla, around every player's capital, picked on the bare terrain.";
 		return new GUI.Button(UI.FONT().H2.getText(label)) {
 			@Override
 			protected void clickA() {
-				livingWorld = living;
 				coop = shared;
 			}
 
 			@Override
 			protected void renAction() {
-				selectedSet(livingWorld == living && coop == shared);
+				selectedSet(coop == shared);
 			}
 
 			@Override
@@ -319,8 +312,7 @@ final class MpScreenCreate extends GUI.Shadower implements SC {
 			return;
 		}
 		String n = remember(p);
-		LobbySettings settings = new LobbySettings(mp.modes.keys[mode], players.get()).withLivingWorld(livingWorld).withTitles(titles)
-				.withCoop(coop);
+		LobbySettings settings = new LobbySettings(mp.modes.keys[mode], players.get()).withTitles(titles).withCoop(coop);
 		if (steam) {
 			mp.invites.stop(); // Steam runs once in the process (SOS-103)
 			SteamNode node = SteamNode.host(SteamworksPort::lease, LobbySettings.MAX_PLAYERS); // room for a player joining later (SOS-190); the lobby refuses past its limit

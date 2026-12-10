@@ -37,16 +37,12 @@ public final class HostedSetup implements SetupSession {
     private final FactionWorld factionWorld;
     /** The lobby's difficulty, set on the world the host builds. */
     private final String difficulty;
-    /** The lobby's world: a living world, where every player settles on the built world (SOS-187, SOS-214). */
-    private final boolean livingWorld;
     /** The lobby's titles setting, a resume's its campaign's (spec §5 Titles). */
     private final TitlesMode titles;
     /** Co-op (spec §5 Co-op): every player plays the one city the host founds. */
     private final boolean coop;
     /** Co-op from a save (spec §5 Co-op): the city stands in the host's save, which every PC loads; no map, no picks. */
     private final boolean fromSave;
-    /** A living world built to settle on, until this PC takes it to load; null otherwise. */
-    private byte[] settleWorld;
     /** Connected peers in the setup, to their player ids. */
     private final Map<Integer, Integer> joined;
     private final List<LobbyPlayer> players;
@@ -161,7 +157,6 @@ public final class HostedSetup implements SetupSession {
         this.world = world;
         this.factionWorld = factionWorld;
         this.difficulty = settings.difficulty();
-        this.livingWorld = settings.livingWorld();
         this.titles = settings.titles();
         this.coop = settings.coop();
         this.fromSave = settings.fromSave() != null;
@@ -378,7 +373,7 @@ public final class HostedSetup implements SetupSession {
             return "Only the host proposes a new world.";
         if (factions == null || !step.confirmed())
             return "The map isn't confirmed yet: generate again instead.";
-        if (factions.initialized() || deferred != null || settleWorld != null)
+        if (factions.initialized() || deferred != null)
             return "The world is being initialized.";
         return null;
     }
@@ -391,7 +386,6 @@ public final class HostedSetup implements SetupSession {
         if (factions != null && factions.ownPick() != null)
             keptPick = factions.ownPick().at(FactionPick.NONE, FactionPick.NONE);
         factions = null;
-        settleWorld = null;
         sentPicks = List.of(); // the new factions step starts with nobody ready, and no notice says so
         sentProgress = List.of();
         step.reopen();
@@ -1192,7 +1186,6 @@ public final class HostedSetup implements SetupSession {
         for (LobbyPlayer p : players.subList(1, players.size()))
             joiners.add(p.id());
         factions = coop ? FactionStep.coopHost(step.localPlayerId(), joiners, factionWorld::locationProblem)
-                : livingWorld ? FactionStep.host(step.localPlayerId(), joiners, factionWorld::locationProblem, factionWorld::settleProblem)
                 : FactionStep.host(step.localPlayerId(), joiners, factionWorld::locationProblem);
         changed();
     }
@@ -1223,7 +1216,7 @@ public final class HostedSetup implements SetupSession {
     public String locationProblem(int x, int y) {
         if (factions == null)
             throw new IllegalStateException("Polis: a location before the map is confirmed");
-        return factions.locationProblem(x, y, factions.settling() ? factionWorld::settleProblem : factionWorld::locationProblem);
+        return factions.locationProblem(x, y, factionWorld::locationProblem);
     }
 
     /**
@@ -1233,48 +1226,14 @@ public final class HostedSetup implements SetupSession {
      */
     @Override
     public void initialize() {
-        if (factions == null || !(factions.canInitialize() || factions.canBuildForSettling()))
+        if (factions == null || !factions.canInitialize())
             throw new IllegalStateException("Polis: the world can't be initialized now");
         if (deferred != null)
             return;
         callOffNewWorld();
         int key = ++loadingKey;
-        if (factions.canBuildForSettling()) {
-            announceLoading(Loading.Kind.WORLD_INITIALIZATION, key,
-                    "Building the world. Every PC loads it, and every player picks their spot on it.", true);
-            afterLoadingShows(() -> buildForSettlingNow(key));
-            return;
-        }
         announceLoading(Loading.Kind.WORLD_INITIALIZATION, key, "Initializing the world. Every PC loads it.", true);
         afterLoadingShows(() -> initializeNow(key));
-    }
-
-    /**
-     * A living world's first Initialize (SOS-187), once the loading window shows: the world is built around a stand-in
-     * capital for the host (SOS-214), every Ready goes, and every PC gets the save to settle on, this one too. The window
-     * closes once it is sent: each PC's load shows the game's own loading screen.
-     */
-    private void buildForSettlingNow(int key) {
-        if (factions == null || !factions.canBuildForSettling()) { // a player left meanwhile: the host presses again
-            announceLoading(Loading.Kind.WORLD_INITIALIZATION, key, "", false);
-            return;
-        }
-        List<FactionPick> humans = factions.humans();
-        byte[] built = factionWorld.buildForSettling(titles.apply(humans.get(0), humans.get(0)), humans.size());
-        factions.beginSettling();
-        List<byte[]> pieces = Pieces.split(built);
-        for (int i = 0; i < pieces.size(); i++)
-            sendAll(new Message.SettlePart(i, pieces.size(), pieces.get(i)));
-        settleWorld = built;
-        announceLoading(Loading.Kind.WORLD_INITIALIZATION, key, "", false);
-        picksChanged();
-    }
-
-    @Override
-    public byte[] takeSettleWorld() {
-        byte[] s = settleWorld;
-        settleWorld = null;
-        return s;
     }
 
     private void initializeNow(int key) {
@@ -1283,7 +1242,7 @@ public final class HostedSetup implements SetupSession {
             return;
         }
         List<FactionPick> humans = titles.apply(factions.humans()); // who holds which titles (spec §5 Titles)
-        byte[] built = factions.living() ? factionWorld.settle(humans, difficulty) : factionWorld.buildWorld(humans, difficulty);
+        byte[] built = factionWorld.buildWorld(humans, difficulty);
         int transfer = factions.initialize();
         List<Campaign.Player> inCampaign = new ArrayList<>();
         for (LobbyPlayer p : players)
