@@ -767,7 +767,7 @@ public final class HostedSetup implements SetupSession {
         }
         candidate = new Candidate(peer, nextPlayerId(), h.name(), h.playerKey());
         node.send(peer, new Message.Welcome(candidate.id, new LobbySettings(difficulty, LobbySettings.MAX_PLAYERS, titles)));
-        node.send(peer, new Message.Running(false));
+        node.send(peer, new Message.Running());
         notes.add(h.name() + (known ? " asks to join the running co-op game again" : " asks to join the running co-op game"));
     }
 

@@ -29,6 +29,12 @@ import polis.setup.MapStep.PlayerStatus;
 
 class ProtocolTest {
 
+    /** Every campaign on the wire is co-op now, so a decoded one is: the one all its messages carry. */
+    private static final Campaign COOP = new Campaign(CampaignStoreTest.CAMPAIGN_FOR_TESTS.id(),
+            CampaignStoreTest.CAMPAIGN_FOR_TESTS.name(), CampaignStoreTest.CAMPAIGN_FOR_TESTS.seed(),
+            CampaignStoreTest.CAMPAIGN_FOR_TESTS.difficulty(), CampaignStoreTest.CAMPAIGN_FOR_TESTS.players(),
+            polis.setup.TitlesMode.NONE, true);
+
     @Test
     void everyMessageRoundTrips() throws IOException {
         List<Message> all = List.of(
@@ -60,9 +66,7 @@ class ProtocolTest {
                 new FactionStep.PlayerPick(7, new FactionPick("HUMAN", "B", "Ruler", new byte[] {2}, FactionPick.NONE, FactionPick.NONE), "too close", false))),
             new Message.SlotMap(1, List.of(new FactionStep.PlayerSlot(0, 0), new FactionStep.PlayerSlot(7, 15), new FactionStep.PlayerSlot(8, 37))),
             new Message.WorldPart(1, 0, 2, new byte[] {9, 8, 7}),
-            new Message.SettlePart(1, 3, new byte[] {7, 8, 9}),
-            new Message.Running(false),
-            new Message.Running(true),
+            new Message.Running(),
             new Message.Loaded(1, Long.MIN_VALUE),
             new Message.StartSpot(1),
             new Message.WorldPlayers(1, List.of(new FactionStep.PlayerProgress(0, FactionStep.Progress.READY),
@@ -82,14 +86,14 @@ class ProtocolTest {
             new Message.Chat(0, "x".repeat(polis.session.Chat.MAX_TEXT)),
             new Message.Resync(1, 0, 0, 1, new byte[0]),
             new Message.Resync(Integer.MAX_VALUE, Long.MAX_VALUE, 2, 3, new byte[Pieces.PIECE_BYTES]),
-            new Message.SaveAt(new SaveOrder(1, 0, CampaignRecord.Kind.SAVE, 0, CampaignStoreTest.CAMPAIGN_FOR_TESTS, false)),
-            new Message.SaveAt(new SaveOrder(Integer.MAX_VALUE, Long.MAX_VALUE, CampaignRecord.Kind.AUTO, 10, CampaignStoreTest.CAMPAIGN_FOR_TESTS, true)),
+            new Message.SaveAt(new SaveOrder(1, 0, CampaignRecord.Kind.SAVE, 0, COOP, false)),
+            new Message.SaveAt(new SaveOrder(Integer.MAX_VALUE, Long.MAX_VALUE, CampaignRecord.Kind.AUTO, 10, COOP, true)),
             new Message.Saved(2, Long.MIN_VALUE, ""),
             new Message.Saved(2, 0, "past the save step"),
             new Message.SaveDone(5, ""),
             new Message.SaveAt(new SaveOrder(6, 90, CampaignRecord.Kind.AUTO, 3,
-                    new Campaign(7, "Ann's campaign", 1, "normal", List.of(new Campaign.Player(1, "Ann", 0, true),
-                            new Campaign.Player(2, "Bob", 1))), false)),
+                    new Campaign(7, "Ann's campaign", 1, "normal", List.of(new Campaign.Player(1, "Ann", 0),
+                            new Campaign.Player(2, "Bob", 1)), polis.setup.TitlesMode.NONE, true), false)),
             new Message.RestartCall(0),
             new Message.RestartCall(Long.MAX_VALUE),
             new Message.RestartCall(Message.RestartCall.NEW_WORLD),
@@ -101,7 +105,7 @@ class ProtocolTest {
             new Message.RestartAnswer(Integer.MAX_VALUE, false),
             new Message.CoopJoin(4, 63, 9000),
             new Message.CoopJoin(0, 1, 0),
-            new Message.CoopEnter(0x1234_5678_9ABC_DEF0L, -5, 2, CampaignStoreTest.CAMPAIGN_FOR_TESTS,
+            new Message.CoopEnter(0x1234_5678_9ABC_DEF0L, -5, 2, COOP,
                     List.of(new FactionStep.PlayerSlot(0, 0), new FactionStep.PlayerSlot(9, 63))),
             new Message.Notice("Cid joined the game."),
             new Message.Notice(""),
@@ -115,20 +119,9 @@ class ProtocolTest {
             new Message.Resume(-7, 41, 0),
             new Message.Resumed(-1),
             new Message.Resumed(1_000_000),
-            new Message.SaveAt(new SaveOrder(7, 120, CampaignRecord.Kind.SAVE, 0, CampaignStoreTest.CAMPAIGN_FOR_TESTS, true, 5)),
-            new Message.SaveAt(new SaveOrder(8, 120, CampaignRecord.Kind.SAVE, 0, CampaignStoreTest.CAMPAIGN_FOR_TESTS, true, 0)),
+            new Message.SaveAt(new SaveOrder(7, 120, CampaignRecord.Kind.SAVE, 0, COOP, true, 5)),
+            new Message.SaveAt(new SaveOrder(8, 120, CampaignRecord.Kind.SAVE, 0, COOP, true, 0)),
             new Message.QuitAsk(),
-            new Message.ViewAsk(0, 15),
-            new Message.ViewAnswer(15, 0, true, ""),
-            new Message.ViewAnswer(3, 1, false, "Its player is viewing another city."),
-            new Message.ViewClose(3, 0),
-            new Message.ViewClose(15, Protocol.MAX_VIEW_CLOSE),
-            new Message.ViewCity(3, 0, 0, 0, new byte[0]),
-            new Message.ViewCity(3, Long.MAX_VALUE, Protocol.MAX_VIEW_CITY, Protocol.MAX_VIEW_CITY - Protocol.MAX_STREAM_PIECE,
-                    new byte[Protocol.MAX_STREAM_PIECE]),
-            new Message.ViewHashes(1, new byte[] {1, -2, 3}),
-            new Message.ViewTape(1, new byte[] {4, -5, 6}),
-            new Message.ViewHashes(15, new byte[Protocol.MAX_STREAM_PIECE]),
             new Message.Report("20261102-232627-join-Adam_Smith.log", -1, 0, new byte[] {7, 8}),
             new Message.Report("MP campaign-1a19dc070d3-47002c-ce336261-22d.save", Message.Report.MAX_TOTAL,
                     Message.Report.MAX_TOTAL - Protocol.MAX_STREAM_PIECE, new byte[Protocol.MAX_STREAM_PIECE]),
@@ -160,6 +153,15 @@ class ProtocolTest {
         byte[] start = Protocol.encode(new Message.Start());
         start[1] = 1;
         assertEquals(new Message.Unsupported(1), Protocol.decode(start));
+    }
+
+    /** Spec §5, the co-op split: a separate-cities build (protocol 42) can't join this one. */
+    @Test
+    void aVersion42MessageDecodesAsUnsupported() throws IOException {
+        byte[] start = Protocol.encode(new Message.Start());
+        start[0] = 0;
+        start[1] = 42;
+        assertEquals(new Message.Unsupported(42), Protocol.decode(start));
     }
 
     @Test
@@ -227,22 +229,10 @@ class ProtocolTest {
         assertThrows(IOException.class, () -> Protocol.decode(Arrays.copyOf(build, build.length - 1)));
     }
 
-    /** City viewing's messages (SOS-82): a slot, a reason, a piece or a city out of range is refused. */
+    /** A cursor's place out of range is refused. */
     @Test
-    void viewMessagesWithBadValuesThrow() {
-        assertRefused(new Message.ViewAsk(LobbySettings.MAX_SLOTS, 0));
-        assertRefused(new Message.ViewAsk(0, LobbySettings.MAX_SLOTS));
+    void aCursorWithABadPlaceIsRefused() {
         assertRefused(new Message.Cursor(0, polis.session.Cursors.BATTLE + 1, 0, 0));
-        assertRefused(new Message.ViewAnswer(1, 2, false, "x".repeat(257)));
-        assertRefused(new Message.ViewClose(1, Protocol.MAX_VIEW_CLOSE + 1));
-        assertRefused(new Message.ViewHashes(1, new byte[Protocol.MAX_STREAM_PIECE + 1]));
-        assertRefused(new Message.ViewCity(1, 5, Protocol.MAX_STREAM_PIECE * 2, 0, new byte[Protocol.MAX_STREAM_PIECE + 1]));
-        assertThrows(IllegalArgumentException.class, () -> new Message.ViewCity(1, 5, 3, 2, new byte[2]), "past its total");
-        assertThrows(IllegalArgumentException.class, () -> new Message.ViewCity(1, -1, 0, 0, new byte[0]));
-        byte[] city = Protocol.encode(new Message.ViewCity(1, 5, 10, 0, new byte[] {1}));
-        byte[] tooBig = city.clone();
-        tooBig[12] = (byte) 0x7F; // the total's top byte, after the version, the type, the slot and the step
-        assertThrows(IOException.class, () -> Protocol.decode(tooBig));
     }
 
     /** Encoding doesn't check values (only decoding does), so a bad value reaches the decoder as it would from a bad peer. */

@@ -33,9 +33,9 @@ import polis.setup.TitlesMode;
 public final class Protocol {
 
     /** Raise whenever any message's layout changes. */
-    // 42: the engine's hash records carry the shared city's parts too (SOSDET hash format 11); 41: the city report's
-    // parts (hash format 10)
-    public static final int VERSION = 42;
+    // 43: co-op only (no separate cities), and the dead message types and fields are gone; 42: the engine's hash records
+    // carry the shared city's parts too (SOSDET hash format 11); 41: the city report's parts (hash format 10)
+    public static final int VERSION = 43;
 
     /** Largest message accepted, in bytes. */
     public static final int MAX_MESSAGE = 64 * 1024;
@@ -47,12 +47,11 @@ public final class Protocol {
     private static final int CURSOR = 22, STREAM = 23, RESYNC = 24; // 25 was Save and exit's own message, until SOS-68
     private static final int SAVE_AT = 26, SAVED = 27, SAVE_DONE = 28;
     private static final int QUIT_ASK = 31; // 29, 30 were PlayerGone and GoneChoice, until the co-op split
-    private static final int VIEW_ASK = 32, VIEW_ANSWER = 33, VIEW_CLOSE = 34, VIEW_CITY = 35, VIEW_HASHES = 36;
-    private static final int CHAT = 37, PAUSE = 38, VIEW_TAPE = 39, READY = 40;
+    private static final int CHAT = 37, PAUSE = 38, READY = 40; // 32-36 and 39 were city viewing, until the co-op split
     private static final int REPORT = 41, LOADING = 42;
     private static final int HEARTBEAT = 45; // 43, 44 were PlayerLost and PlayerBack, until the co-op split
     private static final int SEQUENCED = 46, RESUME = 47, RESUMED = 48;
-    private static final int SETTLE_PART = 49;
+    // 49 was the living world's settling snapshot, until the co-op split
     private static final int RUNNING = 50; // 51-56 were hot-join and freeze, until the co-op split
     private static final int RESTART_CALL = 57, RESTART_VOTE = 58, RESTART_ANSWER = 59; // a setup vote (SOS-231)
     private static final int COOP_JOIN = 60, COOP_ENTER = 61, NOTICE = 62; // co-op: a join while the game runs
@@ -64,10 +63,6 @@ public final class Protocol {
     public static final int MAX_FRAME = MAX_MESSAGE + SEQUENCED_HEADER;
     /** The longest text of a loading window, in characters. */
     private static final int MAX_LOADING_TEXT = 256;
-    /** The largest city a view carries, in bytes ({@link Message.ViewCity}). */
-    public static final int MAX_VIEW_CITY = 512 * 1024 * 1024;
-    /** The largest reason a viewer's PC ends its view for ({@link Message.ViewClose}): the engine's closed to lost step. */
-    public static final int MAX_VIEW_CLOSE = 5;
     /** Largest piece of an engine stream in one message, in bytes: well under {@link #MAX_MESSAGE}. */
     public static final int MAX_STREAM_PIECE = 48 * 1024;
     /** The most mods a hello lists, and the longest name or version of one, in characters (SOS-159). */
@@ -124,10 +119,7 @@ public final class Protocol {
                         out.writeUTF(line);
                 }
                 case Message.Start s -> out.writeByte(START);
-                case Message.Running r -> {
-                    out.writeByte(RUNNING);
-                    out.writeBoolean(r.returning());
-                }
+                case Message.Running r -> out.writeByte(RUNNING);
                 case Message.Leave l -> out.writeByte(LEAVE);
                 case Message.QuitAsk q -> out.writeByte(QUIT_ASK);
                 case Message.RestartCall c -> {
@@ -217,10 +209,6 @@ public final class Protocol {
                 case Message.WorldPart w -> {
                     out.writeByte(WORLD_PART);
                     writePiece(out, w.transfer(), w.index(), w.count(), w.bytes());
-                }
-                case Message.SettlePart w -> {
-                    out.writeByte(SETTLE_PART);
-                    writePiece(out, 1, w.index(), w.count(), w.bytes()); // one per setup: its number is always 1
                 }
                 case Message.Loaded l -> {
                     out.writeByte(LOADED);
@@ -344,47 +332,6 @@ public final class Protocol {
                     out.writeByte(RESUMED);
                     out.writeLong(r.received());
                 }
-                case Message.ViewAsk a -> {
-                    out.writeByte(VIEW_ASK);
-                    out.writeByte(a.viewer());
-                    out.writeByte(a.owner());
-                }
-                case Message.ViewAnswer a -> {
-                    out.writeByte(VIEW_ANSWER);
-                    out.writeByte(a.viewer());
-                    out.writeByte(a.owner());
-                    out.writeBoolean(a.allowed());
-                    out.writeUTF(a.reason());
-                }
-                case Message.ViewClose c -> {
-                    out.writeByte(VIEW_CLOSE);
-                    out.writeByte(c.viewer());
-                    out.writeByte(c.why());
-                }
-                case Message.ViewCity c -> {
-                    out.writeByte(VIEW_CITY);
-                    out.writeByte(c.viewer());
-                    out.writeLong(c.step());
-                    out.writeInt(c.total());
-                    out.writeInt(c.offset());
-                    byte[] data = c.bytes();
-                    out.writeInt(data.length);
-                    out.write(data);
-                }
-                case Message.ViewHashes h -> {
-                    out.writeByte(VIEW_HASHES);
-                    out.writeByte(h.viewer());
-                    byte[] data = h.bytes();
-                    out.writeInt(data.length);
-                    out.write(data);
-                }
-                case Message.ViewTape t -> {
-                    out.writeByte(VIEW_TAPE);
-                    out.writeByte(t.viewer());
-                    byte[] data = t.bytes();
-                    out.writeInt(data.length);
-                    out.write(data);
-                }
                 case Message.Report r -> {
                     out.writeByte(REPORT);
                     out.writeUTF(r.name());
@@ -446,7 +393,7 @@ public final class Protocol {
             case ROSTER -> roster(in);
             case REFUSED -> new Message.Refused(refusal(in.readUnsignedByte()), refusalDetail(in));
             case START -> new Message.Start();
-            case RUNNING -> new Message.Running(in.readBoolean());
+            case RUNNING -> new Message.Running();
             case LEAVE -> new Message.Leave();
             case MAP_BUILD -> new Message.MapBuild(number(in, "build"), size(in));
             case BUILD_READY -> new Message.BuildReady(number(in, "build"));
@@ -465,10 +412,6 @@ public final class Protocol {
             case WORLD_PART -> {
                 Piece p = piece(in, "transfer", "world");
                 yield new Message.WorldPart(p.number(), p.index(), p.count(), p.data());
-            }
-            case SETTLE_PART -> {
-                Piece p = piece(in, "settling", "settling world");
-                yield new Message.SettlePart(p.index(), p.count(), p.data());
             }
             case LOADED -> new Message.Loaded(number(in, "transfer"), in.readLong());
             case START_SPOT -> new Message.StartSpot(number(in, "transfer"));
@@ -521,24 +464,6 @@ public final class Protocol {
             case RESTART_CALL -> new Message.RestartCall(battle(in));
             case RESTART_VOTE -> restartVote(in);
             case RESTART_ANSWER -> new Message.RestartAnswer(number(in, "restart vote"), in.readBoolean());
-            case VIEW_ASK -> new Message.ViewAsk(slot(in), slot(in));
-            case VIEW_ANSWER -> new Message.ViewAnswer(slot(in), slot(in), in.readBoolean(), text(in, MAX_REASON, "view answer"));
-            case VIEW_CLOSE -> {
-                int viewer = slot(in);
-                int why = in.readUnsignedByte();
-                if (why > MAX_VIEW_CLOSE)
-                    throw new IOException("Polis: a view closed for reason " + why);
-                yield new Message.ViewClose(viewer, why);
-            }
-            case VIEW_CITY -> viewCity(in);
-            case VIEW_HASHES -> {
-                int viewer = slot(in);
-                yield new Message.ViewHashes(viewer, data(in, MAX_STREAM_PIECE, "view hashes"));
-            }
-            case VIEW_TAPE -> {
-                int viewer = slot(in);
-                yield new Message.ViewTape(viewer, data(in, MAX_STREAM_PIECE, "a battle's tape"));
-            }
             case REPORT -> report(in);
             default -> throw new IOException("Polis: unknown message type " + type);
         };
@@ -623,15 +548,11 @@ public final class Protocol {
         out.writeInt(c.seed());
         out.writeUTF(c.difficulty());
         out.writeByte(c.titles().ordinal());
-        out.writeBoolean(c.coop());
         out.writeByte(c.players().size());
         for (Campaign.Player p : c.players()) {
             out.writeLong(p.key());
             out.writeUTF(p.name());
             out.writeByte(p.slot());
-            out.writeBoolean(p.removed());
-            out.writeBoolean(p.eliminated());
-            out.writeBoolean(p.frozen());
         }
     }
 
@@ -641,7 +562,6 @@ public final class Protocol {
         int seed = in.readInt();
         String difficulty = in.readUTF();
         TitlesMode titles = titles(in);
-        boolean coop = in.readBoolean();
         int n = players(in, "campaign");
         List<Campaign.Player> players = new ArrayList<>(n);
         for (int i = 0; i < n; i++) {
@@ -650,15 +570,10 @@ public final class Protocol {
             int slot = in.readUnsignedByte();
             if (slot >= LobbySettings.MAX_SLOTS)
                 throw new IOException("Polis: campaign slot " + slot);
-            boolean removed = in.readBoolean();
-            boolean eliminated = in.readBoolean();
-            boolean frozen = in.readBoolean();
-            if (frozen && removed)
-                throw new IOException("Polis: campaign player in slot " + slot + " both frozen and removed");
-            players.add(new Campaign.Player(key, name2, slot, removed, eliminated, frozen));
+            players.add(new Campaign.Player(key, name2, slot));
         }
         try {
-            return new Campaign(id, name, seed, difficulty, players, titles, coop);
+            return new Campaign(id, name, seed, difficulty, players, titles, true);
         } catch (IllegalArgumentException e) {
             throw new IOException(e.getMessage(), e);
         }
@@ -876,17 +791,6 @@ public final class Protocol {
         byte[] bytes = new byte[n];
         in.readFully(bytes);
         return bytes;
-    }
-
-    private static Message.ViewCity viewCity(DataInputStream in) throws IOException {
-        int viewer = slot(in);
-        long step = step(in, "view city");
-        int total = in.readInt();
-        int offset = in.readInt();
-        if (total < 0 || total > MAX_VIEW_CITY || offset < 0 || offset > total)
-            throw new IOException("Polis: a view's city piece at " + offset + " of " + total + " bytes");
-        byte[] bytes = data(in, Math.min(MAX_STREAM_PIECE, total - offset), "view city piece");
-        return new Message.ViewCity(viewer, step, total, offset, bytes);
     }
 
     private static Message.Report report(DataInputStream in) throws IOException {
