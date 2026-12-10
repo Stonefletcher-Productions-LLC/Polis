@@ -38,8 +38,12 @@ final class MpBuilds {
 		}
 		long t = System.nanoTime();
 		List<GameFilesReader.ModFolder> mods = new ArrayList<>();
-		for (ModInfo m : PATHS.currentMods())
-			mods.add(new GameFilesReader.ModFolder(m.name, m.version, Paths.get(m.absolutePath).resolve("V" + m.majorVersion)));
+		for (ModInfo m : PATHS.currentMods()) {
+			Path root = Paths.get(m.absolutePath);
+			String major = "V" + VERSION.versionMajor(m.gameVersion);
+			Path exact = root.resolve(major + "_" + VERSION.versionMinor(m.gameVersion));
+			mods.add(new GameFilesReader.ModFolder(m.name, m.version, Files.isDirectory(exact) ? exact : root.resolve(major)));
+		}
 		// the game's data: base\data.zip, or a zipdata folder instead; PATHS_BASE.DATA is its base\data
 		Path data = PATHS.BASE().DATA.get().getParent().getParent().resolve("data").resolve("assets").resolve("init");
 		if (!Files.isDirectory(data))

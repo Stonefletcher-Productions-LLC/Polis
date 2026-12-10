@@ -424,28 +424,23 @@ diff -ru -U2 a/game/faction/royalty/opinion/OpsOther.java b/game/faction/royalty
  				}
  				
 diff -ru -U2 a/game/faction/royalty/opinion/OpsStance.java b/game/faction/royalty/opinion/OpsStance.java
---- a/game/faction/royalty/opinion/OpsStance.java	2026-06-24 16:26:36.000000000 +0500
-+++ b/game/faction/royalty/opinion/OpsStance.java	2026-11-22 01:14:14.404890900 +0500
-@@ -153,7 +153,7 @@
- 			}
+--- a/game/faction/royalty/opinion/OpsStance.java
++++ b/game/faction/royalty/opinion/OpsStance.java
+@@ -157,5 +157,5 @@
  			@Override
  			public double pget(Royalty roy) {
 -				double d = AD.stats().mercy().getD(FACTIONS.player());
 +				double d = sosdet.Hooks.reportRead() ? sosdet.Hooks.reportD(sosdet.report.Field.MERCY, 0) : AD.stats().mercy().getD(FACTIONS.player()); // SOSDET: the world part reads the city's report (ADR 0005)
  				if (d > 0)
  					return CLAMP.d(d, 0, 1);
- 				return 0;
-@@ -173,7 +173,7 @@
- 
+@@ -177,5 +177,5 @@
  			@Override
  			public double pget(Royalty roy) {
 -				double d = -AD.stats().mercy().getD(FACTIONS.player());
 +				double d = -(sosdet.Hooks.reportRead() ? sosdet.Hooks.reportD(sosdet.report.Field.MERCY, 0) : AD.stats().mercy().getD(FACTIONS.player())); // SOSDET: the world part reads the city's report (ADR 0005)
  				if (d > 0)
  					return CLAMP.d(d, 0, 1);
- 				return 0;
-@@ -215,9 +215,11 @@
- 			public void siege(Faction attacker, Region reg) {
+@@ -216,7 +216,9 @@
  				if (reg.faction() instanceof FactionNPC) {
  					FactionNPC ff = (FactionNPC) reg.faction();
 -					if (DIP.VASSAL().is(ff)) {
@@ -456,9 +451,7 @@ diff -ru -U2 a/game/faction/royalty/opinion/OpsStance.java b/game/faction/royalt
 +						sosdet.Hooks.currentHumanSwap(sosdetBefore);
  					}
  				}
- 				
-@@ -231,18 +233,20 @@
- 
+@@ -232,11 +234,12 @@
  			@Override
  			public void battle(Faction a, boolean victory, int losses, int kills, Faction against) {
 -				if (a != FACTIONS.player())
@@ -473,32 +466,26 @@ diff -ru -U2 a/game/faction/royalty/opinion/OpsStance.java b/game/faction/royalt
 +					if (o instanceof FactionNPC) { // SOSDET: a human that is not this one is no NPC (ADR 0004)
  						Royalty r = ((FactionNPC)o).court().king().roy();
  						joint.value.incD(r, (double)kills/AD.men(null).faction(f));
- 					}
+@@ -244,4 +247,5 @@
  					
  				}
 +				sosdet.Hooks.currentHumanSwap(sosdetBefore);
  				
  			}
- 
-@@ -270,6 +274,8 @@
- 		if (dp > 0) {
+@@ -271,4 +275,6 @@
  			return dp;
  		}
 +		if (newStance == DIP.WAR() && sosdet.Hooks.warIsFree(npc, old == DIP.NEUTRAL())) // SOSDET: a war on an NPC that broke its treaties with this human costs no betrayal (SOS-227)
 +			return 0;
  		
  		if (newStance == DIP.WAR()) {
- 			dp*= 2;
-@@ -310,6 +316,7 @@
- 		}
+@@ -311,4 +317,5 @@
  		
  		newStance.set(npc);
 +		sosdet.Hooks.stanceMadeByHuman(npc); // SOSDET: the human's own change, never a break by the NPC (SOS-227)
  		
  		
- 
-@@ -336,7 +343,8 @@
- 	private void signPeace() {
+@@ -337,5 +344,6 @@
  		
  		for (Faction f : DIP.WAR().all(FACTIONS.player())) {
 -			ROPINION.setOpinionValue((FactionNPC)f, peace, 0.5);
@@ -506,16 +493,13 @@ diff -ru -U2 a/game/faction/royalty/opinion/OpsStance.java b/game/faction/royalt
 +				ROPINION.setOpinionValue((FactionNPC)f, peace, 0.5);
  		}
  
- 	}
-@@ -353,7 +361,7 @@
- 	
+@@ -354,5 +362,5 @@
  	public void tresPass(FactionNPC f, double time) {
  		
 -		if (DIP.get(f).ally)
 +		if (sosdet.Hooks.noTrespass(DIP.get(f))) // SOSDET: colleagues and vassals too, not only allies (SOS-141)
  			return;
  		
- 		double inc = 0.1 + time*TIME.secondsPerDayI();
 diff -ru -U2 a/game/faction/trade/TradeManager.java b/game/faction/trade/TradeManager.java
 --- a/game/faction/trade/TradeManager.java	2026-06-04 09:04:14.000000000 +0500
 +++ b/game/faction/trade/TradeManager.java	2026-11-22 01:14:14.413829900 +0500
@@ -595,29 +579,29 @@ diff -ru -U2 a/game/faction/trade/TradeManager.java b/game/faction/trade/TradeMa
  	void buy(Faction buyer) {
  
  		shipper.init(buyer);
-diff -ru -U2 a/game/raiding/Raider.java b/game/raiding/Raider.java
---- a/game/raiding/Raider.java	2026-04-09 19:01:40.000000000 +0500
-+++ b/game/raiding/Raider.java	2026-11-22 01:14:14.405883500 +0500
-@@ -95,15 +95,15 @@
- 	}
+diff --git a/game/raiding/Raider.java b/game/raiding/Raider.java
+--- a/game/raiding/Raider.java
++++ b/game/raiding/Raider.java
+@@ -96,8 +96,10 @@
  
  	public boolean hasInterrest() {
--		if (!SETT.ROOMS().BARRACKS.get(0).reqs.passes(FACTIONS.player()))
-+		if (!(sosdet.Hooks.reportRead() ? sosdet.Hooks.reportB(sosdet.report.Field.BARRACKS_UNLOCKED, 0) : SETT.ROOMS().BARRACKS.get(0).reqs.passes(FACTIONS.player()))) // SOSDET: the world part reads the city's report (ADR 0005)
- 			return false;
 -		if ( STATS.POP().POP.data(null).get(null) < 200)
-+		if ((sosdet.Hooks.reportRead() ? sosdet.Hooks.reportI(sosdet.report.Field.POP_TOTAL, 0) : STATS.POP().POP.data(null).get(null)) < 200) // SOSDET: the world part reads the city's report (ADR 0005)
++		if ((sosdet.Hooks.reportRead() ? sosdet.Hooks.reportI(sosdet.report.Field.POP_TOTAL, 0) : STATS.POP().POP.data(null).get(null)) < 200)
  			return false;
--		return GAME.raiders().util.ransomCurrent() > worth;
-+		return GAME.raiders().util().ransomCurrent() > worth;
- 	}
+-		if (GAME.raiders().util.ransomCurrent() < worth)
++		if (GAME.raiders().util().ransomCurrent() < worth)
+ 			return false;
++		if (sosdet.Hooks.reportRead())
++			return sosdet.Hooks.reportB(sosdet.report.Field.BARRACKS_UNLOCKED, 0);
+ 		for (ROOM_M_TRAINER<?> t : ROOM_M_TRAINER.ALL()) {
+ 			if (t.reqs.passes(FACTIONS.player()))
+@@ -108,5 +110,5 @@
  	
  	public boolean isScared() {
 -		return army.power < GAME.raiders().util.weakestRegionPow() || army.power < GAME.raiders().util.playerPow();
 +		return army.power < GAME.raiders().util().weakestRegionPow() || army.power < GAME.raiders().util().playerPow();
  	}
  	
- 
 diff -ru -U2 a/init/type/HCLASS_RACE.java b/init/type/HCLASS_RACE.java
 --- a/init/type/HCLASS_RACE.java	2026-03-07 08:24:40.000000000 +0500
 +++ b/init/type/HCLASS_RACE.java	2026-11-22 01:14:14.405883500 +0500

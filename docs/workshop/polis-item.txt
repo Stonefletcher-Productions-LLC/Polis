@@ -1,5 +1,5 @@
 Title
-SoS: Polis — A Lockstep Multiplayer Mod
+[0.71.94] SoS: Polis — A Lockstep Multiplayer Mod
 
 Short description
 Polis is co-op for Songs of Syx: two to eight players run one settlement together, tick for tick, on every PC.
@@ -34,7 +34,7 @@ The game periodically checks that the shared state matches. A difference can be 
 [h1]What you need[/h1]
 
 [list]
-[*][b]Songs of Syx V71, build 71.44[/b], on Steam, on Windows, Linux (the Steam Deck too) or macOS. Other builds are not supported.
+[*][b]Songs of Syx V71, build 71.94[/b], on Steam, on Windows, Linux (the Steam Deck too) or macOS. Other builds are not supported.
 [*][b]This item, and nothing else.[/b] The deterministic engine ships inside Polis. Subscribe once and enable one mod in the launcher.
 [*][b]The same version of Polis on every PC.[/b] The lobby shows a game-files code and refuses a PC whose game, mods or Polis build differ, so a mismatch is caught before the city starts.
 [/list]

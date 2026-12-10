@@ -344,6 +344,7 @@ public final class Hooks {
             // the city's paths, queued in the city part: run as the city part, so the report hooks read the live city
             // and FACTIONS.player() is this PC's human, not the world part's current one (SOS-46)
             s.part = StepParts.CITY;
+            s.streams.worldPart(false);
             s.pathJobs += s.paths.run(s.pathQueue);
             s.pathNanos += System.nanoTime() - start;
             s.pathQueue = null;

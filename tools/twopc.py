@@ -790,7 +790,7 @@ def main():
         ok = (ok and picked and picked[0]["number"] == want and picked[0]["saves"] == args.copies + 1
               and "resumetop" in shots and "resumeoldest" in shots)
     if args.coop:
-        ok = ok and coop_verdict(evs, bool(args.from_save) or args.resume)
+        ok = ok and coop_verdict(evs, bool(args.from_save) or args.resume, args.corrupt)
     if args.ux_check:
         ok = ok and ux_verdict(evs, ux_state)
     if args.save >= 0:
@@ -933,7 +933,7 @@ def ux_verdict(evs, state):
     return ok
 
 
-def coop_verdict(evs, from_save):
+def coop_verdict(evs, from_save, corrupt=-1):
     """Spec 5 Co-op: the host sent its landing at step 0, both PCs loaded it before Go and started with people in the
     shared city, and every action ran on its PC; the hashes (checked by the caller) say both cities stayed one. From a
     save (or a co-op campaign's resume): nobody landed; the host's game went out the same way once its save was loaded,
@@ -958,7 +958,13 @@ def coop_verdict(evs, from_save):
     held = [(w, e["desyncStep"]) for w in evs for e in evs[w] if e["event"] == "desynchold"]
     if held:
         log("co-op: desyncs, each resynced: %s" % held)
-    return ok and not failed and not held
+    if corrupt < 0:
+        return ok and not failed and not held
+    # Only the single injected desync on each peer is expected. The caller verifies recovery and later hashes.
+    injected = [e["step"] for e in evs["join"] if e["event"] == "corrupt"]
+    return (ok and not failed and len(injected) == 1 and injected[0] >= corrupt
+            and len(held) == len(evs) and {w for w, _ in held} == set(evs)
+            and len({step for _, step in held}) == 1 and held[0][1] >= injected[0])
 
 
 def coop_rejoin_verdict(args, evs, done):

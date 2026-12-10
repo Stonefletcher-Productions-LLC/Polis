@@ -1,15 +1,13 @@
-diff -ru -U2 a/init/resources/RESOURCE.java b/init/resources/RESOURCE.java
---- a/init/resources/RESOURCE.java	2026-06-24 12:45:50.000000000 +0500
-+++ b/init/resources/RESOURCE.java	2026-10-23 22:27:20.583626100 +0500
-@@ -535,6 +535,8 @@
- 	}
+diff --git a/init/resources/RESOURCE.java b/init/resources/RESOURCE.java
+--- a/init/resources/RESOURCE.java
++++ b/init/resources/RESOURCE.java
+@@ -615,4 +615,6 @@
  	
  	public int owned() {
 +		if (sosdet.Hooks.reportRead()) // SOSDET: the world part reads the city's report (ADR 0005)
 +			return sosdet.Hooks.reportI(sosdet.report.Field.HELD, tr().index()) - sosdet.Hooks.reportI(sosdet.report.Field.PROMISED, tr().index(), 0);
- 		int stocked = SETT.ROOMS().STOCKPILE.tally().amountReservable.get(this);
- 		stocked += SETT.ROOMS().EXPORT.tally.amount.get(this);
- 		stocked += SETT.ROOMS().IMPORT.tally.amount.get(this);
+ 		int stocked = removable() + SETT.ROOMS().STATION.tally(this).incoming();
+ 		stocked -= FACTIONS.player().seller(tr()).promised().get(null);
 diff -ru -U2 a/settlement/trade/PBuyer.java b/settlement/trade/PBuyer.java
 --- a/settlement/trade/PBuyer.java	2026-06-25 09:47:24.000000000 +0500
 +++ b/settlement/trade/PBuyer.java	2026-10-23 22:27:20.567126500 +0500
@@ -52,20 +50,17 @@ diff -ru -U2 a/settlement/trade/PBuyer.java b/settlement/trade/PBuyer.java
  			return 0;
  		if (GAME.player().credits().credits() < price) {
  			return 0;
-diff -ru -U2 a/settlement/trade/PBuyerRes.java b/settlement/trade/PBuyerRes.java
---- a/settlement/trade/PBuyerRes.java	2026-06-25 09:48:26.000000000 +0500
-+++ b/settlement/trade/PBuyerRes.java	2026-10-23 22:27:20.545127700 +0500
-@@ -41,6 +41,8 @@
- 	
+diff --git a/settlement/trade/PBuyerRes.java b/settlement/trade/PBuyerRes.java
+--- a/settlement/trade/PBuyerRes.java
++++ b/settlement/trade/PBuyerRes.java
+@@ -42,4 +42,6 @@
  	@Override
  	public int attempting(TRADE_TYPE t) {
 +		if (sosdet.Hooks.reportRead()) // SOSDET: the world part reads the city's report (ADR 0005)
 +			return sosdet.Hooks.reportI(sosdet.report.Field.INCOMING, tradable.index(), t == null ? 0 : t.index + 1);
  		return SETT.HALFENTS().caravans.deliveries(res.t, t);
  	}
- 	
-@@ -51,10 +53,14 @@
- 	}
+@@ -52,8 +54,12 @@
  	
  	public int capacityTotal() {
 +		if (sosdet.Hooks.reportRead()) // SOSDET: the world part reads the city's report (ADR 0005)
@@ -78,34 +73,27 @@ diff -ru -U2 a/settlement/trade/PBuyerRes.java b/settlement/trade/PBuyerRes.java
 +			return capacityTotal()-sosdet.Hooks.reportI(sosdet.report.Field.IMPORT_FREE, tradable.index());
  		return SETT.ROOMS().IMPORT.tally.capacity.get(res.t)-SETT.ROOMS().IMPORT.tally.spaceForTribute(res.t); 
  	}
- 	
-@@ -77,6 +83,8 @@
- 	}
+@@ -79,4 +85,6 @@
  	
  	public int owned() {
 +		if (sosdet.Hooks.reportRead()) // SOSDET: the world part reads the city's report (ADR 0005)
 +			return sosdet.Hooks.reportI(sosdet.report.Field.STOCK_KEPT, tradable.index())+capacityUsed() + incoming.get(null);
  		return (int) SETT.ROOMS().STOCKPILE.tally().spaceReserved.total(res.t)+SETT.ROOMS().STOCKPILE.tally().amount.total(res.t)+capacityUsed() + incoming.get(null);
  	}
- 	
-@@ -94,7 +102,7 @@
- 		
- 		double p = 1.0-(double)incoming.get(null)/capacityTotal();
- 		
+@@ -96,5 +104,5 @@
+ 			return 0;
+ 
 -		double d = limit.getD();
-+		double d = sosdet.Hooks.reportRead() ? sosdet.Hooks.reportD(sosdet.report.Field.BUY_LIMIT_SHARE, tradable.index()) : limit.getD(); // SOSDET: the world part reads the city's report (ADR 0005)
- 		if (d == 1.0)
- 			return super.buyPriority(amount, price)*p;
++		double d = sosdet.Hooks.reportRead() ? sosdet.Hooks.reportD(sosdet.report.Field.BUY_LIMIT_SHARE, tradable.index()) : limit.getD();
  		if (d == 0)
-@@ -103,7 +111,7 @@
- 		if (capacityTotal() <= 0)
+ 			return -1;
+@@ -102,5 +110,5 @@
  			return -1;
  		
 -		int sspace = (int) SETT.ROOMS().STOCKPILE.tally().space.total(res.t);
 +		int sspace = sosdet.Hooks.reportRead() ? sosdet.Hooks.reportI(sosdet.report.Field.STOCK_SPACE, tradable.index()) : (int) SETT.ROOMS().STOCKPILE.tally().space.total(res.t); // SOSDET: the world part reads the city's report (ADR 0005)
  		int samount = owned();
  		
- 		double dd =  (double)(samount+amount)/sspace;
 diff -ru -U2 a/settlement/trade/PBuyerSlave.java b/settlement/trade/PBuyerSlave.java
 --- a/settlement/trade/PBuyerSlave.java	2026-06-25 09:52:44.000000000 +0500
 +++ b/settlement/trade/PBuyerSlave.java	2026-10-23 22:27:20.575626300 +0500

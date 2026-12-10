@@ -30,18 +30,17 @@ diff -ru -U2 a/game/battle/util/Power.java b/game/battle/util/Power.java
  		init();	
  		
  		double d = pget(div);
-diff -ru -U2 a/game/boosting/Boostable.java b/game/boosting/Boostable.java
---- a/game/boosting/Boostable.java	2026-05-23 10:24:46.000000000 +0500
-+++ b/game/boosting/Boostable.java	2026-11-26 19:52:01.697547000 +0500
-@@ -87,6 +87,8 @@
- 	}
+diff --git a/game/boosting/Boostable.java b/game/boosting/Boostable.java
+--- a/game/boosting/Boostable.java
++++ b/game/boosting/Boostable.java
+@@ -90,5 +90,6 @@
  	
  	public double get(BOOSTABLE_O t) {
+-
 +		if (t instanceof settlement.stats.Induvidual && sosdet.Hooks.personBoostByRace()) // SOSDET: a person's faction() is this PC's player (SOS-121, SOS-216)
 +			return ((settlement.stats.Induvidual) t).race().bvalue(this);
  		if (deadlockCheck > 1) {
  			throw new RuntimeException(
- 					"boostable " + key + "seems to be deadlocked. Make sure it's not a factor in its own factors");
 diff -ru -U2 a/game/event/engine/EVENT_HANDLER.java b/game/event/engine/EVENT_HANDLER.java
 --- a/game/event/engine/EVENT_HANDLER.java	2026-06-17 18:46:32.000000000 +0500
 +++ b/game/event/engine/EVENT_HANDLER.java	2026-11-26 19:52:01.698544800 +0500
@@ -141,14 +140,15 @@ diff -ru -U2 a/game/faction/diplomacy/deal/DealBools.java b/game/faction/diploma
  			if (f == a.f() || DIP.get(a.f(), f).ally) {
  				powA += f.offensivePower();
  			}else if (f != b.f() && DIP.WAR().is(a.f(), f)) {
-diff -ru -U2 a/game/faction/diplomacy/DipWarPlayer.java b/game/faction/diplomacy/DipWarPlayer.java
---- a/game/faction/diplomacy/DipWarPlayer.java	2026-04-04 17:39:24.000000000 +0500
-+++ b/game/faction/diplomacy/DipWarPlayer.java	2026-11-26 19:52:01.699541800 +0500
-@@ -42,20 +42,32 @@
+diff --git a/game/faction/diplomacy/DipWarPlayer.java b/game/faction/diplomacy/DipWarPlayer.java
+--- a/game/faction/diplomacy/DipWarPlayer.java
++++ b/game/faction/diplomacy/DipWarPlayer.java
+@@ -49,6 +49,15 @@
  	public final Str warName = new Str(64);
  	public final Str teamName = new Str(64);
- 	
--	DipWarPlayer(){
+-
+-	DipWarPlayer() {
++	
 +	private final int sosdetHuman; // SOSDET: the slice of the human these are (SOS-46 M3)
 +	
 +	/** SOSDET: the human of this slice, or null when the game has fewer humans (SOS-46 M3). */
@@ -160,99 +160,74 @@ diff -ru -U2 a/game/faction/diplomacy/DipWarPlayer.java b/game/faction/diplomacy
 +	DipWarPlayer(int sosdetHuman){
 +		this.sosdetHuman = sosdetHuman;
  		new DIP.DipActivityListener() {
- 			
- 			@Override
+ 
+@@ -56,13 +65,15 @@
  			public void change(Faction faction, Faction other, DipStance old, DipStance nn) {
  				upI = -120;
+-
 +				Faction sosdetOwner = sosdetOwner(); // SOSDET: this human's war (SOS-46 M3)
 +				if (sosdetOwner == null)
 +					return;
- 				
++				
  				if (nn == DIP.WAR()) {
 -					if (DIP.WAR().all(FACTIONS.player()).size() == 1) {
-+					if (DIP.WAR().all(sosdetOwner).size() == 1) {
- 						
+-
 -						if (faction == FACTIONS.player()) {
+-							warName.clear().add(other.race().kingMessage().WAR_CAUSE_AGRESSION.rnd()).insert(0,
+-									other.name);
++					if (DIP.WAR().all(sosdetOwner).size() == 1) {
++						
 +						if (faction == sosdetOwner) {
- 							warName.clear().add(other.race().kingMessage().WAR_CAUSE_AGRESSION.rnd()).insert(0, other.name);
++							warName.clear().add(other.race().kingMessage().WAR_CAUSE_AGRESSION.rnd()).insert(0, other.name);
  							teamName.clear().add(other.race().kingMessage().COALITION_NAME.rnd());
--						}else if (other == FACTIONS.player()) {
+-						} else if (other == FACTIONS.player()) {
 +						}else if (other == sosdetOwner) {
  							teamName.clear().add(other.race().kingMessage().COALITION_NAME.rnd());
- 							warName.clear().add(other.race().kingMessage().WAR_CAUSE_DEFEND.rnd()).insert(0, other.name);
- 						}
-@@ -71,15 +83,17 @@
- 	
- 	
+ 							warName.clear().add(other.race().kingMessage().WAR_CAUSE_DEFEND.rnd()).insert(0,
+@@ -80,5 +91,6 @@
+ 
  	private void init() {
 -		if (Math.abs(upI - GAME.updateI()) < 120)
 +		sosdetFresh();
 +		if (sosdet.Hooks.worldCacheClosed() || Math.abs(upI - GAME.updateI()) < 120) // SOSDET: only the world part refreshes them; the UI and the city part read its lists (SOS-35, SOS-46)
  			return;
- 		
- 		upI = GAME.updateI();
--		
-+
- 		{
--			bPotential.clear();
--			potential.clearSloppy();
--			for (FactionNPC ff : FACTIONS.NPCs()) {
-+bPotential.clear();
-+potential.clearSloppy();
-+			for (int sosdetI = 0; sosdetI < FACTIONS.NPCs().size(); sosdetI++) { // SOSDET: by index: the list has one iterator, and a cold cache inside validEnemy, cold only on a PC that just loaded, cut a for-each short (SOS-119)
-+				FactionNPC ff = FACTIONS.NPCs().get(sosdetI);
- 				if (validEnemy(ff)) {
- 					bPotential.set(ff.index(), true);
- 					potential.add(ff);
-@@ -95,10 +109,11 @@
- 			
- 			willing.clearSloppy();
- 			
--			for (FactionNPC ff : FACTIONS.NPCs()) {
-+			for (int sosdetI = 0; sosdetI < FACTIONS.NPCs().size(); sosdetI++) { // SOSDET: by index, as above
-+				FactionNPC ff = FACTIONS.NPCs().get(sosdetI);
- 				if (validEnemy(ff)) {
- 					coalitionPow += AD.power().get(ff);
--					willing.add(ff);
-+willing.add(ff);
- 					bPotential.set(ff.index(), true);
- 					potential.add(ff);
- 				}else if (DIP.WAR().is(ff)) {
-@@ -197,6 +212,9 @@
- 	
+ 
+@@ -244,5 +256,8 @@
+ 
  	private boolean validEnemy(FactionNPC f) {
- 		
+-
++		
 +		if (sosdet.Hooks.friendOfOverlord(f, sosdetOwner())) // SOSDET: a vassal of this human's friend is no enemy (SOS-146)
 +			return false;
 +		
  		if (DIP.WAR().is(f))
  			return false;
- 		
-@@ -238,6 +256,9 @@
- 	
+@@ -285,5 +300,8 @@
+ 
  	private boolean validProxy(FactionNPC f) {
- 		
+-
++		
 +		if (sosdet.Hooks.friendOfOverlord(f, sosdetOwner())) // SOSDET: nor helps this human's enemies (SOS-146)
 +			return false;
 +		
  		if (RD.DIST().factionCanAttackPlayerAllies(f))
  			return false;
- 		
-@@ -254,8 +275,9 @@
- 	}
- 	
+@@ -307,6 +325,7 @@
+ 	 */
  	public double distress(Faction f) {
 +		sosdetFresh();
  		Distress d = distresses[f.index()];
--		if (Math.abs(d.upI-GAME.updateI()) < 120)
+-		if (Math.abs(d.upI - GAME.updateI()) < 120)
 +		if (sosdet.Hooks.worldCacheClosed() || Math.abs(d.upI-GAME.updateI()) < 120) // SOSDET: only the world part refreshes it; the UI and the city part read its value (SOS-35, SOS-46)
  			return d.distress;
- 		
- 		d.upI = GAME.updateI();
-@@ -336,6 +358,17 @@
- 		
+ 
+@@ -387,7 +406,18 @@
+ 
  	}
- 	
+-
+-	private class Distress {
+-
++	
 +	private int sosdetLoads; // SOSDET: the world resyncs these windows have seen (SOS-32)
 +	
 +	private void sosdetFresh() { // SOSDET: a world resync loaded another world: every window starts again, on every PC at once (SOS-32)
@@ -264,9 +239,10 @@ diff -ru -U2 a/game/faction/diplomacy/DipWarPlayer.java b/game/faction/diplomacy
 +			d.upI = -120;
 +	}
 +	
- 	private class Distress{
- 		
++	private class Distress{
++		
  		int upI = -120;
+ 		double distress;
 diff -ru -U2 a/game/faction/FWorth.java b/game/faction/FWorth.java
 --- a/game/faction/FWorth.java	2026-06-25 10:49:36.000000000 +0500
 +++ b/game/faction/FWorth.java	2026-11-26 19:52:01.699541800 +0500
@@ -310,64 +286,60 @@ diff -ru -U2 a/game/faction/FWorth.java b/game/faction/FWorth.java
  				cache[f.index()] = pget(f);
  			}
  			return cache[f.index()];
-diff -ru -U2 a/game/faction/player/emmi/Emissaries.java b/game/faction/player/emmi/Emissaries.java
---- a/game/faction/player/emmi/Emissaries.java	2026-03-25 20:23:06.000000000 +0500
-+++ b/game/faction/player/emmi/Emissaries.java	2026-11-26 19:52:01.699541800 +0500
-@@ -107,7 +107,10 @@
+diff --git a/game/faction/player/emmi/Emissaries.java b/game/faction/player/emmi/Emissaries.java
+--- a/game/faction/player/emmi/Emissaries.java
++++ b/game/faction/player/emmi/Emissaries.java
+@@ -104,5 +104,9 @@
  	public final LIST<EmiType<?>> all = new ArrayList<>(assimilate, assasinate, flatter, sabotage);
  
- 
 -	public Emissaries() {
++
 +	private final Player sosdetOwner; // SOSDET: the human these are, not FACTIONS.player() (SOS-46 M5)
 +	
 +	public Emissaries(Player owner) {
 +		this.sosdetOwner = owner;
  		new FactionActivityListener() {
- 			
- 			@Override
-@@ -127,7 +130,7 @@
- 			
+ 
+@@ -125,5 +129,5 @@
  			@Override
  			public void change(Region reg, Faction oldOwner, Faction newOwner) {
 -				if (newOwner == FACTIONS.player()) {
 +				if (newOwner == sosdetOwner) { // SOSDET: this human's (SOS-46 M5)
  					for (EmiTypeReg t : regs)
  						t.set(reg, 0);
- 				}
-@@ -157,14 +160,16 @@
+@@ -154,6 +158,8 @@
  			}
  		};
- 		
+-
++		
 +		int sosdetI = 0;
  		for (EmiType<?> t : all) {
 +			final int ti = sosdetI++; // SOSDET: the asked human's own emissaries; only slot 0's boosters are kept (SOS-46)
  			double max = -1000000;
- 			final double maxI = -1.0/max;
- 			BValue v = new BValue.BValueFaction(BOOSTABLES.CIVICS().DIPLOMACY) {
- 				
+ 			final double maxI = -1.0 / max;
+@@ -162,5 +168,5 @@
  				@Override
  				public double vGet(Player f) {
--					return t.total()*maxI;
+-					return t.total() * maxI;
 +					return f.emissaries.all.get(ti).total()*maxI; // SOSDET: the asked human's (SOS-46)
  				}
  
- 				@Override
-@@ -222,7 +227,7 @@
- 		@Override
+@@ -233,5 +239,5 @@
  		protected void update(int i, double timeSinceLast) {
  			Region reg = WORLD.REGIONS().getByIndex(i);
 -			if (reg == null || !reg.active() || reg.faction() == FACTIONS.player()) {
 +			if (reg == null || !reg.active() || reg.faction() instanceof Player) { // SOSDET: no emissary works in any human's region (SOS-46 M5, SOS-73)
  				for (EmiTypeReg t : regs)
  					t.set(reg, 0);
- 			}
-@@ -230,12 +235,12 @@
- 		
+@@ -240,11 +246,11 @@
+ 
  	};
- 	
+-
 -	private int viewI = -1;
+-
++	
 +	private int viewI = Integer.MIN_VALUE; // SOSDET: never a part key (SOS-46)
- 	
++	
  	public double penaltyMul() {
 -		if (VIEW.RI() != viewI) {
 -			viewI = VIEW.RI();
@@ -377,21 +349,18 @@ diff -ru -U2 a/game/faction/player/emmi/Emissaries.java b/game/faction/player/em
 +			double am = BOOSTABLES.CIVICS().DIPLOMACY.get(sosdetOwner); // SOSDET: this human's (SOS-46 M5)
  			if (am < 0) {
  				am = Math.floor(am);
- 				int tot = 0;
-@@ -255,11 +260,11 @@
- 	}
- 	
+@@ -266,9 +272,9 @@
+ 
  	public int available() {
 -		return (int) (BOOSTABLES.CIVICS().DIPLOMACY.get(FACTIONS.player()));
 +		return (int) (BOOSTABLES.CIVICS().DIPLOMACY.get(sosdetOwner)); // SOSDET: this human's (SOS-46 M5)
  	}
- 	
+ 
  	public int produced() {
 -		return (int) (BOOSTABLES.CIVICS().DIPLOMACY.get(FACTIONS.player())) + spent();
 +		return (int) (BOOSTABLES.CIVICS().DIPLOMACY.get(sosdetOwner)) + spent(); // SOSDET: this human's (SOS-46 M5)
  	}
- 	
- 	public int spent() {
+ 
 diff -ru -U2 a/game/faction/player/PTitles.java b/game/faction/player/PTitles.java
 --- a/game/faction/player/PTitles.java	2026-06-12 10:34:58.000000000 +0500
 +++ b/game/faction/player/PTitles.java	2026-11-26 19:52:01.708522300 +0500
@@ -520,42 +489,40 @@ diff -ru -U2 a/game/raiding/RaidingMap.java b/game/raiding/RaidingMap.java
  					fa = f;
  				}
  			}
-diff -ru -U2 a/game/raiding/RaidingUtil.java b/game/raiding/RaidingUtil.java
---- a/game/raiding/RaidingUtil.java	2026-02-06 15:19:52.000000000 +0500
-+++ b/game/raiding/RaidingUtil.java	2026-11-26 19:52:01.700539700 +0500
-@@ -42,7 +42,7 @@
- 		
+diff --git a/game/raiding/RaidingUtil.java b/game/raiding/RaidingUtil.java
+--- a/game/raiding/RaidingUtil.java
++++ b/game/raiding/RaidingUtil.java
+@@ -44,6 +44,6 @@
  		double p = RD.MILITARY().power.getD(reg);
  		
 -		if (reg == FACTIONS.player().capitolRegion() && GAME.raiders().entry.get(FACTIONS.player().capitolRegion()).points() > 0) {
+-			p += STATS.POP().POP.data().get(null)/20;
 +		if (reg == FACTIONS.player().capitolRegion() && GAME.raiders().entry().get(FACTIONS.player().capitolRegion()).points() > 0) {
++			p += (sosdet.Hooks.reportRead() ? sosdet.Hooks.reportI(sosdet.report.Field.POP_TOTAL, 0) : STATS.POP().POP.data().get(null))/20;
  			p *= 0.25;
  			for (WArmy a : WORLD.ENTITIES().armies.fill(reg))
- 				if (a.faction() == reg.faction())
-@@ -57,31 +57,31 @@
- 	}
- 	
+@@ -61,5 +61,5 @@
  	public int ransomCurrent() {
--		return (int) ((POP.tot(null, null)*Config.sett().POP_RAIDER_WORTH + FACTIONS.player().credits().getD()/Config.sett().POP_RAIDER_WORTH)/BOOSTABLES.CIVICS().RAID_SECURITY.get(HCLASS_RACE.clP()));
-+		return (int) ((POP.tot(null, null)*Config.sett().POP_RAIDER_WORTH + FACTIONS.player().credits().getD()/Config.sett().POP_RAIDER_WORTH)/(sosdet.Hooks.reportRead() ? sosdet.Hooks.reportD(sosdet.report.Field.RAID_SECURITY, 0) : BOOSTABLES.CIVICS().RAID_SECURITY.get(HCLASS_RACE.clP()))); // SOSDET: the world part reads the city's report (ADR 0005)
- 	}
- 	
- 	public COORDINATE attackSpot(Raider raider) {
- 		
+ 		double creds = (POP.tot(null, null)*Config.sett().POP_RAIDER_WORTH + FACTIONS.player().credits().getD()/Config.sett().POP_RAIDER_WORTH);
+-		double div = BOOSTABLES.CIVICS().RAID_SECURITY.get(HCLASS_RACE.clP());
++		double div = sosdet.Hooks.reportRead() ? sosdet.Hooks.reportD(sosdet.report.Field.RAID_SECURITY, 0) : BOOSTABLES.CIVICS().RAID_SECURITY.get(HCLASS_RACE.clP());
+ 		if (div <= 0)
+ 			div = 0.0001;
+@@ -72,5 +72,5 @@
  		double prob = 0;
  		
 -		for (RaidRegion r : GAME.raiders().entry.entryRegions()) {
 +		for (RaidRegion r : GAME.raiders().entry().entryRegions()) {
  			if (defences(r.r()) < raider.army.power) {
  				prob += r.r().capitol() ? 10 : 1;
- 			}
+@@ -78,5 +78,5 @@
  		}
  		prob *= RND.rFloat();
 -		for (RaidRegion r : GAME.raiders().entry.entryRegions()) {
 +		for (RaidRegion r : GAME.raiders().entry().entryRegions()) {
  			if (defences(r.r()) < raider.army.power) {
  				prob -= r.r().capitol() ? 10 : 1;
- 				if (prob <= 0) {
+@@ -84,10 +84,10 @@
  					prob = 0;
  					
 -					for (RaidEntryPoint e : GAME.raiders().entry.entrySpots()) {
@@ -568,25 +535,20 @@ diff -ru -U2 a/game/raiding/RaidingUtil.java b/game/raiding/RaidingUtil.java
 +					for (RaidEntryPoint e : GAME.raiders().entry().entrySpots()) {
  						if (r.r().is(e.c())) {
  							prob --;
- 							if (prob <= 0)
-@@ -125,7 +125,7 @@
- 	
+@@ -133,5 +133,5 @@
  	private void cache() {
  		
 -		if (Math.abs(cp-GAME.updateI()) < 128)
 +		if (sosdet.Hooks.worldCacheClosed() || Math.abs(cp-GAME.updateI()) < 128) // SOSDET: only the world part refreshes them; the UI and the city part read its raiders (SOS-35, SOS-46)
  			return;
  		
- 		if (cp == GAME.updateI())
-@@ -134,7 +134,7 @@
- 		weakest = -1;
+@@ -142,5 +142,5 @@
  		double power = Double.MAX_VALUE*0.5;
  		
 -		for (RaidRegion reg : GAME.raiders().entry.entryRegions()) {
 +		for (RaidRegion reg : GAME.raiders().entry().entryRegions()) {
  			if (reg.r().capitol())
  				continue;
- 			
 diff -ru -U2 a/settlement/recipe/Creator.java b/settlement/recipe/Creator.java
 --- a/settlement/recipe/Creator.java	2026-06-17 10:48:04.000000000 +0500
 +++ b/settlement/recipe/Creator.java	2026-11-26 19:52:01.701539800 +0500
@@ -652,15 +614,13 @@ diff -ru -U2 a/world/battle/Rnd.java b/world/battle/Rnd.java
  		int r = rnds[ri];
  		rnds[ri] = RND.rInt();
  		ri ++;
-diff -ru -U2 a/world/map/pathing/Gen.java b/world/map/pathing/Gen.java
---- a/world/map/pathing/Gen.java	2024-12-23 13:16:46.000000000 +0500
-+++ b/world/map/pathing/Gen.java	2026-11-26 19:52:01.702533300 +0500
-@@ -2,11 +2,13 @@
- 
- import init.sprite.SPRITES;
- import snake2d.PathTile;
-+import snake2d.PathUtilOnline.Flooder;
+diff --git a/world/map/pathing/Gen.java b/world/map/pathing/Gen.java
+--- a/world/map/pathing/Gen.java
++++ b/world/map/pathing/Gen.java
+@@ -4,8 +4,10 @@
  import snake2d.SPRITE_RENDERER;
+ import snake2d.pathing.PathTile;
++import snake2d.pathing.PathUtilOnline.Flooder;
  import snake2d.util.color.COLOR;
  import snake2d.util.datatypes.COORDINATE;
  import snake2d.util.datatypes.DIR;
@@ -668,18 +628,14 @@ diff -ru -U2 a/world/map/pathing/Gen.java b/world/map/pathing/Gen.java
 +import util.GUTIL;
  import util.rendering.RenderData.RenderIterator;
  import util.rendering.ShadowBatch;
- import world.WORLD;
-@@ -47,6 +49,8 @@
- 		astep.exe();
+@@ -48,4 +50,6 @@
  		new GenConnect(astep);
  		astep.exe();
 +		sosdetHumanRoads(astep);
 +		astep.exe();
  		
  		for (COORDINATE c : WORLD.TBOUNDS()) {
- 			if (WORLD.PATH().map.is.is(c)) {
-@@ -71,6 +75,63 @@
- 		
+@@ -72,4 +76,61 @@
  	}
  
 +	/**
@@ -741,7 +697,6 @@ diff -ru -U2 a/world/map/pathing/Gen.java b/world/map/pathing/Gen.java
 +
  	static void connect(PathTile t) {
  
- 		PathTile parent = t;
 diff -ru -U2 a/world/map/pathing/WPath.java b/world/map/pathing/WPath.java
 --- a/world/map/pathing/WPath.java	2025-09-12 16:12:40.000000000 +0500
 +++ b/world/map/pathing/WPath.java	2026-11-26 19:52:01.702533300 +0500
@@ -799,20 +754,17 @@ diff -ru -U2 a/world/overlay/ERegion.java b/world/overlay/ERegion.java
  	private void render(Renderer r, ShadowBatch s, RenderData data, PathTile t) {
  		Region reg = WORLD.REGIONS().map.get(t);
  		
-diff -ru -U2 a/world/region/building/RDBuildPoints.java b/world/region/building/RDBuildPoints.java
---- a/world/region/building/RDBuildPoints.java	2026-06-17 10:48:04.000000000 +0500
-+++ b/world/region/building/RDBuildPoints.java	2026-11-26 19:52:01.703535500 +0500
-@@ -60,7 +60,7 @@
- 	}
+diff --git a/world/region/building/RDBuildPoints.java b/world/region/building/RDBuildPoints.java
+--- a/world/region/building/RDBuildPoints.java
++++ b/world/region/building/RDBuildPoints.java
+@@ -61,5 +61,5 @@
  	
  	public void setDirty() {
 -		upI = -120;
 +		upI = Integer.MIN_VALUE; // SOSDET: never a part key (Hooks.partKey(119) is -120)
  
  	}
- 	
-@@ -87,11 +87,11 @@
- 	
+@@ -88,9 +88,9 @@
  	private boolean calcing = false;
  	
 -	private int upI = -120;
@@ -823,14 +775,14 @@ diff -ru -U2 a/world/region/building/RDBuildPoints.java b/world/region/building/
 -		return upI != GAME.updateI();
 +		return upI != sosdet.Hooks.partKey(GAME.updateI()); // SOSDET: one fill per part: the city part's live unlocks never reach the world part (ADR 0005, SOS-32)
  	}
- 	
- 	private void calc() {
-@@ -99,15 +99,24 @@
- 			return;
+ 
+@@ -109,13 +109,23 @@
  		calcing = true;
  		
 -		upI = GAME.updateI();
 -		
+-		for (int i = 0; i < FACTIONS.player().realm().regions(); i++) {
+-			Region reg = FACTIONS.player().realm().region(i);
 +		upI = sosdet.Hooks.partKey(GAME.updateI());
 +		for (int h : sosdet.Hooks.humanSlots()) { // SOSDET: every human's regions, each as the world part's current human (SOS-46)
 +			if (sosdet.Hooks.dormant(h)) continue; // SOSDET: a removed human runs nothing (SOS-66), nor a frozen one (SOS-193)
@@ -842,75 +794,100 @@ diff -ru -U2 a/world/region/building/RDBuildPoints.java b/world/region/building/
 +	}
 +	
 +	private void calc(world.region.Realm realm) {
- 
--		for (int i = 0; i < FACTIONS.player().realm().regions(); i++) {
--			Region reg = FACTIONS.player().realm().region(i);
++
 +		for (int i = 0; i < realm.regions(); i++) {
 +			Region reg = realm.region(i);
  			for (RDBuildPoint co : all) {
 -				co.eff[reg.index()] = 1;
--				co.lastValue[reg.index()] = -1;
--				co.consumed[reg.index()] = -1;
+-				co.lastValue[reg.index()] = 0;
+-				co.consumed[reg.index()] = 0;
+-				co.added[reg.index()] = 0;
 +				co.eff()[reg.index()] = 1;
-+				co.lastValue()[reg.index()] = -1;
-+				co.consumed()[reg.index()] = -1;
++				co.lastValue()[reg.index()] = 0;
++				co.consumed()[reg.index()] = 0;
++				co.added()[reg.index()] = 0;
  			}
  		}
- 		
-@@ -118,23 +127,23 @@
- 			for (int ci = 0; ci < all.size(); ci++) {
+@@ -126,6 +136,6 @@
+ 		for (int ci = 0; ci < all.size(); ci++) {
+ 			RDBuildPoint co = all.get(ci);
+-			for (int ri = 0; ri < FACTIONS.player().realm().regions(); ri++) {
+-				Region r = FACTIONS.player().realm().region(ri);
++			for (int ri = 0; ri < realm.regions(); ri++) {
++				Region r = realm.region(ri);
+ 
+ 				for (int bi = 0; bi < co.bo.all().size(); bi++) {
+@@ -135,10 +145,10 @@
+ 					if (!b.isMul) {
+ 						if (bv < 0) {
+-							co.consumed[r.index()] += bv;
++							co.consumed()[r.index()] += bv;
+ 						}
+ 						else
+-							co.added[r.index()] += bv;
++							co.added()[r.index()] += bv;
+ 					}else {
+-						co.lastValue[r.index()] *= bv;
++						co.lastValue()[r.index()] *= bv;
+ 					}
+ 					
+@@ -152,11 +162,11 @@
+ 		 * Now, we set the efficiency based on consumed vs added.
+ 		 */
+-		for (int i = 0; i < FACTIONS.player().realm().regions(); i++) {
+-			
+-			
+-			Region r = FACTIONS.player().realm().region(i);
++		for (int i = 0; i < realm.regions(); i++) {
++			
++			
++			Region r = realm.region(i);
+ 			for (RDBuildPoint co : all) {
+-				co.eff[r.index()] = CLAMP.d(co.lastValue[r.index()]*co.added[r.index()]/-co.consumed[r.index()], 0, 1);
+-				co.lastValue[r.index()] = -1;
++				co.eff()[r.index()] = CLAMP.d(co.lastValue()[r.index()]*co.added()[r.index()]/-co.consumed()[r.index()], 0, 1);
++				co.lastValue()[r.index()] = -1;
+ 			}
+ 		}
+@@ -173,12 +183,13 @@
  				RDBuildPoint co = all.get(ci);
  
 -				for (int ri = 0; ri < FACTIONS.player().realm().regions(); ri++) {
 -					Region r = FACTIONS.player().realm().region(ri);
 +				for (int ri = 0; ri < realm.regions(); ri++) {
 +					Region r = realm.region(ri);
- 
++
  					double v = co.bo.get(r);
 -					if (v != co.lastValue[r.index()]){
 -						co.lastValue[r.index()] = v;
 +					if (v != co.lastValue()[r.index()]){
 +						co.lastValue()[r.index()] = v;
  						changed = true;
--						co.consumed[r.index()] = 0;
-+						co.consumed()[r.index()] = 0;
- 						for (int bi = 0; bi < co.bo.all().size(); bi++) {
- 							Booster b = co.bo.all().get(bi);
- 							double bv = b.get(r);
- 							if (!b.isMul && bv < 0)
--								co.consumed[r.index()] += bv;
-+								co.consumed()[r.index()] += bv;
- 						}
- 						
  						if (v >= 0)
 -							co.eff[r.index()] = 1;
 +							co.eff()[r.index()] = 1;
  						else {
  							double add = co.bo.baseValue;
- 							double mul = 1;
-@@ -148,7 +157,7 @@
- 							}
+@@ -195,5 +206,5 @@
  							if (mul > 1)
  								add*= mul;
 -							co.eff[r.index()] = CLAMP.d((add+v)/add, 0, 1);
 +							co.eff()[r.index()] = CLAMP.d((add+v)/add, 0, 1);
  							
  						}
- 					}
-@@ -159,7 +168,6 @@
- 				
+@@ -209,6 +220,4 @@
  			}
  		}
+-
 -		calcing = false;
  		
  		
- 	}
-@@ -172,9 +180,14 @@
- 		public final SPRITE icon;
+@@ -223,8 +232,14 @@
  		public final INFO info;
  		public final Boostable bo;
 -		private final double[] lastValue = new double[WREGIONS.MAX];
 -		private final int[] consumed = Alloc.ii(WREGIONS.MAX);
+-		private final int[] added = Alloc.ii(WREGIONS.MAX);
 -		private final double[] eff = new double[WREGIONS.MAX];
 +		// SOSDET: one set per part: the world part's, and the city part's and the UI's; the city part fills its own
 +		// human's regions with live values, which never reach the world part's (SOS-46)
@@ -920,35 +897,32 @@ diff -ru -U2 a/world/region/building/RDBuildPoints.java b/world/region/building/
 +		private double[] lastValue() { return lastValues[sosdet.Hooks.reportRead() ? 0 : 1]; }
 +		private int[] consumed() { return consumeds[sosdet.Hooks.reportRead() ? 0 : 1]; }
 +		private double[] eff() { return effs[sosdet.Hooks.reportRead() ? 0 : 1]; }
++		private final int[][] additions = { Alloc.ii(WREGIONS.MAX), Alloc.ii(WREGIONS.MAX) };
++		private int[] added() { return additions[sosdet.Hooks.reportRead() ? 0 : 1]; }
  		private final double BI = 1.0/1000000.0;
  		RDBuildPoint(int index, String key, Json data, Json text) throws IOException{
- 			this.index = index;
-@@ -197,14 +210,14 @@
- 				public double vGet(Player f) {
+@@ -249,5 +264,5 @@
  					int am = 0;
  					for (int i = 0; i < f.realm().regions(); i++)
 -						am += lastValue[f.realm().region(i).index()];
 +						am += lastValue()[f.realm().region(i).index()];
  					return am;
  				}
- 				
- 				@Override
+@@ -256,5 +271,5 @@
  				public double vGet(Region reg) {
  					calc();
 -					return ((int)lastValue[reg.index()])*BI;
 +					return ((int)lastValue()[reg.index()])*BI;
  				}
  
- 				@Override
-@@ -234,18 +247,18 @@
- 		}
+@@ -286,16 +301,16 @@
  		
  		public double eff(Region reg) {
 -			if (reg.faction() != FACTIONS.player())
 +			if (!(reg.faction() instanceof Player)) // SOSDET: every human's regions have build-point limits (SOS-46)
  				return 1;
  			
--			if (dirty() || lastValue[reg.index()] != bo.get(reg)) {
+-			if (dirty()) {
 +			if (dirty() || lastValue()[reg.index()] != bo.get(reg)) {
  				calc();
  			}
@@ -962,16 +936,14 @@ diff -ru -U2 a/world/region/building/RDBuildPoints.java b/world/region/building/
 +			return consumed()[reg.index()];
  		}
  		
- 
-@@ -254,7 +267,7 @@
- 			int am = 0;
+@@ -306,6 +321,5 @@
  			for (int ri = 0; ri < f.realm().regions(); ri++) {
  				Region r = f.realm().region(ri);
+-				
 -				am += consumed[r.index()];
 +				am += consumed()[r.index()];
  			}
  			return -am;
- 		}
 diff -ru -U2 a/world/region/building/RDLevelsTmp.java b/world/region/building/RDLevelsTmp.java
 --- a/world/region/building/RDLevelsTmp.java	2026-06-17 10:48:06.000000000 +0500
 +++ b/world/region/building/RDLevelsTmp.java	2026-11-26 19:52:01.703535500 +0500

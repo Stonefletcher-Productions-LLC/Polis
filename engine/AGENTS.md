@@ -5,10 +5,10 @@ Guidance for coding agents working on SOSDET, the deterministic simulation engin
 ## Project Facts
 Fill these in and keep them current. Agents must not guess them.
 
-*   **Target game version:** `V71` (build 71.44, from `game/VERSION.java`), pinned (requirements §2).
+*   **Target game version:** `V71` (build 71.94, from `game/VERSION.java`), pinned (requirements §2).
 *   **Platform:** players run the engine on Windows, Linux (the Steam Deck too) and macOS, the same as SoS GSG MP (its spec section 3). Development is on Windows: use `gradlew.bat` and Windows paths. Engine code never calls the operating system directly; the game finds the game's data folder: `%APPDATA%\songsofsyx` on Windows, `~/.local/share/songsofsyx` on Linux, `~/Library/Application Support/songsofsyx` on macOS. The `%APPDATA%` paths below are the Windows ones, and the test rig is Windows only. The game's macOS Java is x86_64, so on Apple Silicon it runs under Rosetta; a step on it must match a Windows or Linux PC bit for bit, which the state hash checks.
-*   **Game folder (`<game>`):** outside the repository, located through the `SOS_GAME_DIR` environment variable. On the main dev PC: `C:\ClaudeFolder\Songs of Syx`. Nothing under it is ever committed.
-*   **Game source:** `<game>/info/SongsOfSyx-sources/`, shipped with the game. Read it freely; never copy or commit it. The engine changes it only through its patch set (see "Patches to Game Code").
+*   **Game folder (`<game>`):** outside the repository, located through the `SOS_GAME_DIR` environment variable. On the main dev PC: `D:\SteamLibrary\steamapps\common\Songs of Syx`. Nothing under it is ever committed.
+*   **Game source:** `<game>/info/source/SongsOfSyx-sources.jar`, shipped with the game. Read it freely; never copy or commit it. The engine changes it only through its patch set (see "Patches to Game Code").
 *   **Game jar:** `<game>/SongsOfSyx.jar`. Never shade, copy, or commit it. It already contains steamworks4j 1.9.0 and the Steam native libraries.
 *   **Compiling game source:** ECJ 3.40.0 with `-g -preserveAllLocals -encoding UTF-8 -proc:none`, at `--release 8` for `snake2d` and `integrations` and `--release 16` for the rest, inside the build's JDK ([engine ADR 0001](docs/decisions/0001-build-and-packaging.md)). Without `-proc:none`, 26 classes differ from the shipped ones. ECJ is a build tool only; players never run it.
 *   **Engine's own code:** package `sosdet`, `javac --release 21`, the level of the game's bundled JRE (`<game>/jre/release`: Temurin 21.0.11). Game code compiled at 8 and 16 can call it.

@@ -124,28 +124,17 @@ diff -ru -U2 a/game/faction/FACTIONS.java b/game/faction/FACTIONS.java
  				}
  			}
  		}
-diff -ru -U2 a/game/faction/player/Player.java b/game/faction/player/Player.java
---- a/game/faction/player/Player.java	2026-06-17 10:48:04.000000000 +0500
-+++ b/game/faction/player/Player.java	2026-10-26 04:19:07.143757000 +0500
-@@ -6,7 +6,6 @@
- import game.boosting.BOOSTABLE_O;
- import game.boosting.BValue;
- import game.debug.Profiler;
--import game.faction.FACTIONS;
- import game.faction.FBanner;
- import game.faction.FCredits.CTYPE;
- import game.faction.FResources;
-@@ -53,7 +52,7 @@
- 	private final FBanner banner = new FBanner(this);
+diff --git a/game/faction/player/Player.java b/game/faction/player/Player.java
+--- a/game/faction/player/Player.java
++++ b/game/faction/player/Player.java
+@@ -54,5 +54,5 @@
  	private final PLevels level = new PLevels();
  	private final PCredits credits = new PCredits();
 -	public final Emissaries emissaries = new Emissaries();
 +	public final Emissaries emissaries = new Emissaries(this); // SOSDET: they read their own Player (SOS-46 M5)
  	public final PBonusSetting bonusesCustom;
  	private int ri;
- 	public final PTrade trade = new PTrade();
-@@ -158,21 +157,22 @@
- 	}
+@@ -159,9 +159,9 @@
  	
  	public void updateSpecial(double ds, Profiler prof) {
 -		if (capitolRegion() != null) {
@@ -157,31 +146,35 @@ diff -ru -U2 a/game/faction/player/Player.java b/game/faction/player/Player.java
 +					ex += sosdet.Hooks.reportRead() ? sosdet.Hooks.reportI(sosdet.report.Field.POP_RACE, r.index()) : STATS.POP().POP.data(null).get(r, 0); // SOSDET: the world part reads the city's report (ADR 0005)
  			}
  			
- 			ex /= (RACES.all().size()-RD.RACES().all.size() + 1);
+@@ -169,9 +169,10 @@
  			
  			for (RDRace rr : RD.RACES().all) {
 -				rr.pop.set(capitolRegion(),  STATS.POP().POP.data(null).get(rr.race, 0)+ex);
+-			}
+-		}
+-		
+-		
 +				rr.pop.set(capitolRegion(),  (sosdet.Hooks.reportRead() ? sosdet.Hooks.reportI(sosdet.report.Field.POP_RACE, rr.race.index()) : STATS.POP().POP.data(null).get(rr.race, 0))+ex); // SOSDET: the world part reads the city's report (ADR 0005)
- 			}
- 		}
- 		
- 		
++			}
++		}
++		
++		
 +		if (sosdet.Hooks.cityHalf()) { // SOSDET: progress and price history are the city's (ADR 0005)
  		prof.logStart(tech.getClass());
  		tech.update(ds);
- 		prof.logEnd(tech.getClass());
-@@ -184,14 +184,19 @@
- 		prof.logStart(level.getClass());
+@@ -185,12 +186,17 @@
  		level.update(ds);
  		prof.logEnd(level.getClass());
+-		
 +		}
- 		
++		
 +		if (sosdet.Hooks.worldHalf()) { // SOSDET: emissaries are world decisions (ADR 0005)
  		prof.logStart(emissaries.getClass());
  		emissaries.update(ds);
  		prof.logEnd(emissaries.getClass());
+-		
 +		}
- 		
++		
 +		if (sosdet.Hooks.cityHalf()) {
  		prof.logStart(trade.getClass());
  		trade.update(ds);
@@ -189,56 +182,58 @@ diff -ru -U2 a/game/faction/player/Player.java b/game/faction/player/Player.java
 +		}
  		
  		
- 		
-@@ -226,7 +231,7 @@
- 		return rulerName;
+@@ -227,5 +233,5 @@
  	}
  	
 -	public static final class PlayerRaces{
 +	public final class PlayerRaces{ // SOSDET: an inner class, so the old-save fallback reads its own Player (SOS-46)
  		
  		private final int[] order = Alloc.ii(RACES.all().size());
- 		
-@@ -240,7 +245,7 @@
- 			@Override
+@@ -241,5 +247,5 @@
  			public void load(FileGetter file) throws IOException {
  				if (!file.isE(order)) {
 -					set(FACTIONS.player().race());
 +					set(Player.this.race()); // SOSDET: this human's race, not the first human's (SOS-46)
  				}
  			}
- 			
-@@ -324,13 +329,13 @@
- 	
+@@ -325,5 +331,5 @@
  	@Override
  	public double boostableValue(BValue v) {
 -		return v.vGet(this);
 +		return sosdet.Hooks.reportRead() ? sosdet.Hooks.reportBoost(v, this) : v.vGet(this); // SOSDET: the world part reads the city's report (ADR 0005), this human's (ADR 0004)
  	}
  
- 	@Override
+@@ -331,6 +337,5 @@
  	public double offensivePower() {
  		double p = AD.power().get(this);
+-
 -		int creds = (int) FACTIONS.player().credits().getD();
 +		int creds = (int) credits().getD(); // SOSDET: this human's treasury (SOS-46)
  		for (int i = 0; i < AD.mercenaries().max() && creds > 0; i++) {
  			WDivMercenary d = AD.mercenaries().get(i);
- 			if (d.army() == null && !d.disbanded() ) {
-@@ -342,13 +347,16 @@
+@@ -343,10 +348,12 @@
  			}
  		}
- 	
--		p += RD.MILITARY().power.getD(this.capitolRegion())-SETT.INVADOR().invadingPower();
-+		if (capitolRegion() != null) // SOSDET: a human with no realm left (SOS-46)
-+		p += RD.MILITARY().power.getD(this.capitolRegion())-(sosdet.Hooks.reportRead() ? sosdet.Hooks.reportD(index(), sosdet.report.Field.INVADING_POWER, 0) : SETT.INVADOR().invadingPower()); // SOSDET: this human's (SOS-46 M5)
- 	
+-
+-		double cap = RD.MILITARY().power.getD(this.capitolRegion());
+-		cap -= SETT.ROOMS().GUARD.power.get()*0.75;
+-		cap -= SETT.INVADOR().invadingPower();
+-		p += cap;
+-
++		if (capitolRegion() != null) {
++	
++			double cap = RD.MILITARY().power.getD(this.capitolRegion());
++			cap -= (sosdet.Hooks.reportRead() ? sosdet.Hooks.reportD(index(), sosdet.report.Field.GUARD_POWER, 0) : SETT.ROOMS().GUARD.power.get())*0.75;
++			cap -= (sosdet.Hooks.reportRead() ? sosdet.Hooks.reportD(index(), sosdet.report.Field.INVADING_POWER, 0) : SETT.INVADOR().invadingPower());
++			p += cap;
++	
++		}
  		return Math.max(p, 0);
  	}
- 
+@@ -354,4 +361,6 @@
  	@Override
  	public int citizens(Race race) {
 +		if (sosdet.Hooks.reportRead()) // SOSDET: the world part reads the city's report (ADR 0005)
 +			return (int) sosdet.Hooks.reportD(index(), sosdet.report.Field.CITIZENS, race.index()); // SOSDET: this human's report (ADR 0004)
  		return STATS.POP().POP.data(HCLASSES.CITIZEN()).get(race);
  	}
- 	

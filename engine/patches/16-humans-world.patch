@@ -59,19 +59,18 @@ diff -ru -U2 a/game/events/faction/EventFactionExpand.java b/game/events/faction
  				continue;
  			double v = RD.OWNER().prevOwner(d.reg) == f ? 5.0 : 1.0;
  			v /= d.distance;
-diff -ru -U2 a/game/events/faction/player/EventDiplomacy.java b/game/events/faction/player/EventDiplomacy.java
---- a/game/events/faction/player/EventDiplomacy.java	2026-06-25 10:49:14.000000000 +0500
-+++ b/game/events/faction/player/EventDiplomacy.java	2026-11-04 23:32:21.987133400 +0500
-@@ -28,11 +28,20 @@
- 	private final Stance stance = new Stance();
+diff --git a/game/events/faction/player/EventDiplomacy.java b/game/events/faction/player/EventDiplomacy.java
+--- a/game/events/faction/player/EventDiplomacy.java
++++ b/game/events/faction/player/EventDiplomacy.java
+@@ -29,4 +29,7 @@
  
  	private final EData[] datas = new EData[FACTIONS.MAX()];
 +	// SOSDET: each human's entries (SOS-46 M4): [0] is datas, saved as vanilla saves it; the others go to the engine's
 +	// own section. Hooks.humanIndex() picks the slice.
 +	private final EData[][] sosdetDatas = new EData[sosdet.Hooks.HUMANS_MAX][];
  	
- 	public EventDiplomacy() {
- 		super("DIPLOMACY");
+ 	private boolean log = false;
+@@ -36,4 +39,10 @@
  		for (int i = 0; i < datas.length; i++)
  			datas[i] = new EData();
 +		sosdetDatas[0] = datas;
@@ -82,9 +81,7 @@ diff -ru -U2 a/game/events/faction/player/EventDiplomacy.java b/game/events/fact
 +		}
  		
  		new FactionActivityListener() {
- 			
-@@ -44,7 +53,8 @@
- 			
+@@ -47,5 +56,6 @@
  			@Override
  			public void add(FactionNPC f) {
 -				datas[f.index()].clear();
@@ -92,9 +89,7 @@ diff -ru -U2 a/game/events/faction/player/EventDiplomacy.java b/game/events/fact
 +					d[f.index()].clear();
  			}
  		};
- 		
-@@ -52,6 +62,12 @@
- 			
+@@ -55,4 +65,10 @@
  			@Override
  			public void change(Faction faction, Faction other, DipStance old, DipStance nn) {
 +				// SOSDET: the entries of the human in the change; for a change between NPCs, every human's (SOS-46 M4)
@@ -105,28 +100,24 @@ diff -ru -U2 a/game/events/faction/player/EventDiplomacy.java b/game/events/fact
 +				EData[] datas = sosdetDatas[sosdetK];
  				boolean w = datas[faction.index()].welcomed;
  				datas[faction.index()].clear();
- 				datas[faction.index()].welcomed = w;
-@@ -60,6 +76,7 @@
- 				datas[other.index()].welcomed = w;
+@@ -63,4 +79,5 @@
  				datas[other.index()].stanceMess = false;
  				datas[faction.index()].stanceMess = false;
 +				}
  			}
  		};
- 		
-@@ -71,13 +88,24 @@
- 		timer -= ds*dTime*FACTIONS.NPCs().size();
+@@ -74,11 +91,22 @@
  		while(timer < 0) {
  			timer ++;
 +			int[] sosdetHs = sosdet.Hooks.humanSlots(); // SOSDET: each human's war timer and proposals, with that human current (SOS-46 M4)
  			if (ii >= FACTIONS.NPCs().size()) {
  				ii = 0;
--				war.updateAll(TIME.secondsPerDay());
+-				war.startAWar(TIME.secondsPerDay(), log);
 -				peace.update();
 +				for (int sosdetK = 0; sosdetK < sosdetHs.length; sosdetK++) {
 +					if (sosdet.Hooks.dormant(sosdetHs[sosdetK])) continue; // SOSDET: a removed human runs nothing (SOS-66), nor a frozen one (SOS-193)
 +					int sosdetBefore = sosdet.Hooks.currentHumanSwap(sosdetHs[sosdetK]);
-+					war.updateAll(TIME.secondsPerDay());
++					war.startAWar(TIME.secondsPerDay(), log);
 +					peace.update();
 +					sosdet.Hooks.currentHumanSwap(sosdetBefore);
 +				}
@@ -141,18 +132,14 @@ diff -ru -U2 a/game/events/faction/player/EventDiplomacy.java b/game/events/fact
 +			}
  			ii++;
  		}
- 		
-@@ -98,7 +126,7 @@
- 			return;
+@@ -101,5 +129,5 @@
  		}
  		
 -		EData data = datas[fa.index()];
 +		EData data = sosdetDatas[sosdet.Hooks.humanIndex()][fa.index()]; // SOSDET: this human's (SOS-46 M4)
  		Induvidual king = fa.court().king().roy().induvidual;
  		
- 		if (stance.process(fa, king, data))
-@@ -135,15 +163,42 @@
- 	protected void clear() {
+@@ -138,7 +166,7 @@
  		ii = 0;
  		timer = 0;
 -		for (int i = 0; i < datas.length; i++) {
@@ -163,7 +150,7 @@ diff -ru -U2 a/game/events/faction/player/EventDiplomacy.java b/game/events/fact
 +				d[i].clear();
  		war.clear();
  	}
- 
+@@ -146,5 +174,32 @@
  
  	public void dismissWelcome(FactionNPC f) {
 -		datas[f.index()].welcomed = true;
@@ -197,7 +184,6 @@ diff -ru -U2 a/game/events/faction/player/EventDiplomacy.java b/game/events/fact
 +		return war.sosdetWarner(h);
  	}
  
- 	static class EData implements SAVABLE{
 diff -ru -U2 a/game/events/world/EventWorldRebellion.java b/game/events/world/EventWorldRebellion.java
 --- a/game/events/world/EventWorldRebellion.java	2025-12-18 13:27:26.000000000 +0500
 +++ b/game/events/world/EventWorldRebellion.java	2026-11-04 23:32:21.987133400 +0500
@@ -1041,17 +1027,15 @@ diff -ru -U2 a/view/world/ui/region/ListPlayer.java b/view/world/ui/region/ListP
  					
  					@Override
 diff -ru -U2 a/world/army/ai/Chiller.java b/world/army/ai/Chiller.java
---- a/world/army/ai/Chiller.java	2024-12-26 16:43:54.000000000 +0500
-+++ b/world/army/ai/Chiller.java	2026-11-04 23:32:21.992120200 +0500
-@@ -1,6 +1,5 @@
+--- a/world/army/ai/Chiller.java
++++ b/world/army/ai/Chiller.java
+@@ -1,5 +1,4 @@
  package world.army.ai;
  
 -import game.faction.FACTIONS;
  import game.faction.Faction;
- import snake2d.PathTile;
- import snake2d.util.rnd.RND;
-@@ -22,12 +21,13 @@
- 	
+ import snake2d.pathing.PathTile;
+@@ -23,10 +22,11 @@
  	public void chill(Faction f, ArrayList<WArmy> armies) {
  
 -		if (armies.size() > 0 && RND.oneIn(2) && RD.DIST().factionHasRegionBorderingPlayer(f)) {
@@ -1065,7 +1049,6 @@ diff -ru -U2 a/world/army/ai/Chiller.java b/world/army/ai/Chiller.java
 +				LIST<RegDist> l = WORLD.PATH().regFinder.all(a.ctx(), a.cty(), Treaty.FACTION_BORDERS, WRegSel.FACTION(sosdetHuman)); // SOSDET: that human (SOS-46 M5)
  				if (l.size() == 0)
  					return;
- 				RegDist d = l.rnd();
 diff -ru -U2 a/world/overlay/OverlayRegAbs.java b/world/overlay/OverlayRegAbs.java
 --- a/world/overlay/OverlayRegAbs.java	2026-06-10 09:44:08.000000000 +0500
 +++ b/world/overlay/OverlayRegAbs.java	2026-11-04 23:32:21.993117200 +0500

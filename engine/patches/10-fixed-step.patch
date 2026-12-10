@@ -1,32 +1,29 @@
-diff -ru -U2 a/game/GAME.java b/game/GAME.java
---- a/game/GAME.java	2026-06-17 19:41:18.000000000 +0500
-+++ b/game/GAME.java	2026-11-15 14:00:09.936197100 +0500
-@@ -108,7 +108,7 @@
- 				
+diff --git a/game/GAME.java b/game/GAME.java
+--- a/game/GAME.java
++++ b/game/GAME.java
+@@ -109,5 +109,5 @@
  				SPEED.load(file);
  				
 -				updateI = file.i();
 +				updateI = sosdet.Hooks.updateLoaded(file.i()); // SOSDET: the step's, not the save's: a city loaded back after a battle (SOS-119)
  				
  			}
- 		});
-@@ -252,10 +252,12 @@
- 		
+@@ -256,8 +256,10 @@
  		float max = (float) (1.0/16);
  		
 -		double speed = SPEED.update(slowDown);
-+		double speed = sosdet.Hooks.frameSpeed(SPEED.update(slowDown)); // SOSDET: a local battle's speed and pause are the battle's own, not the world's (SOS-93)
- 		
- 		
+-		
+-		
 -		if (speed == 0) {
++		double speed = sosdet.Hooks.frameSpeed(SPEED.update(slowDown)); // SOSDET: a local battle's speed and pause are the battle's own, not the world's (SOS-93)
++		
++		
 +		if (speed == 0 && sosdet.Hooks.skipPausedFrame()) {
 +			// SOSDET: a paused frame updates nothing, so paused frames can't change the outcome (B7)
 +		}else if (speed == 0) {
  			for (GameResource s : GameResource.all) {
  				if (s.isBattle || !VIEW.b().isActive())
- 					s.update(0, game.profiler);
-@@ -263,16 +265,64 @@
- 			game.updateI++;
+@@ -267,7 +269,14 @@
  		}else {
  			ds *= speed;
 -			saver.autoSave(ds);
@@ -40,6 +37,9 @@ diff -ru -U2 a/game/GAME.java b/game/GAME.java
 +				max = (float) sosdet.Hooks.stepSeconds();
 +				last = 0;
 +			}
+ 			
+ 			if (slowDown > 1 && last != 0) {
+@@ -277,9 +286,50 @@
  			
  			for (int i = 0; i < fulls; i++){
 -				for (GameResource s : GameResource.all) {
@@ -94,25 +94,22 @@ diff -ru -U2 a/game/GAME.java b/game/GAME.java
 +					game.updateI++;
  			}
  			
- 			if (last > 0) {
-@@ -289,11 +339,14 @@
- 		
- 		game.profiler.logEnd(game);
+@@ -300,5 +350,6 @@
  		game.profiler.log();
+ 		updating = false;
 -		game.saver.autoSave(ods);
 +		if (sosdet.Hooks.autoSaveAllowed())
 +			game.saver.autoSave(ods);
  		
  	}
+@@ -313,4 +364,6 @@
  	
  	public void afterTick() {
 +		if (sosdet.Hooks.fixedSteps())
 +			return; // SOSDET: with a session it runs inside every step instead of per frame (B7)
  		for (GameResource s : GameResource.all) {
  			s.afterTick();
- 		}
-@@ -301,7 +354,8 @@
- 	}
+@@ -320,5 +373,6 @@
  	
  	public static void setGameStart() {
 -		game.updateI = -1;
@@ -120,9 +117,7 @@ diff -ru -U2 a/game/GAME.java b/game/GAME.java
 +			game.updateI = -1;
  		for (ACTION a : game.onBeforeGameStarts)
  			a.exe();
- 	}
-@@ -410,6 +464,10 @@
- 	}
+@@ -429,4 +483,8 @@
  	
  	public static void Error(String s) {
 +	    if (sosdet.Hooks.uniformWarnings()) {
@@ -131,9 +126,7 @@ diff -ru -U2 a/game/GAME.java b/game/GAME.java
 +	    }
  	    if (S.get().developer || S.get().debug) {
  	    	Warn(s);
- 	    }else {
-@@ -419,6 +477,10 @@
- 	}
+@@ -438,4 +496,8 @@
  	
  	public static void Warn(String s) {
 +	    if (sosdet.Hooks.uniformWarnings()) {
@@ -142,7 +135,6 @@ diff -ru -U2 a/game/GAME.java b/game/GAME.java
 +	    }
  	    if (S.get().developer || S.get().debug) {
  	    	SPEED.speedSet(0);
- 	    	LOG.err("SYX WARNING: " + s);
 diff -ru -U2 a/view/battle/BattleView.java b/view/battle/BattleView.java
 --- a/view/battle/BattleView.java	2025-11-19 14:24:46.000000000 +0500
 +++ b/view/battle/BattleView.java	2026-11-05 05:21:06.217803700 +0500

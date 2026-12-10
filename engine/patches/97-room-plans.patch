@@ -1,27 +1,20 @@
-diff -ru -U2 a/settlement/job/JobRoom.java b/settlement/job/JobRoom.java
---- a/settlement/job/JobRoom.java	2026-06-17 10:48:04.000000000 +0500
-+++ b/settlement/job/JobRoom.java	2026-11-09 04:50:13.983373200 +0500
-@@ -2,7 +2,6 @@
- 
+diff --git a/settlement/job/JobRoom.java b/settlement/job/JobRoom.java
+--- a/settlement/job/JobRoom.java
++++ b/settlement/job/JobRoom.java
+@@ -3,5 +3,4 @@
  import static settlement.main.SETT.GRASS;
  import static settlement.main.SETT.JOBS;
 -import static settlement.main.SETT.ROOMS;
  import static settlement.main.SETT.TERRAIN;
  import static settlement.main.SETT.THINGS;
- import static settlement.main.SETT.TWIDTH;
-@@ -71,8 +70,9 @@
- 
- 	@Override
+@@ -73,5 +72,5 @@
  	protected boolean get(int tx, int ty) {
-+		// SOSDET: every room lookup here goes through jobRoom: a refurnish plan covers a construction site's tiles between steps, its jobs stay (ADR 0003)
- 		state = getState(tx, ty);
+ 		
 -		Room room = ROOMS().map.get(tx, ty);
 +		Room room = sosdet.game.cmd.Refurnish.jobRoom(tx, ty);
- 		if (room == null || !(room instanceof ROOM_JOBBER))
- 			return false;
- 		r = (ROOM_JOBBER) room;
-@@ -86,13 +86,13 @@
- 	}
+ 		if (room == null || !(room instanceof ROOM_JOBBER)) {
+ 			GAME.Notify("No room here anymore ! " + tx + " " + ty);
+@@ -91,11 +90,11 @@
  	
  	private PSTATE getState(int tx, int ty) {
 -		if (((ROOM_JOBBER) ROOMS().map.get(tx, ty)).needsTerrainToBeCleared(tx, ty) && terrainNeedsClear(tx, ty))
@@ -36,9 +29,7 @@ diff -ru -U2 a/settlement/job/JobRoom.java b/settlement/job/JobRoom.java
 +		else if (((ROOM_JOBBER) sosdet.game.cmd.Refurnish.jobRoom(tx, ty)).becomesSolid(tx, ty) && THINGS().resources.get(tx, ty) != null)
  			return PSTATE.REMOVING;
  		else
- 			return PSTATE.DOING;
-@@ -206,17 +206,17 @@
- 
+@@ -211,15 +210,15 @@
  	@Override
  	boolean becomesSolidNext() {
 -		return ((ROOM_JOBBER) ROOMS().map.get(coo.x(), coo.y())).becomesSolid(coo.x(), coo.y());
@@ -57,7 +48,6 @@ diff -ru -U2 a/settlement/job/JobRoom.java b/settlement/job/JobRoom.java
 +		return ((ROOM_JOBBER) sosdet.game.cmd.Refurnish.jobRoom(coo.x(), coo.y())).totalResourcesNeeded(coo.x(), coo.y());
  	}
  
- 	@Override
 diff -ru -U2 a/settlement/maintenance/MAINTENANCE.java b/settlement/maintenance/MAINTENANCE.java
 --- a/settlement/maintenance/MAINTENANCE.java	2026-04-13 11:44:10.000000000 +0500
 +++ b/settlement/maintenance/MAINTENANCE.java	2026-11-09 04:50:13.991362900 +0500
@@ -214,10 +204,9 @@ diff -ru -U2 a/settlement/room/main/placement/UtilStats.java b/settlement/room/m
  			resRemoved[i] += it.cost2(i, p.instance.upgrade())*0.75;
  			if (resRemoved[i] >= 1) {
 diff -ru -U2 a/util/gui/misc/GInputInt.java b/util/gui/misc/GInputInt.java
---- a/util/gui/misc/GInputInt.java	2026-02-10 12:46:58.000000000 +0500
-+++ b/util/gui/misc/GInputInt.java	2026-11-09 04:50:13.986382000 +0500
-@@ -42,7 +42,8 @@
- 				text().clear().add('-');
+--- a/util/gui/misc/GInputInt.java
++++ b/util/gui/misc/GInputInt.java
+@@ -43,5 +43,6 @@
  			}else {
  				in.set(CLAMP.i(num*sign, in.min(), in.max()));
 -				text().clear().add(in.get());
@@ -225,9 +214,7 @@ diff -ru -U2 a/util/gui/misc/GInputInt.java b/util/gui/misc/GInputInt.java
 +				text().clear().add(sosdet.Hooks.keepTypedNumber() ? CLAMP.i(num*sign, in.min(), in.max()) : in.get());
  			}
  			
- 		};
-@@ -181,7 +182,8 @@
- 	
+@@ -215,5 +216,6 @@
  	@Override
  	public void render(SPRITE_RENDERER r, float ds) {
 -		unfuck();
@@ -235,7 +222,6 @@ diff -ru -U2 a/util/gui/misc/GInputInt.java b/util/gui/misc/GInputInt.java
 +			unfuck();
  		super.render(r, ds);
  	}
- 	
 diff -ru -U2 a/view/sett/ui/room/construction/Config.java b/view/sett/ui/room/construction/Config.java
 --- a/view/sett/ui/room/construction/Config.java	2025-09-12 16:12:40.000000000 +0500
 +++ b/view/sett/ui/room/construction/Config.java	2026-11-09 04:50:13.987372800 +0500

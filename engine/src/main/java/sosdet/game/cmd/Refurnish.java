@@ -34,7 +34,7 @@ import view.tool.PlacableMulti;
  */
 public final class Refurnish {
 
-    /** {@code RoomInstance.canRemoveAndRemoveAction}, V71.44: a room type's own refusal (decomposing bodies). */
+    /** {@code RoomInstance.canRemoveAndRemoveAction}, V71.94: a room type's own refusal (decomposing bodies). */
     private static final Method CAN_REMOVE = canRemoveMethod();
 
     private Refurnish() {
@@ -134,7 +134,7 @@ public final class Refurnish {
     // ------------------------------------------------------------------ the plan over the room (this PC)
 
     /**
-     * Makes the plan from the room as {@code UIRoomPlacer.init(RoomInstanceImp)} does (V71.44), without removing the
+     * Makes the plan from the room as {@code UIRoomPlacer.init(RoomInstanceImp)} does (V71.94), without removing the
      * room: its tiles get the room data removal leaves (a room: every tile floored, every item built; a construction
      * site: its progress per tile), and the placer takes them over through the game's temporary area. Every write
      * lands in the tile stores the stash swaps; the lights a takeover removes stay outside the step (patch 97).
@@ -210,7 +210,7 @@ public final class Refurnish {
         }
     }
 
-    /** {@code PlacableMultiTool.place}, V71.44, with the room placer's shrink tool over the given tiles. */
+    /** {@code PlacableMultiTool.place}, V71.94, with the room placer's shrink tool over the given tiles. */
     private static void shrink(RoomPlacer p, TileArea tiles) {
         if (tiles.count == 0) {
             return;
@@ -238,7 +238,7 @@ public final class Refurnish {
     // ------------------------------------------------------------------ the applier (every PC, inside the step)
 
     /**
-     * 6008 roomRefurnish: as {@code UIRoomPlacer.init(RoomInstanceImp)} and the Build that ends it (V71.44). Skipped on
+     * 6008 roomRefurnish: as {@code UIRoomPlacer.init(RoomInstanceImp)} and the Build that ends it (V71.94). Skipped on
      * every PC alike when the room is gone or another room took the plan's new tiles. If the plan still can't be built
      * once the room is removed (a neighbour changed within the command's delay), the placer is cleared with refunds,
      * as vanilla ends a refurnish that has a problem (owner 2026-10-23); it then counts as skipped. An empty plan is the
@@ -322,7 +322,7 @@ public final class Refurnish {
             m.setAccessible(true);
             return m;
         } catch (NoSuchMethodException e) {
-            throw new IllegalStateException("SOSDET: no method RoomInstance.canRemoveAndRemoveAction (game V71.44 expected)",
+            throw new IllegalStateException("SOSDET: no method RoomInstance.canRemoveAndRemoveAction (game V71.94 expected)",
                     e);
         }
     }

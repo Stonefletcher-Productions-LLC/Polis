@@ -23,7 +23,7 @@ import sosdet.ai.CmdWriter;
  */
 public final class PlanStash {
 
-    /** The largest plan: a room's maximum size ({@code Room.MAX_SIZE}, V71.44). */
+    /** The largest plan: a room's maximum size ({@code Room.MAX_SIZE}, V71.94). */
     private static final int MAX_TILES = Room.MAX_SIZE;
 
     /** False for a session without a running game (unit tests): nothing is lifted. */

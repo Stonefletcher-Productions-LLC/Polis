@@ -99,12 +99,12 @@ public final class CopyActions {
         }
         SavedPrint print;
         try {
-            // SavedPrints.push without its write to the profile: SavedPrint(Room, mx, my), package-private in V71.44
+            // SavedPrints.push without its write to the profile: SavedPrint(Room, mx, my), package-private in V71.94
             Constructor<SavedPrint> k = SavedPrint.class.getDeclaredConstructor(Room.class, int.class, int.class);
             k.setAccessible(true);
             print = k.newInstance(room, room.mX(), room.mY());
         } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("SOSDET rig: no SavedPrint(Room, int, int) (V71.44 expected)", e);
+            throw new IllegalStateException("SOSDET rig: no SavedPrint(Room, int, int) (V71.94 expected)", e);
         }
         SETT.ROOMS().copy.savedPlacer.place(print);
         PlacableFixed p = current("printplace " + key);
@@ -141,7 +141,7 @@ public final class CopyActions {
             f.setAccessible(true);
             second = (PlacableFixed) f.get(ui);
         } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("SOSDET rig: no UICopier.second (V71.44 expected)", e);
+            throw new IllegalStateException("SOSDET rig: no UICopier.second (V71.94 expected)", e);
         }
         second.rotSet(rot);
         COORDINATE c = centre(room, b, rot);
@@ -161,7 +161,7 @@ public final class CopyActions {
 
     /**
      * The first centre, ring by ring around the throne, where every tile of the room, turned as {@code Dest.transform}
-     * turns it (V71.44), is free for the mass copier's room copy and off the selection.
+     * turns it (V71.94), is free for the mass copier's room copy and off the selection.
      */
     private static COORDINATE centre(RoomInstance room, RECTANGLE b, int rot) {
         COORDINATE t = THRONE.coo();

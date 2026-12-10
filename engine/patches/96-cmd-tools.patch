@@ -71,15 +71,13 @@ diff -ru -U2 a/view/sett/ui/room/priority/UIRoomRaceAssign.java b/view/sett/ui/r
  		RoomInstance ins = SETT.ROOMS().map.instance.get(tx, ty);
  		if (ins != null && ins.blueprintI().employment() != null) {
  			ins.employees().prefferedSet(data);
-diff -ru -U2 a/view/tool/PlacableMultiTool.java b/view/tool/PlacableMultiTool.java
---- a/view/tool/PlacableMultiTool.java	2025-12-18 09:37:58.000000000 +0500
-+++ b/view/tool/PlacableMultiTool.java	2026-10-23 02:35:06.760448500 +0500
-@@ -310,6 +310,8 @@
- 	}
+diff --git a/view/tool/PlacableMultiTool.java b/view/tool/PlacableMultiTool.java
+--- a/view/tool/PlacableMultiTool.java
++++ b/view/tool/PlacableMultiTool.java
+@@ -326,4 +326,6 @@
  	
- 	private void place() {
+ 	private void place(boolean isUndo) {
 +		if (sosdet.game.cmd.Tools.multiPlace(placable, type, a)) // SOSDET: a drag with an area tool is one command, its area included (ADR 0002)
 +			return;
  		
  		placable.finishChecking(a);
- 		

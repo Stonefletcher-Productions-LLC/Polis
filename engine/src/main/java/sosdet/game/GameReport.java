@@ -38,6 +38,7 @@ import init.value.Lockers;
 import init.value.Value;
 import settlement.battle.invasion.Invador;
 import settlement.main.SETT;
+import settlement.room.military.training.ROOM_M_TRAINER;
 import settlement.stats.Induvidual;
 import settlement.stats.POP;
 import settlement.stats.STATS;
@@ -80,7 +81,7 @@ public final class GameReport implements CitySource {
             invasionRef.setAccessible(true);
         } catch (NoSuchFieldException e) {
             throw new IllegalStateException("SOSDET: no Invador.ref in this game (SOSDET supports Songs of Syx V71,"
-                    + " build 71.44)", e);
+                    + " build 71.94)", e);
         }
         // A booster hands its boost value to what it boosts; this one only notes it. Every booster in the game
         // reads its value this way (RDBuilding's one exception reads nothing)
@@ -341,7 +342,14 @@ public final class GameReport implements CitySource {
             v[l.slot(Field.BOOST_CLP, i)] = boosts.get(i).vGet(HCLASS_RACE.clP());
         }
         v[l.slot(Field.RAID_SECURITY, 0)] = BOOSTABLES.CIVICS().RAID_SECURITY.get(HCLASS_RACE.clP());
-        v[l.slot(Field.BARRACKS_UNLOCKED, 0)] = bool(SETT.ROOMS().BARRACKS.get(0).reqs.passes(player));
+        v[l.slot(Field.BARRACKS_UNLOCKED, 0)] = 0;
+        for (int i = 0; i < ROOM_M_TRAINER.ALL().size(); i++) {
+            if (ROOM_M_TRAINER.ALL().get(i).reqs.passes(player)) {
+                v[l.slot(Field.BARRACKS_UNLOCKED, 0)] = 1;
+                break;
+            }
+        }
+        v[l.slot(Field.GUARD_POWER, 0)] = SETT.ROOMS().GUARD.power.get();
         v[l.slot(Field.PROXIMITY_TOLL, 0)] = RD.DIST().bProximityToll.get(HCLASSES.CITIZEN().get(null));
         v[l.slot(Field.CAPITAL_WALLS, 0)] = capitalWalls();
         for (int i = 0; i < values.size(); i++) {

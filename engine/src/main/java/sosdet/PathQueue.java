@@ -12,6 +12,11 @@ public interface PathQueue {
     /** Runs this share's jobs. Called on a path thread or the simulation thread, while the settlement holds still. */
     void run(int share, int shares);
 
+    /** Runs settlement-wide jobs on the simulation thread after the ordinary paths have finished. */
+    default int runLargeJobs() {
+        return 0;
+    }
+
     /** Empties the queue, once every share has run. */
     void clear();
 }

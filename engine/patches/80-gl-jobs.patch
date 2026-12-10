@@ -1,26 +1,21 @@
 diff -ru -U2 a/snake2d/CORE.java b/snake2d/CORE.java
---- a/snake2d/CORE.java	2025-11-07 12:09:00.000000000 +0500
-+++ b/snake2d/CORE.java	2026-10-24 21:16:09.383627700 +0500
-@@ -150,7 +150,7 @@
- 		newState = null;
+--- a/snake2d/CORE.java
++++ b/snake2d/CORE.java
+@@ -155,5 +155,5 @@
  		while (running && !swapping) {
  			if (glJob != null) {
 -				glJob.doJob();
 +				doGlJob(glJob);
  				glJob = null;
  			}
- 			if (newState != null) {
-@@ -194,7 +194,7 @@
- 			}
+@@ -199,5 +199,5 @@
  
  			if (glJob != null) {
 -				glJob.doJob();
 +				doGlJob(glJob);
  				glJob = null;
  				killSwitch = System.currentTimeMillis();
- 				kills = 0;
-@@ -326,11 +326,22 @@
- 		return clientDisposables;
+@@ -331,4 +331,14 @@
  	}
  
 +	/** SOSDET: a job the waiting simulation thread handed over draws from the simulation while it runs (SOS-23). */
@@ -35,21 +30,18 @@ diff -ru -U2 a/snake2d/CORE.java b/snake2d/CORE.java
 +
  	public static abstract class GlJob {
  		
- 		protected abstract void doJob();
+@@ -336,4 +346,5 @@
  
  		private volatile boolean ru = true;
 +		private volatile boolean sosdetSimulation;
  		
  		public final void gc() {
- 			System.gc();
-@@ -371,6 +382,7 @@
- 			if (Thread.currentThread() == glThread && !swapping)
+@@ -376,4 +387,5 @@
  				doJob();
  			else {
 +				sosdetSimulation = sosdet.Hooks.simulationThreadNow();
  				glJob = this;
- 				while (glJob != null && running)
- 					sleep(1);
+ 				LockSupport.unpark(glThread);
 diff -ru -U2 a/snake2d/TextureHolder.java b/snake2d/TextureHolder.java
 --- a/snake2d/TextureHolder.java	2024-10-24 18:12:02.000000000 +0500
 +++ b/snake2d/TextureHolder.java	2026-10-24 21:16:09.386621700 +0500
