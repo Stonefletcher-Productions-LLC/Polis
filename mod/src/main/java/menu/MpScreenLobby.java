@@ -39,6 +39,8 @@ final class MpScreenLobby extends GUI.Shadower implements SC {
 
 	private static final int CHAT_WIDTH = 520;
 	private static final int CHAT_ROWS = 6;
+	/** The line over the game-files code: every PC in the lobby runs the same build or can't join (spec §5, lobby step 6). */
+	private static final String FILES_LINE = "Everyone needs the same Polis build; the lobby shows the game-files code.";
 
 	private final MpMenu mp;
 	private LobbySession session;
@@ -169,18 +171,27 @@ final class MpScreenLobby extends GUI.Shadower implements SC {
 
 		int rowH = UI.FONT().H2.height() + 4;
 		GuiSection content = new GuiSection();
-		content.addDown(0, new RENDEROBJ.RenderImp(420, rowH * rows.length) {
+		RENDEROBJ playersHead = MpMenu.heading("players");
+		RENDEROBJ rowsBox = new RENDEROBJ.RenderImp(420, rowH * rows.length) {
 			@Override
 			public void render(SPRITE_RENDERER r, float ds) {
 				for (int i = 0; i < shownPlayers; i++)
 					rows[i].render(r, body.x1(), body.y1() + i * rowH);
 			}
-		});
-		content.addRightC(40, new RENDEROBJ.RenderImp(SETTINGS_WIDTH, rowH * rows.length) {
+		};
+		content.add(playersHead);
+		content.addDown(4, rowsBox);
+		GuiSection game = new GuiSection();
+		game.add(MpMenu.heading("this game"));
+		game.addDown(4, new RENDEROBJ.RenderImp(SETTINGS_WIDTH, rowH * rows.length) {
 			@Override
 			public void render(SPRITE_RENDERER r, float ds) {
 				settings.render(r, body.x1(), body.y1());
-				int y = body.y1() + settings.height() + 4;
+				int y = body.y1() + settings.height() + 6;
+				COLORS.label.bind();
+				y += UI.FONT().M.render(r, FILES_LINE, body.x1(), y, body.width(), 1.0);
+				COLOR.unbind();
+				y += 4;
 				files.render(r, body.x1(), y);
 				y += files.height() + 12;
 				if (unsupported.length() > 0) {
@@ -192,6 +203,7 @@ final class MpScreenLobby extends GUI.Shadower implements SC {
 				COLOR.unbind();
 			}
 		});
+		content.add(game, rowsBox.body().x2() + 40, playersHead.body().y1()); // both headings on one line
 		chat.body().moveX1(content.getLastX1()).moveY2(content.body().y2());
 		content.add(chat);
 		content.body().centerIn(MenuScreen.inner);

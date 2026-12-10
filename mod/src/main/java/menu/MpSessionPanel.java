@@ -110,7 +110,8 @@ final class MpSessionPanel extends Interrupter implements MpPanelButton.Panel {
 					rows[i].render(r, body.x1(), body.y1() + i * rowH);
 			}
 		});
-		inner.addDown(8, new RENDEROBJ.RenderImp(WIDTH, UI.FONT().M.height() * STATUS_LINES) {
+		inner.addDown(10, new GHeader("this session"));
+		inner.addDown(4, new RENDEROBJ.RenderImp(WIDTH, UI.FONT().M.height() * STATUS_LINES) {
 			@Override
 			public void render(SPRITE_RENDERER r, float ds) {
 				COLOR.WHITE100.bind();
@@ -127,7 +128,7 @@ final class MpSessionPanel extends Interrupter implements MpPanelButton.Panel {
 		inner.addRightC(8, restart);
 		restart.visableSet(false);
 		panel = new GPanel(inner.body().width(), inner.body().height());
-		panel.setTitle("Multiplayer setup");
+		panel.setTitle(setup.coop() ? "Polis: co-op" : "Polis");
 		panel.setCloseAction(this::toggle); // the X in the corner, as vanilla's windows have (SOS-201)
 		panel.inner().set(inner);
 		section.add(panel);
@@ -284,7 +285,8 @@ final class MpSessionPanel extends Interrupter implements MpPanelButton.Panel {
 		else if (setup.playing() && engine.desyncStep() >= 0)
 			status.add("The worlds differ from step ").add(engine.desyncStep()).add(" on: a desync. The host chooses Resync or Save and exit.");
 		else if (setup.playing()) {
-			status.add("Playing: step ").add(engine.step()).add(", speed ").add(engine.agreedSpeed(), 1).add("x. The slowest PC sets the pace.");
+			status.add("Playing: step ").add(engine.step()).add(" at ").add(engine.agreedSpeed(), 1)
+					.add("x; the slowest PC sets the pace.");
 			if (!saves.status().isEmpty())
 				status.add(" ").add(saves.status());
 			if (setup.pauses().pausedBy() != Pauses.NOBODY)
