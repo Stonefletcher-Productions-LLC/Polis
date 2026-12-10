@@ -23,7 +23,7 @@ plugins {
     java
 }
 
-version = "1.0-beta"
+version = "1.0-beta.2"
 
 repositories {
     mavenCentral()
