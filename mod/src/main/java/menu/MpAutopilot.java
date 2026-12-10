@@ -422,6 +422,20 @@ public final class MpAutopilot {
 		}
 	}
 
+	boolean previewsReports() {
+		return guiPreview >= 0;
+	}
+
+	/** The startup notice has to draw before the screenshot reads its frame buffer. */
+	void reportNotice(Runnable answer) {
+		if (first("reportnotice")) {
+			stageAt = System.nanoTime();
+		} else if (System.nanoTime() - stageAt >= 2_000_000_000L) {
+			guiShot("reportnotice");
+			answer.run();
+		}
+	}
+
 	/** A screenshot into the data folder's screenshots, named by time, and an event saying what it shows. */
 	private void guiShot(String what) {
 		CORE.getGraphics().makeScreenShot();
