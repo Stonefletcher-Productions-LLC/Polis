@@ -1,6 +1,7 @@
 MIT License
 
 Copyright (c) 2026 FighterX2500
+Copyright (c) 2026 Stonefletcher Productions LLC
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -19,12 +20,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-Scope: this license covers SOS GSG MP's own code and documentation. It does not
-cover Songs of Syx itself, nor SOSDET, which has its own license. The game's
-source lines quoted in mod/patches/ (and the game classes compiled from them
-into the mod's jar) remain the property of the game's developer, and are
-published with the developer's permission for this free mod; the mod must not
-be sold.
