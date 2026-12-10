@@ -7,9 +7,9 @@ Working decisions for Polis — the multiplayer framework, and first the shared-
 Polis is the framework: a deterministic engine and a multiplayer layer for Songs of Syx. The engine,
 **SOSDET**, ships inside the mod — merged at build time — so players get one item, one jar, one
 version and one game-files code ([ADR 0017](../decisions/0017-single-jar-framework.md)). Mods for
-multiplayer are built on top of Polis later; the shared-city co-op game is the first of them. It
-keeps the engine's own repository and MIT licence, and the engine stays a general engine other mods
-may build against.
+multiplayer are built on top of Polis later; the shared-city co-op game is the first of them. Both
+live in one repository — the engine as the `engine/` subproject ([ADR 0018](../decisions/0018-one-repository.md))
+— and the engine stays a general engine other mods may build against, under the MIT licence.
 
 ## Name
 
