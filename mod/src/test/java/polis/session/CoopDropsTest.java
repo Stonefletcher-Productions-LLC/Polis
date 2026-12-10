@@ -14,8 +14,8 @@ class CoopDropsTest {
     void aSilentPcIsDroppedOnceLost() {
         CoopDrops d = new CoopDrops();
         d.playing(1, 0);
-        assertNull(d.check(1, 100, 90, Departures.LOST_MS - 1, 10));
-        assertEquals(CoopDrops.Why.SILENT, d.check(1, 100, 90, Departures.LOST_MS, 20));
+        assertNull(d.check(1, 100, 90, CoopDrops.LOST_MS - 1, 10));
+        assertEquals(CoopDrops.Why.SILENT, d.check(1, 100, 90, CoopDrops.LOST_MS, 20));
     }
 
     @Test
@@ -67,6 +67,6 @@ class CoopDropsTest {
         assertTrue(d.desynced(2));
         d.gone(2);
         assertFalse(d.desynced(2));
-        assertNull(d.check(2, 9000, -1, Departures.LOST_MS, 9_999_999), "a PC not playing is never dropped");
+        assertNull(d.check(2, 9000, -1, CoopDrops.LOST_MS, 9_999_999), "a PC not playing is never dropped");
     }
 }

@@ -20,13 +20,8 @@ public interface LobbySession {
 
     LobbyState state();
 
-    /** A joining PC (hot-join, SOS-190): the host's game is under way, and the host is asked whether this PC joins. */
+    /** A joining PC (SOS-190): the host's game is under way, and the host is asked whether this PC joins. */
     default boolean running() {
-        return false;
-    }
-
-    /** With {@link #running}: this PC's player is frozen in the campaign, and the host is asked whether they come back (SOS-195). */
-    default boolean returning() {
         return false;
     }
 

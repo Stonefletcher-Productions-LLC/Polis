@@ -49,11 +49,7 @@ final class MpSaves {
 	/** After a save that ended the session: the player who quit with it, or SaveOrder.NO_QUITTER (SOS-79). */
 	private int exitedQuitter = SaveOrder.NO_QUITTER;
 	/** After this PC's Leave and freeze save (SOS-194): its outcome, empty when every PC saved; null before. */
-	private String frozeHere;
-	/** Host, a rejoin (SOS-195): the next save also writes the rejoin's files, which wait here until taken. */
-	private boolean rejoinOutNext;
-	private byte[] rejoinFiles;
-	/** The Engage step of the last battle this PC saved before, held there (SOS-67); -1 before the first. */
+	/** After a save that ended the session: the player who quit with it, or SaveOrder.NO_QUITTER for a desync's Save and exit. */	/** The Engage step of the last battle this PC saved before, held there (SOS-67); -1 before the first. */
 	private long savedBeforeBattle = -1;
 	/** The step of this PC's last save. */
 	private long savedStep = -1;
@@ -184,15 +180,6 @@ final class MpSaves {
 		order(kind, false, engine.stepPastPeers());
 	}
 
-	/**
-	 * Host: player {@code leaver}'s Leave and freeze (SOS-194): every PC saves the campaign; then that player's PC leaves
-	 * and the others play on. Check {@link #canSaveToExit()} first.
-	 */
-	void saveAndFreeze(int leaver) {
-		waiting = null;
-		order(CampaignRecord.Kind.SAVE, false, leaver, engine.stepPastPeers());
-	}
-
 	/** Host: a desync's Save and exit, after the resync: every PC saves the campaign, then the session ends. Check {@link #canSaveToExit()} first. */
 	void saveAndExit() {
 		saveAndExit(SaveOrder.NO_QUITTER);
@@ -277,14 +264,9 @@ final class MpSaves {
 				log.line(String.format(java.util.Locale.ROOT, "save %d taken at step %d: state %.0f ms, world hash %.0f ms;"
 						+ " its file is written in the background", order.number(), engine.step(), writing.stateMillis(),
 						(System.nanoTime() - hashStart) / 1e6));
-				if (rejoinOutNext) { // the host's rejoin files at the founding save's own step, as every PC's save (SOS-195)
-					rejoinOutNext = false;
-					rejoinFiles = game.rejoinOut();
-					log.line("save " + order.number() + ": the rejoin's files, " + rejoinFiles.length + " bytes");
-				}
-				if (!order.exit() && !order.freezes() && engine.battleAhead() < 0)
+				if (!order.exit() && engine.battleAhead() < 0)
 					// this PC's save is taken: it plays on while its file is written and the others save, never
-					// waiting for the slowest PC; a save that ends the session, a freeze's and a battle's still hold
+					// waiting for the slowest PC; a save that ends the session and a battle's still hold
 					engine.release(EnginePlay.Hold.SAVE);
 				takenNanos = System.nanoTime() - start;
 				return; // the report goes to the host once the file is written (written())
@@ -340,7 +322,7 @@ final class MpSaves {
 
 	/** The report to the host; a save that ends the session here sends every waiting report ahead of it. */
 	private void reported(long hash, String problem) {
-		if (order.exit() || order.freezes() && order.quitter() == setup.localPlayerId())
+		if (order.exit())
 			reports.flush("save " + order.number() + ", which ends the session here"); // ahead of the save's report: the host has it all before it ends
 		setup.saved(order.number(), hash, problem);
 	}
@@ -389,11 +371,7 @@ final class MpSaves {
 	private void finish(String outcome) {
 		lastDone = new Done(order.number(), outcome, savedFile);
 		savedFile = null;
-		boolean leaving = order.freezes() && order.quitter() == setup.localPlayerId();
-		if (leaving)
-			frozeHere = outcome; // held at the save's step, as its city saved, this PC leaves from there (SOS-194)
-		else
-			engine.release(EnginePlay.Hold.SAVE);
+		engine.release(EnginePlay.Hold.SAVE);
 		if (engine.battleAhead() >= 0)
 			savedBeforeBattle = engine.battleAhead(); // a failed save too: the battle still begins, its outcome shown
 		if (outcome.isEmpty() && order.kind() == CampaignRecord.Kind.AUTO)
@@ -429,29 +407,6 @@ final class MpSaves {
 	/** Whether a save is under way: ordered, not yet done. */
 	boolean saving() {
 		return order != null;
-	}
-
-	/** Host, a rejoin (SOS-195): the next save this PC makes also writes the rejoin's files, at the save's own step. */
-	void rejoinOutAtNextSave() {
-		rejoinOutNext = true;
-		rejoinFiles = null;
-	}
-
-	/** Host: the rejoin's files of the last save, once; null when it wrote none. */
-	byte[] takeRejoinFiles() {
-		byte[] f = rejoinFiles;
-		rejoinFiles = null;
-		return f;
-	}
-
-	/** Whether this PC's Leave and freeze save is under way: ordered, not yet done (SOS-194). */
-	boolean freezing() {
-		return order != null && order.freezes() && order.quitter() == setup.localPlayerId();
-	}
-
-	/** After this PC's Leave and freeze save: its outcome, empty when every PC saved; null before (SOS-194). */
-	String frozeHere() {
-		return frozeHere;
 	}
 
 	/** Whether a save that ends the session is under way: ordered, not yet done. */

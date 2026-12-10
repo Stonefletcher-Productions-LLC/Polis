@@ -237,7 +237,7 @@ public final class HostedLobby implements LobbySession {
             throw new IllegalStateException("Polis: a co-op lobby from a save without the save");
         handedOver = true;
         HostedSetup s = new HostedSetup(node, joined, lobby.players(), lobby.keys(), world, factions, lobby.settings(), chat,
-                builds, lobby.freezesMissing(), coopSave);
+                builds, coopSave);
         s.keepLog(log);
         return s;
     }

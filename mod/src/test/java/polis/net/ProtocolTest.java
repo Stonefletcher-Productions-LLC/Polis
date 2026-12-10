@@ -63,17 +63,6 @@ class ProtocolTest {
             new Message.SettlePart(1, 3, new byte[] {7, 8, 9}),
             new Message.Running(false),
             new Message.Running(true),
-            new Message.JoinPick(new FactionPick("HUMAN", "Newcomers", "Ruler", new byte[] {1, 2}, 251, 25)),
-            new Message.JoinPick(new FactionPick("HUMAN", "Titled", "Ruler", new byte[] {1}, 251, 25, new int[] {0, 34, 7},
-                    new int[] {1, 0, 12})),
-            new Message.Restart(5, new polis.campaign.Campaign(1, "Titled", 2, "normal", CampaignStoreTest.CAMPAIGN_FOR_TESTS.players(),
-                    polis.setup.TitlesMode.UNIQUE), 9, new FactionPick("HUMAN", "N", "", new byte[0], 1, 2), 0),
-            new Message.Restart(6, new polis.campaign.Campaign(2, "Shared", 3, "normal", CampaignStoreTest.CAMPAIGN_FOR_TESTS.players(),
-                    polis.setup.TitlesMode.NONE, true), 9, new FactionPick("HUMAN", "N", "", new byte[0], 1, 2), 0),
-            new Message.JoinPicked(""),
-            new Message.JoinPicked("Too close to another player's capital."),
-            new Message.Restart(4, CampaignStoreTest.CAMPAIGN_FOR_TESTS, 9, new FactionPick("HUMAN", "Newcomers", "", new byte[0], 251, 25), 2500.5),
-            new Message.Restarted(),
             new Message.Loaded(1, Long.MIN_VALUE),
             new Message.StartSpot(1),
             new Message.WorldPlayers(1, List.of(new FactionStep.PlayerProgress(0, FactionStep.Progress.READY),
@@ -101,13 +90,6 @@ class ProtocolTest {
             new Message.SaveDone(5, ""),
             new Message.SaveAt(new SaveOrder(6, 90, CampaignRecord.Kind.AUTO, 3,
                     CampaignStoreTest.CAMPAIGN_FOR_TESTS.removing(java.util.Set.of(1)), false)),
-            new Message.PlayerGone(7, 0),
-            new Message.PlayerGone(0, Long.MAX_VALUE),
-            new Message.GoneChoice(1234, Message.GoneChoice.CONTINUE),
-            new Message.GoneChoice(1235, Message.GoneChoice.FREEZE),
-            new Message.SaveAt(new SaveOrder(9, 130, CampaignRecord.Kind.SAVE, 0,
-                    CampaignStoreTest.CAMPAIGN_FOR_TESTS.freezing(java.util.Set.of(1)), false, 1)),
-            new Message.FreezeAsk(),
             new Message.RestartCall(0),
             new Message.RestartCall(Long.MAX_VALUE),
             new Message.RestartCall(Message.RestartCall.NEW_WORLD),
@@ -117,8 +99,6 @@ class ProtocolTest {
             new Message.RestartVote(0, 3, 5, Message.RestartVote.REFUSED, 0, 0, "Another restart vote is open."),
             new Message.RestartAnswer(1, true),
             new Message.RestartAnswer(Integer.MAX_VALUE, false),
-            new Message.PlayerLost(2, 530, 5100),
-            new Message.PlayerBack(2, 530),
             new Message.CoopJoin(4, 63, 9000),
             new Message.CoopJoin(0, 1, 0),
             new Message.CoopEnter(0x1234_5678_9ABC_DEF0L, -5, 2, CampaignStoreTest.CAMPAIGN_FOR_TESTS,
@@ -135,7 +115,6 @@ class ProtocolTest {
             new Message.Resume(-7, 41, 0),
             new Message.Resumed(-1),
             new Message.Resumed(1_000_000),
-            new Message.GoneChoice(0, Message.GoneChoice.RETURN),
             new Message.SaveAt(new SaveOrder(7, 120, CampaignRecord.Kind.SAVE, 0, CampaignStoreTest.CAMPAIGN_FOR_TESTS, true, 5)),
             new Message.SaveAt(new SaveOrder(8, 120, CampaignRecord.Kind.SAVE, 0, CampaignStoreTest.CAMPAIGN_FOR_TESTS, true, 0)),
             new Message.QuitAsk(),
@@ -274,18 +253,6 @@ class ProtocolTest {
         assertThrows(IllegalArgumentException.class, () -> new Message.Report("a.save", 1, 0, new byte[2]));
         assertThrows(IllegalArgumentException.class, () -> new Message.Report("a.log", -2, 0, new byte[0]));
         assertThrows(IllegalArgumentException.class, () -> new Message.Report("a.log", -1, -1, new byte[0]));
-    }
-
-    @Test
-    void aQuitterWithoutAnExitLeavesFrozen() throws IOException {
-        assertTrue(new SaveOrder(1, 0, CampaignRecord.Kind.SAVE, 0, CampaignStoreTest.CAMPAIGN_FOR_TESTS, false, 3).freezes());
-        assertFalse(new SaveOrder(1, 0, CampaignRecord.Kind.SAVE, 0, CampaignStoreTest.CAMPAIGN_FOR_TESTS, true, 3).freezes());
-        assertFalse(new SaveOrder(1, 0, CampaignRecord.Kind.SAVE, 0, CampaignStoreTest.CAMPAIGN_FOR_TESTS, false).freezes());
-        assertThrows(IllegalArgumentException.class,
-                () -> new SaveOrder(1, 0, CampaignRecord.Kind.SAVE, 0, CampaignStoreTest.CAMPAIGN_FOR_TESTS, true, -2));
-        byte[] b = Protocol.encode(new Message.SaveAt(new SaveOrder(1, 0, CampaignRecord.Kind.SAVE, 0, CampaignStoreTest.CAMPAIGN_FOR_TESTS, true, 3)));
-        b[b.length - 5] = 0; // the exit flag, just before the quitter
-        assertTrue(((Message.SaveAt) Protocol.decode(b)).order().freezes(), "a quitter on a save that plays on freezes");
     }
 
     /** SOS-158: a loading window of an unknown kind, a negative key or too long a text is refused. */

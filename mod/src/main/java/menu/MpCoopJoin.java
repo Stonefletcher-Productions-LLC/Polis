@@ -69,7 +69,7 @@ final class MpCoopJoin implements MpJoinAsk.Answer {
 		if (phase == Phase.IDLE && asking != null) {
 			phase = Phase.ASKED;
 			log.line("co-op: " + asking + " asks to join the running game");
-			popup = new MpJoinAsk(this, asking, false, true);
+			popup = new MpJoinAsk(this, asking, true);
 			popup.open();
 			if (autopilot != null)
 				autopilot.event("joinask", "\"name\":\"" + asking + "\"");

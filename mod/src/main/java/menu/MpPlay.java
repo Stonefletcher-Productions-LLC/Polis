@@ -21,8 +21,6 @@ final class MpPlay implements ACTION {
 	private final EnginePlay engine;
 	/** The desync window: it runs the host's choice on every PC. */
 	private final MpDesync desync;
-	/** The window when a player left: it holds every PC and runs the host's choice (SOS-65). */
-	private final MpGone gone;
 	/** Test tooling: the autopilot, or null in play. */
 	private final MpAutopilot autopilot = MpAutopilot.fromEnv();
 	private final MpLog log;
@@ -40,8 +38,6 @@ final class MpPlay implements ACTION {
 	private final MpReports reports;
 	/** The loading window during the freezes every PC waits through (SOS-158). */
 	private final MpLoading loading;
-	/** Hot-join (SOS-190): a PC that joins the running game, and the restart every PC makes for it. */
-	private final MpHotJoin hotJoin;
 	/** The window when the session closed under this PC's player and no other window says so (spec §11 Host disconnect). */
 	private final MpClosed closed;
 	/** Co-op: the host's landing, which every PC loads before the game starts (spec §5 Co-op). */
@@ -57,7 +53,6 @@ final class MpPlay implements ACTION {
 		this.setup = setup;
 		this.engine = engine;
 		this.desync = new MpDesync(setup, engine, saves);
-		this.gone = new MpGone(setup, engine, game, saves);
 		this.log = log;
 		this.saves = saves;
 		this.exit = exit;
@@ -65,7 +60,6 @@ final class MpPlay implements ACTION {
 		this.pause = new MpPause(setup, engine);
 		this.reports = reports;
 		this.loading = new MpLoading(setup, engine);
-		this.hotJoin = new MpHotJoin(setup, game, saves, log, autopilot);
 		this.closed = new MpClosed(setup, engine, game);
 		this.coopStart = new MpCoopStart(setup, engine, game, log, autopilot);
 		this.coopJoin = new MpCoopJoin(setup, engine, game, saves, log, autopilot);
@@ -92,10 +86,6 @@ final class MpPlay implements ACTION {
 	}
 
 	private void frame() {
-		if (hotJoin.ended()) { // this session ended for a hot-join restart: only the restart goes on
-			hotJoin.frame();
-			return;
-		}
 		if (!setup.closed()) {
 			setup.update();
 			coopStart.frame();
@@ -118,17 +108,10 @@ final class MpPlay implements ACTION {
 			}
 		}
 		if (setup.playing()) {
-			if (!closed.ended()) // the session ended here: the connections it closed are no players gone
-				gone.frame();
-			if (!gone.ended() && !closed.ended()) { // Return to the last save, other game data, or a close, ended the engine
+			if (!closed.ended()) { // Return to the last save, other game data, or a close, ended the engine
 				desync.frame();
 				saves.frame();
-				if (setup.coop())
-					coopJoin.frame(); // co-op: a join while the game runs, one load for every PC (spec §5 Co-op)
-				else
-					hotJoin.frame(); // after the saves: the snapshot and the founding save it waits for are done in their frame
-				if (hotJoin.ended())
-					return;
+				coopJoin.frame(); // co-op: a join while the game runs, one load for every PC (spec §5 Co-op)
 				exit.frame(); // after the saves: a save that ends the session ends it in the frame it is done
 				closed.frame(); // after the exit: a close its window reports, or this PC's own Leave, ended the engine
 				if (engine.active())
@@ -139,7 +122,7 @@ final class MpPlay implements ACTION {
 		if (engine.active())
 			PlacerCaches.stale(); // the room planner's stats move every frame, paused too, as in vanilla
 		if (autopilot != null)
-			autopilot.game(setup, engine, desync, saves, gone, exit, loading);
+			autopilot.game(setup, engine, desync, saves, exit, loading);
 	}
 
 	/** An NPC army invades a player's capital (SOS-92 F): the chat tells every player, and the playtest log notes it. */

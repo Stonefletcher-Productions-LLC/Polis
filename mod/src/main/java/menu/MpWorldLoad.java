@@ -50,16 +50,6 @@ public final class MpWorldLoad implements CORE_STATE.Constructor {
 		this.resumed = record;
 	}
 
-	/**
-	 * A hot-join restart's newcomer (SOS-190): it has no copy of the founding save {@code record}, so it loads the host's,
-	 * {@code hostsSave}, as every PC loads its own; its own city is then made at its capital.
-	 */
-	MpWorldLoad(SetupSession setup, CampaignRecord record, byte[] hostsSave) {
-		this.setup = setup;
-		this.save = hostsSave.clone();
-		this.resumed = record;
-	}
-
 	@Override
 	public CORE_STATE getState() {
 		EnginePlay engine = new EnginePlay(setup.coop());
@@ -87,10 +77,9 @@ public final class MpWorldLoad implements CORE_STATE.Constructor {
 		Message.CoopEnter late = setup.coopEnter();
 		int seed = late != null ? late.seed() : resumed != null ? resumed.campaign().seed()
 				: setup.fromSave() ? Campaign.seedOf(save) : setup.choices().seed();
-		Message.Restart restart = setup.restartInfo();
-		// every PC names the same start: the host's world, or the campaign's save (a restart's, which a rejoining PC lacks)
+		// every PC names the same start: the host's world, or the campaign's save
 		long startId = late != null ? late.startId() : resumed == null ? WorldSetupAdapter.startId(save)
-				: resumed.campaign().id() ^ (restart != null ? restart.number() : resumed.number());
+				: resumed.campaign().id() ^ resumed.number();
 		Path file = save != null ? game.saveFile(save) : game.savePath(resumed.file());
 		game.beginSession(setup.isHost(), f.slotOf(setup.localPlayerId()), startId, seed, setup.coop());
 		CORE_STATE view;
@@ -100,24 +89,9 @@ public final class MpWorldLoad implements CORE_STATE.Constructor {
 			if (save != null)
 				game.deleteSaveFile(file);
 		}
-		boolean rejoin = restart != null && restart.rejoins();
-		boolean newcomer = restart != null && !rejoin && restart.newcomerId() == setup.localPlayerId();
-		if (restart != null && !rejoin)
-			view = addNewcomer(restart, log);
-		if (rejoin && restart.rejoinSlot() == f.slotOf(setup.localPlayerId()))
-			view = addMissedJoins(restart, view, log);
+		boolean rejoin = false;
+		boolean newcomer = false;
 		game.humans(slots(), seed, setup.coop());
-		if (resumed != null) // a restart's campaign is the host's now: a rejoining PC's own record is older
-			for (int slot : Campaign.missingSlots(restart != null ? restart.campaign() : resumed.campaign(), slotList())) {
-				// a player missing at a resume (spec §11 Resuming), frozen or removed as the host's Start said
-				if (setup.freezesMissing()) {
-					game.freezeAtStart(slot);
-					log.line("the missing player in slot " + slot + " is frozen at the start");
-				} else {
-					game.removeAtStart(slot);
-					log.line("the missing player in slot " + slot + " is removed at the start");
-				}
-			}
 		if (setup.coop()) {
 			// co-op (spec §5 Co-op): one city, the host's; only the host lands, and its game reaches every PC (MpCoopStart).
 			// From a save the city stands: nobody lands
@@ -138,26 +112,11 @@ public final class MpWorldLoad implements CORE_STATE.Constructor {
 				log.line("living world: slot " + slot + "'s capital at " + c[0] + "," + c[1]);
 			}
 		if (rejoin) {
-			byte[] files = setup.rejoinFiles();
-			if (files == null)
-				throw new IllegalStateException("Polis: a rejoin's restart without the host's rejoin files");
-			long r = System.nanoTime();
-			game.rejoin(files, restart.rejoinSlot());
-			log.line(String.format(Locale.ROOT, "rejoin: the host's world (%d bytes) loaded and slot %d thawed in %.1f s",
-					files.length, restart.rejoinSlot(), (System.nanoTime() - r) / 1e9));
-			setup.chat().notice(restart.campaign().inSlot(restart.rejoinSlot()).name() + " is back.");
-			if (autopilot != null)
-				autopilot.event("rejoined", "\"slot\":" + restart.rejoinSlot());
+			throw new IllegalStateException("Polis: a rejoin's restart is gone");
 		}
 		log.line("own city: " + game.activeEntries() + " entry points active"); // none: no roads (SOS-75)
 		setup.worldLoaded(game.worldHash());
-		if (newcomer) { // a hot-join's newcomer lands as a setup's joiner does: its city at the capital carved for it
-			int[] capital = game.capitalOf(f.slotOf(setup.localPlayerId()));
-			game.ownCity(capital[0], capital[1]);
-			game.openLanding();
-			log.line("hot-join: this PC's city-state at " + capital[0] + "," + capital[1]);
-		}
-		if (resumed != null && !newcomer) // a resumed city stands already: no landing party to place, so the rows say ready (SOS-163)
+		if (resumed != null) // a resumed city stands already: no landing party to place, so the rows say ready (SOS-163)
 			setup.startSpot();
 		log.line(String.format(Locale.ROOT, "world loaded in %.1f s%s: map seed %d, this PC's slot %d, world hash %016x",
 				(System.nanoTime() - t) / 1e9, resumed == null ? "" : " from campaign save " + resumed.number() + " (" + resumed.file() + ")",
@@ -182,48 +141,8 @@ public final class MpWorldLoad implements CORE_STATE.Constructor {
 	}
 
 	/**
-	 * A hot-join restart (SOS-190), after this PC's load and before step 0: the newcomer is added to the world as on
-	 * every other PC, then the game is saved and loaded again, since objects may still hold the slot's old NPC.
+	 * This PC's picks as the host locked them: its table, sent before the slots.
 	 */
-	private CORE_STATE addNewcomer(Message.Restart restart, MpLog log) {
-		log.line("hot-join: " + game.addHuman(restart.pick(), restart.credits()));
-		Path again = game.saveTemp();
-		try {
-			return new GameLoader(again).getState();
-		} finally {
-			game.deleteTemp(again);
-		}
-	}
-
-	/**
-	 * A rejoin's restart, on the returning PC after its freeze save's load (SOS-204): players who joined since it froze
-	 * have human slots in the host's world but not in this game. They become stand-ins, which the host's world replaces,
-	 * then the game is saved and loaded again, as after a newcomer's carve; the view is the reloaded one.
-	 */
-	private CORE_STATE addMissedJoins(Message.Restart restart, CORE_STATE view, MpLog log) {
-		List<Campaign.Player> players = restart.campaign().players();
-		int[] hostSlots = new int[players.size()];
-		for (int i = 0; i < hostSlots.length; i++)
-			hostSlots[i] = players.get(i).slot();
-		String added = game.addMissingHumans(hostSlots);
-		if (added.isEmpty())
-			return view;
-		log.line("rejoin: " + added);
-		Path again = game.saveTemp();
-		try {
-			return new GameLoader(again).getState();
-		} finally {
-			game.deleteTemp(again);
-		}
-	}
-
-	private List<Integer> slotList() {
-		List<Integer> out = new ArrayList<>();
-		for (int slot : slots())
-			out.add(slot);
-		return out;
-	}
-
 	private int[] slots() {
 		List<LobbyPlayer> players = setup.players();
 		int[] slots = new int[players.size()];

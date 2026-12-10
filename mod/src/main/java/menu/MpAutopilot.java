@@ -35,7 +35,6 @@ import polis.session.HostedLobby;
 import polis.session.JoinedLobby;
 import polis.session.LobbySession;
 import polis.session.Loading;
-import polis.session.Departures;
 import polis.session.SetupSession;
 import polis.setup.FactionPick;
 import polis.setup.FactionStep;
@@ -64,11 +63,8 @@ import world.WORLD;
  * folder instead of a new game; the joining PC learns it from the lobby; {@code oldest}, over IP: open Load Saved Lobby,
  * scroll its list to the end, pick the oldest save and host it with Host (IP), with a shot of the list before and after:
  * SOS-228), {@code crash} (this PC's game stops dead at
- * this step, as a crash or a pulled cable leaves the others: SOS-65), {@code ongone} (host: {@code continue},
- * {@code freeze} (SOS-194) or {@code return} when a player left), {@code onmissing} (host, a resume: {@code remove},
- * the default, or {@code freeze}: how Start leaves out the campaign's players not in the lobby, as the lobby's question
- * answers it), {@code freeze} (join: at this step choose the escape
- * menu's Leave and freeze, confirmed: SOS-194), {@code startafter} (host: keep the lobby open this many seconds first),
+ * this step, as a crash or a pulled cable leaves the others: SOS-65), {@code startafter} (host: keep the lobby open this
+ * many seconds first),
  * {@code living} (host, {@code 1}: the lobby's world is a living world, every joiner settling on the host's map: SOS-187),
  * {@code coop} (host, {@code 1}: the lobby is co-op, spec §5 Co-op: only the host picks and lands; a joiner skips the
  * factions and the landing, and loads the host's landing),
@@ -116,8 +112,6 @@ public final class MpAutopilot {
 	private final TitlesMode titles;
 	/** The step this PC's player quits at, through the escape menu's Exit (SOS-79); -1 for never. */
 	private final long quit;
-	/** The step this PC's player leaves frozen at, through the escape menu (SOS-194); -1 for never. */
-	private final long freeze;
 	/** The step this PC's player renames the faction and changes the banner at (SOS-78); -1 for never. */
 	private final long rename;
 	/** The host opens each siege window in turn from this step, for screenshots (SOS-92); -1 for none. */
@@ -142,26 +136,9 @@ public final class MpAutopilot {
 	/** Host: seconds the lobby stays open before it starts, so that a refused PC has tried to join (SOS-65). */
 	private final long startAfterNanos;
 	private long lobbyAt;
-	private final String onGone;
-	/** Host, a resume: Start freezes the missing players instead of removing them (onmissing=freeze). */
-	private final boolean freezeMissing;
-	/** The hold step of the last player-gone hold seen; -1 before the first. */
-	private long seenGone = -1;
-	private long goneSeenAt;
-	/** With a GUI preview (SOS-196): Leave and freeze's stage (0 none yet, 1 the menu, 2 the prompt, 3 done), since when. */
-	private int freezeStage;
-	private long freezeStageAt;
-	private boolean freezeShot;
-	/** When this PC left frozen; when the next chat shot is due (0: none). */
-	private long frozeAt;
-	private long chatShotAt;
 	/** With a GUI preview: when the window this PC's session ended with, Exit's question and the desync window showed. */
 	private long endAt, quitPromptAt, desyncSeenAt;
 	private static final long CHOOSE_AFTER_NANOS = 3_000_000_000L;
-	/** The players this PC saw lost and not back yet (SOS-177). */
-	private final java.util.Set<Integer> lostSeen = new java.util.HashSet<>();
-	/** This joining PC saw its host silent and not heard again yet. */
-	private boolean hostSilentSeen;
 	private final boolean resume;
 	/** Host, resume=oldest (SOS-228): through Load Saved Lobby, the oldest save; when that screen first showed. */
 	private final boolean resumeOldest;
@@ -247,7 +224,6 @@ public final class MpAutopilot {
 		if (titles == null)
 			throw new IllegalArgumentException("Polis: " + VARIABLE + " titles=" + m.get("titles") + "; NONE, HOST or UNIQUE");
 		quit = Long.parseLong(m.getOrDefault("quit", "-1"));
-		freeze = Long.parseLong(m.getOrDefault("freeze", "-1"));
 		rename = Long.parseLong(m.getOrDefault("rename", "-1"));
 		guiPreview = Long.parseLong(m.getOrDefault("guipreview", "-1"));
 		refuseJoin = m.getOrDefault("joinanswer", "accept").equals("refuse");
@@ -257,13 +233,6 @@ public final class MpAutopilot {
 		capitalX = Integer.parseInt(capital[0]);
 		capitalY = Integer.parseInt(capital[1]);
 		startAfterNanos = Long.parseLong(m.getOrDefault("startafter", "0")) * 1_000_000_000L;
-		onGone = m.getOrDefault("ongone", "continue");
-		String onMissing = m.getOrDefault("onmissing", "remove");
-		if (!onMissing.equals("remove") && !onMissing.equals("freeze"))
-			throw new IllegalArgumentException("Polis: " + VARIABLE + " onmissing '" + onMissing + "', not remove or freeze");
-		freezeMissing = onMissing.equals("freeze");
-		if (!onGone.equals("continue") && !onGone.equals("freeze") && !onGone.equals("return"))
-			throw new IllegalArgumentException("Polis: " + VARIABLE + " ongone '" + onGone + "', not continue, freeze or return");
 		if (!onDesync.equals("resync") && !onDesync.equals("exit"))
 			throw new IllegalArgumentException("Polis: " + VARIABLE + " ondesync '" + onDesync + "', not resync or exit");
 		String net = m.getOrDefault("net", "ip");
@@ -453,8 +422,8 @@ public final class MpAutopilot {
 			return;
 		if (host && s.canStart() && s.players().size() >= players && System.nanoTime() - lobbyAt >= startAfterNanos
 				&& first("started")) {
-			s.start(resume && freezeMissing); // the lobby's question for missing players, answered (spec §11 Resuming)
-			event("started", "\"players\":" + s.players().size() + ",\"freezeMissing\":" + (resume && freezeMissing));
+			s.start(false);
+			event("started", "\"players\":" + s.players().size());
 		}
 	}
 
@@ -462,58 +431,6 @@ public final class MpAutopilot {
 	private void guiShot(String what) {
 		CORE.getGraphics().makeScreenShot();
 		event("guishot", "\"what\":\"" + what + "\"");
-	}
-
-	/**
-	 * With a GUI preview, Leave and freeze as a player meets it (SOS-196): the escape menu with its button, then the
-	 * confirmation, each shown three seconds with a shot. True meanwhile; the autopilot then confirms.
-	 */
-	private boolean freezePreview(MpExit exit) {
-		if (guiPreview < 0 || freezeStage == 3)
-			return false;
-		long now = System.nanoTime();
-		if (freezeStage == 0) {
-			VIEW.inters().menu.show();
-			freezeStage = 1;
-			freezeStageAt = now;
-			return true;
-		}
-		double s = (now - freezeStageAt) / 1e9;
-		if (s >= 2 && !freezeShot) {
-			freezeShot = true;
-			guiShot(freezeStage == 1 ? "freezemenu" : "freezeprompt");
-		}
-		if (s < 3)
-			return true;
-		freezeShot = false;
-		freezeStageAt = now;
-		if (freezeStage == 1) {
-			VIEW.inters().manager.remove(VIEW.inters().menu);
-			exit.leaveFrozen();
-			freezeStage = 2;
-			return true;
-		}
-		VIEW.inters().yesNo.deactivate();
-		freezeStage = 3;
-		return false;
-	}
-
-	/**
-	 * With a GUI preview, the chat a few seconds after a player froze, and after a session began with a player back
-	 * (SOS-196), each once.
-	 */
-	private void chatShots(SetupSession setup, EnginePlay engine, long now) {
-		if (guiPreview < 0)
-			return;
-		for (int slot = 1; slot < LobbySettings.MAX_SLOTS; slot++)
-			if (engine.frozen(slot) && first("frozenchat" + slot))
-				chatShotAt = now + 4_000_000_000L;
-		if (setup.restartInfo() != null && setup.restartInfo().rejoins() && first("backchat"))
-			chatShotAt = now + 6_000_000_000L;
-		if (chatShotAt > 0 && now >= chatShotAt) {
-			chatShotAt = 0;
-			guiShot("chat");
-		}
 	}
 
 	/**
@@ -713,7 +630,7 @@ public final class MpAutopilot {
 	}
 
 	/**
-	 * With a GUI preview, the window this PC's session ended with (MpExit's, MpGone's, MpClosed's) stays
+	 * With a GUI preview, the window this PC's session ended with (MpExit's, MpClosed's) stays
 	 * three seconds, with a shot at two. True meanwhile; without a preview, false at once.
 	 */
 	private boolean endPreview(String what) {
@@ -756,51 +673,10 @@ public final class MpAutopilot {
 	 * The loaded game, every frame after the update: the landing party; while playing, hashes, the test desync and the
 	 * host's choice in the desync window; at the end, quit.
 	 */
-	/** Events for the players lost and back, and for a joining PC's host gone silent and heard again (SOS-177). */
-	private void lost(SetupSession setup, Departures d, long step) {
-		for (Departures.Gone g : d.gone())
-			if (d.lost(g.playerId()) && lostSeen.add(g.playerId()))
-				event("lost", "\"player\":" + g.playerId() + ",\"name\":\"" + clean(g.name()) + "\",\"holdStep\":" + d.holdStep()
-						+ ",\"step\":" + step);
-		for (java.util.Iterator<Integer> i = lostSeen.iterator(); i.hasNext();) {
-			int id = i.next();
-			if (!d.lost(id)) {
-				i.remove();
-				event("back", "\"player\":" + id + ",\"left\":" + inHold(d, id) + ",\"step\":" + step);
-			}
-		}
-		long silent = setup.hostSilentMs();
-		if (!hostSilentSeen && silent >= Departures.LOST_MS) {
-			hostSilentSeen = true;
-			event("hostsilent", "\"ms\":" + silent + ",\"step\":" + step);
-		} else if (hostSilentSeen && silent < Departures.BACK_MS) {
-			hostSilentSeen = false;
-			event("hostback", "\"step\":" + step);
-		}
-		if (guiPreview >= 0 && hostSilentSeen && silent >= Departures.LOST_MS + 2_000 && first("hostlostshot"))
-			guiShot("hostlost"); // the lost-host window, with its Leave the game
-	}
-
-	private static boolean inHold(Departures d, int id) {
-		for (Departures.Gone g : d.gone())
-			if (g.playerId() == id)
-				return true;
-		return false;
-	}
-
-	/** Whether a player of the open hold left, not only lost. */
-	private static boolean anyLeft(Departures d) {
-		for (Departures.Gone g : d.gone())
-			if (!d.lost(g.playerId()))
-				return true;
-		return false;
-	}
-
-	void game(SetupSession setup, EnginePlay engine, MpDesync desync, MpSaves saves, MpGone gone, MpExit exit,
+	void game(SetupSession setup, EnginePlay engine, MpDesync desync, MpSaves saves, MpExit exit,
 			MpLoading loading) {
 		loadingShot(setup, engine, engine.active() ? engine.step() : -1, loading);
-		if ((exit.outcome() != null || setup.closed() && saves.frozeHere() == null)
-				&& endPreview(exit.outcome() != null ? "exit" : "closed"))
+		if ((exit.outcome() != null || setup.closed()) && endPreview(exit.outcome() != null ? "exit" : "closed"))
 			return;
 		if (exit.outcome() != null && first("exit")) {
 			// the engine has ended: a desync's Save and exit, or a player's quit (SOS-79)
@@ -810,19 +686,6 @@ public final class MpAutopilot {
 				event("quitexit", "\"outcome\":\"" + clean(exit.outcome()) + "\",\"quitter\":" + saves.exitedQuitter() + ",\"me\":"
 						+ setup.localPlayerId());
 			CORE.annihilate();
-			return;
-		}
-		if (saves.frozeHere() != null) { // this PC left frozen (SOS-194)
-			if (first("frozeexit")) {
-				event("frozeexit", "\"outcome\":\"" + clean(saves.frozeHere()) + "\",\"save\":" + saves.lastDone().number());
-				frozeAt = System.nanoTime();
-			}
-			// with a GUI preview, the window it leaves with stays up for a shot (SOS-196)
-			long shown = System.nanoTime() - frozeAt;
-			if (guiPreview >= 0 && shown >= 2_000_000_000L && first("frozeshot"))
-				guiShot("frozeexit");
-			if (guiPreview < 0 || shown >= 3_000_000_000L)
-				CORE.annihilate();
 			return;
 		}
 		if (setup.closed()) {
@@ -862,10 +725,6 @@ public final class MpAutopilot {
 		if (host && commands.takeSave()) { // a driver's save (SOS-162): pressed whatever the escape menu would refuse
 			exit.save();
 			event("saveorder", "\"step\":" + engine.step() + ",\"refusal\":\"" + clean(String.valueOf(exit.saveRefusal())) + "\"");
-		}
-		if (freeze >= 0 && engine.step() >= freeze && !freezePreview(exit) && first("freeze")) {
-			exit.freezeConfirmed(); // the escape menu's Leave and freeze, confirmed
-			event("freeze", "\"step\":" + engine.step());
 		}
 		if (quit >= 0 && engine.step() >= quit && !quitPreview(exit) && first("quit")) {
 			long at = engine.step();
@@ -908,42 +767,13 @@ public final class MpAutopilot {
 			Runtime.getRuntime().halt(1); // no goodbye to the host: the connection just drops
 		}
 		commands.frame(engine, setup);
-		Departures d = setup.departures();
-		if (d.waiting() && d.holdStep() != seenGone) {
-			seenGone = d.holdStep();
-			goneSeenAt = now;
-			event("gone", "\"holdStep\":" + d.holdStep() + ",\"names\":\"" + clean(d.names()) + "\",\"step\":" + step);
-		}
-		lost(setup, d, step);
-		if (guiPreview >= 0 && d.waiting() && now - goneSeenAt > 2_000_000_000L && first("goneshot" + seenGone))
-			guiShot("gone"); // the disconnect window, the host's with its three choices (SOS-196)
-		chatShots(setup, engine, now);
 		if (commands.takeQuitAsk())
 			exit.quit(false); // as the escape menu's Quit to menu (SOS-203)
-		if (commands.leaveLost() && gone.canLeaveWithoutHost()) { // SOS-179: the window's button, then the test game quits
-			event("lefthostlost", "\"step\":" + step);
-			gone.leaveWithoutHost();
-			if (first("closed"))
-				event("closed", "\"reason\":\"left while the host was lost\"");
-			CORE.annihilate();
-			return;
-		}
-		// the host reads the window first, as a player would: every other PC shows the hold before the choice arrives;
-		// a hold of players only lost is waited out, as they may come back (SOS-177)
-		if (host && gone.waiting() && now - goneSeenAt > CHOOSE_AFTER_NANOS && (anyLeft(d) || commands.chooseLost()))
-			gone.choose(onGone.equals("continue") ? Departures.Choice.CONTINUE
-					: onGone.equals("freeze") ? Departures.Choice.FREEZE : Departures.Choice.RETURN);
-		// every removed player of the campaign, by Continue or missing at a resume
+		// every removed player of the campaign
 		if (setup.campaign() != null)
 			for (Campaign.Player p : setup.campaign().players())
 				if (p.slot() != 0 && engine.retired(p.slot()) && first("retired" + p.slot()))
 					event("retired", "\"slot\":" + p.slot() + ",\"step\":" + step);
-		for (int slot = 1; slot < LobbySettings.MAX_SLOTS; slot++) // every frozen player, on every PC (SOS-194)
-			if (engine.frozen(slot) && first("frozen" + slot))
-				event("frozen", "\"slot\":" + slot + ",\"step\":" + step);
-		for (Departures.Gone g : d.removed()) // a joining PC learns the campaign only from the first save order
-			if (engine.retired(g.slot()) && first("retired" + g.slot()))
-				event("retired", "\"slot\":" + g.slot() + ",\"step\":" + step);
 		DesyncHold hold = desync.shown();
 		if (hold != null && hold != seenHold) {
 			seenHold = hold;

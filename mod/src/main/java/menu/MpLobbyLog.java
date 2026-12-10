@@ -115,7 +115,7 @@ final class MpLobbyLog {
 		if (session.state() != state) {
 			state = session.state();
 			log.line("lobby " + state.name().toLowerCase(java.util.Locale.ROOT) + (state == LobbyState.CLOSED ? ": " + session.closedReason() : "")
-					+ (state == LobbyState.STARTED && session.running() ? (session.returning() ? ", coming back into the running game" : ", joining the running game") : ""));
+					+ (state == LobbyState.STARTED && session.running() ? ", joining the running game" : ""));
 		}
 		StringBuilder b = new StringBuilder();
 		for (LobbyPlayer p : session.players())

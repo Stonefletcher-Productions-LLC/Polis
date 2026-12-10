@@ -39,20 +39,20 @@ public final class MpEscapeMenu {
 		/** Quit to menu, or Exit the game with {@code exitGame}: the campaign is saved first, and the session ends. */
 		void quit(boolean exitGame);
 
-		/** Whether this PC's column has Leave and freeze: a joining PC's (spec §11 Freezing a player, SOS-194). */
-		boolean freezeOffered();
+		/** Whether this PC's column has Leave the game: a joining PC's (spec §5 Co-op). */
+		boolean leaveOffered();
 
-		/** The Leave button's label: Leave and freeze, or in co-op Leave the game (spec §5 Co-op). */
+		/** The Leave button's label. */
 		CharSequence leaveLabel();
 
 		/** The line under Leave while it can run: what it does. */
 		CharSequence leaveInfo();
 
-		/** Why Leave and freeze can't run now; null when it can. */
-		CharSequence freezeRefusal();
+		/** Why Leave the game can't run now; null when it can. */
+		CharSequence leaveRefusal();
 
-		/** Leave and freeze, once confirmed: the campaign is saved, this PC leaves, and its human is frozen. In co-op: this PC leaves. */
-		void leaveFrozen();
+		/** Leave the game, once confirmed: this PC leaves and the others play on. */
+		void leave();
 	}
 
 	/** The escape menu's own strings and actions, which hook M6 hands over: its column keeps vanilla's text and screens. */
@@ -61,8 +61,6 @@ public final class MpEscapeMenu {
 	}
 
 	private static final int REASON_WIDTH = 520;
-	/** Under Leave and freeze while it can run (owner, 2026-11-12; SOS-203). */
-	static final CharSequence FREEZE_INFO = "Quit now and keep your city: it waits, frozen, and you continue later.";
 
 	private MpEscapeMenu() {
 	}
@@ -109,23 +107,23 @@ public final class MpEscapeMenu {
 		});
 		// vanilla's menu shows no hover boxes, so a greyed-out Save Campaign says why on the line below it
 		main.addDownC(2, reason(small, actions::saveRefusal));
-		if (actions.freezeOffered()) {
+		if (actions.leaveOffered()) {
 			main.addDownC(6, new GButt.Glow(big.getText(actions.leaveLabel())) {
 				@Override
 				protected void renAction() {
-					activeSet(actions.freezeRefusal() == null);
+					activeSet(actions.leaveRefusal() == null);
 				}
 
 				@Override
 				protected void clickA() {
-					if (actions.freezeRefusal() != null)
+					if (actions.leaveRefusal() != null)
 						return;
 					vanilla.close().exe();
-					actions.leaveFrozen();
+					actions.leave();
 				}
 			});
 			main.addDownC(2, reason(small, () -> { // why it is greyed out, or what it does
-				CharSequence why = actions.freezeRefusal();
+				CharSequence why = actions.leaveRefusal();
 				return why != null ? why : actions.leaveInfo();
 			}));
 		}
