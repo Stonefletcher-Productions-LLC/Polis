@@ -257,8 +257,10 @@ tasks.jar {
             "Implementation-Version" to project.version,
             "Engine-Title" to (engine.mainAttributes.getValue("Implementation-Title") ?: "unknown"),
             "Engine-Version" to (engine.mainAttributes.getValue("Implementation-Version") ?: "unknown"),
-            // one repository since ADR 0018: the engine's commit is the last one that changed engine/.
-            "Engine-Commit" to git(rootDir, "log", "-1", "--format=%h", "--", "engine"),
+            // one repository since ADR 0018: the engine's commit is the last one that changed its sources, patch set or
+            // build file, so an engine doc edit does not read as a new engine in the play log.
+            "Engine-Commit" to git(rootDir, "log", "-1", "--format=%h", "--",
+                "engine/src", "engine/patches", "engine/build.gradle.kts"),
             "Mod-Commit" to gitCommit(rootDir),
         )
     }

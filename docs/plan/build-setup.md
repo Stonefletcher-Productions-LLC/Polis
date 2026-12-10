@@ -93,9 +93,10 @@ One command builds and checks both parts, in this order: the engine (`:engine:co
 both test sets, and the engine's four verification tasks (`verifyUntouched`, `fullRebuildCheck`,
 `staticDrawCheck`, `menuSafetyCheck`).
 
-2026-12-10 baseline, from clean: `BUILD SUCCESSFUL`, exit 0, **5 min 53 s** wall clock, 33 tasks executed
-(Gradle daemon already warm). A second `build` with nothing changed is seconds. `:engine:build` alone
-builds only the engine; `gradlew.bat :engine:assembleMod` just produces the jar.
+2026-12-10 baseline, from clean: `BUILD SUCCESSFUL`, exit 0, 33 tasks executed. Two clean runs on this PC
+took **5 min 53 s** and **8 min 39 s** wall clock (the second with the PC busy; the daemon is warm by then).
+A second `build` with nothing changed is seconds. `:engine:build` alone builds only the engine;
+`gradlew.bat :engine:assembleMod` just produces the jar.
 
 Artifacts:
 
@@ -106,8 +107,8 @@ Artifacts:
 
 The engine jar is not committed. The framework jar holds `sosdet/**` (232 class files), `polis/**`
 (267), and the game classes the two patch sets replace (2,127); its manifest records
-`Implementation-Version`, `Engine-Title`/`Engine-Version`, `Engine-Commit` (the last commit that changed
-`engine/`) and `Mod-Commit` (`HEAD`).
+`Implementation-Version`, `Engine-Title`/`Engine-Version`, `Engine-Commit` (the last commit that changed the
+engine's sources, patch set or build file) and `Mod-Commit` (`HEAD`).
 
 ## 5. Tests
 
