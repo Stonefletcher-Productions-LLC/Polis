@@ -36,6 +36,12 @@ public final class EventMarks {
         if (read(target, kind, index, world) == v) {
             return false;
         }
+        sent(target, kind, index, v);
+        return true;
+    }
+
+    /** Records a mark already queued by the city, including one restored from a save. */
+    public void sent(int target, int kind, int index, int v) {
         int k = slot(target, kind);
         if (index >= value[k].length) {
             int n = Math.max(index + 1, value[k].length * 2);
@@ -44,7 +50,6 @@ public final class EventMarks {
         }
         value[k][index] = v;
         inFlight[k][index]++;
-        return true;
     }
 
     /** The world part applied one mark the city sent. */

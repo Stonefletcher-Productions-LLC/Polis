@@ -1,6 +1,9 @@
 package polis.log;
 
 import java.nio.file.Path;
+import java.util.function.Consumer;
+
+import polis.session.Chat;
 
 /**
  * A session's logs on this PC (SOS-246, SOS-248), opened at Host or Join and carried by the lobby and the setup into
@@ -12,6 +15,7 @@ public final class SessionLog {
     private final PlayLog text;
     private final Recorder recorder;
     private final Path lastSession;
+    private int chatLines;
 
     public SessionLog(PlayLog text, Recorder recorder) {
         this(text, recorder, null);
@@ -40,6 +44,21 @@ public final class SessionLog {
     /** The recorder, or null. */
     public Recorder recorder() {
         return recorder;
+    }
+
+    /** Logs new notices and the line count across game reloads. Player messages stay private. */
+    public void logChat(Chat chat, Consumer<String> line) {
+        int added = chat.added();
+        int newLines = added - chatLines;
+        if (newLines == 0)
+            return;
+        line.accept("chat: " + newLines + " new lines");
+        for (int i = Math.max(0, chat.size() - newLines); i < chat.size(); i++) {
+            Chat.Line entry = chat.line(i);
+            if (entry.playerId() == Chat.NOTICE)
+                line.accept("notification: " + entry.text());
+        }
+        chatLines = added;
     }
 
     /** Both close: nothing more is written. */

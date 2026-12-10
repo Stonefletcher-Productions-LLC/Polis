@@ -56,6 +56,13 @@ class LobbyPrefsTest {
     }
 
     @Test
+    void aLegacySixteenPlayerPreferenceClampsToEight() throws IOException {
+        Path file = dir.resolve("lobby.properties");
+        Files.writeString(file, "format=1\nmaxPlayers=16\n");
+        assertEquals(8, LobbyPrefs.load(file).maxPlayers);
+    }
+
+    @Test
     void anotherFormatIsRefused() throws IOException {
         Path file = dir.resolve("lobby.properties");
         Files.writeString(file, "format=2\n");

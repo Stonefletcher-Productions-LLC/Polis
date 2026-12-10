@@ -6,6 +6,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.List;
 
+import polis.lobby.LobbySettings;
 import polis.setup.TitlesMode;
 
 /**
@@ -37,7 +38,7 @@ public record Campaign(long id, String name, int seed, String difficulty, List<P
         players = List.copyOf(players);
         if (titles == null)
             throw new IllegalArgumentException("Polis: campaign " + name + " without a titles setting");
-        if (players.size() < 2)
+        if (players.size() < LobbySettings.MIN_PLAYERS)
             throw new IllegalArgumentException("Polis: campaign " + name + " with " + players.size() + " players");
         // every human slot is listed once, and so is every key
         for (int i = 0; i < players.size(); i++)
@@ -75,8 +76,11 @@ public record Campaign(long id, String name, int seed, String difficulty, List<P
             known |= them;
             now.add(them ? new Player(key, name, slot) : p);
         }
-        if (!known)
+        if (!known) {
+            if (players.size() >= LobbySettings.MAX_PLAYERS)
+                throw new IllegalStateException("Polis: campaign " + this.name + " has no room for another player");
             now.add(new Player(key, name, slot));
+        }
         return new Campaign(id, this.name, seed, difficulty, now, titles);
     }
 

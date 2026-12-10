@@ -3,16 +3,35 @@ package polis.session;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
 import polis.lobby.LobbyPlayer;
+import polis.log.SessionLog;
 
 class ChatTest {
 
     private static final List<LobbyPlayer> PLAYERS = List.of(new LobbyPlayer(4, "Ann", true), new LobbyPlayer(9, "Bob", false));
     private static final long SECOND = 1_000_000_000L;
+
+    @Test
+    void reopeningGameLogKeepsItsPlaceInSessionChat() {
+        Chat chat = new Chat();
+        SessionLog session = new SessionLog(null, null);
+        List<String> before = new ArrayList<>();
+        chat.notice("Campaign started.");
+        chat.heard(9, PLAYERS, "Private chat.");
+        session.logChat(chat, before::add);
+        assertEquals(List.of("chat: 2 new lines", "notification: Campaign started."), before);
+
+        List<String> after = new ArrayList<>();
+        chat.notice("A player joined.");
+        session.logChat(chat, after::add);
+        session.logChat(chat, after::add);
+        assertEquals(List.of("chat: 1 new lines", "notification: A player joined."), after);
+    }
 
     @Test
     void cleaningDropsWhatTheGameCantDrawAndKeepsOtherLanguages() {

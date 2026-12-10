@@ -32,10 +32,11 @@ import polis.setup.TitlesMode;
  */
 public final class Protocol {
 
-    /** Raise whenever any message's layout changes. */
+    /** Raise whenever a message's layout or compatibility rules change. */
+    // 44: at most eight players in lobby settings and on-wire rosters.
     // 43: co-op only (no separate cities), and the dead message types and fields are gone; 42: the engine's hash records
     // carry the shared city's parts too (SOSDET hash format 11); 41: the city report's parts (hash format 10)
-    public static final int VERSION = 43;
+    public static final int VERSION = 44;
 
     /** Largest message accepted, in bytes. */
     public static final int MAX_MESSAGE = 64 * 1024;

@@ -36,7 +36,7 @@ import snake2d.util.sets.LinkedList;
  */
 public final class GameHumans extends Savable {
 
-    /** Spare Players, so a game holds at most this many humans plus the one in slot 0 (spec: 2 to 16 humans). */
+    /** Spare Players, so a game holds at most this many humans plus the one in slot 0 (engine own-city capacity). */
     public static final int SPARES = 15;
     static final String KEY = "SOSDET_HUMANS";
     /** 2: each slot's retired flag (SOS-66). A version 1 section is read too: none of its humans is retired. */
@@ -82,6 +82,7 @@ public final class GameHumans extends Savable {
     private final GameStations stations = new GameStations();
     private final GameTitles titles = new GameTitles();
     private final GameStationedDivs stationedDivs = new GameStationedDivs();
+    private final GamePendingInputs pendingCityInputs = new GamePendingInputs();
     /** Setup by carving: NPC slots 1 to this - 1 wait for the humans ({@link #reserve}); 0 when none do. */
     private int reservedTo;
     /** Hot-join: the slot a new human takes, out of {@link #freeNpc}'s reach while its city-state is carved; -1: none. */
@@ -110,6 +111,11 @@ public final class GameHumans extends Savable {
         world(stations); // the armies stationed at another human's capital (SOS-233)
         world(titles); // each human's titles' strength (mod spec §5 Titles)
         cityFirst(stationedDivs); // this city's divisions that hold a stationed ally's soldiers (SOS-234)
+        cityFirst(pendingCityInputs);
+    }
+
+    public GamePendingInputs pendingCityInputs() {
+        return pendingCityInputs;
     }
 
     /**

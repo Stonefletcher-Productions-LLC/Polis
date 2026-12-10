@@ -39,9 +39,9 @@ class ProtocolTest {
     void everyMessageRoundTrips() throws IOException {
         List<Message> all = List.of(
             new Message.Hello("Ann", -42L, new Builds("0.71.44", 1, 2, new GameFiles(3, List.of()))),
-            new Message.Welcome(3, new LobbySettings("hard", 16)),
-            new Message.Welcome(5, new LobbySettings("hard", 16)),
-            new Message.Welcome(6, new LobbySettings("hard", 16).withTitles(polis.setup.TitlesMode.HOST)),
+            new Message.Welcome(3, new LobbySettings("hard", 8)),
+            new Message.Welcome(5, new LobbySettings("hard", 8)),
+            new Message.Welcome(6, new LobbySettings("hard", 8).withTitles(polis.setup.TitlesMode.HOST)),
             new Message.Welcome(7, new LobbySettings("hard", 4, polis.setup.TitlesMode.NONE)),
             new Message.Welcome(8, new LobbySettings("hard", 4).withFromSave("Jamtopia, save 3")),
             new Message.Roster(List.of(new LobbyPlayer(0, "Ann", true), new LobbyPlayer(5, "Bøb", false))),
@@ -165,6 +165,13 @@ class ProtocolTest {
     }
 
     @Test
+    void aVersion43MessageDecodesAsUnsupported() throws IOException {
+        byte[] start = Protocol.encode(new Message.Start());
+        start[1] = 43;
+        assertEquals(new Message.Unsupported(43), Protocol.decode(start));
+    }
+
+    @Test
     void mapMessagesWithBadValuesThrow() {
         assertRefused(new Message.MapBuild(0, 256));
         assertRefused(new Message.MapBuild(1, 127));
@@ -278,8 +285,8 @@ class ProtocolTest {
         assertThrows(IOException.class, () -> Protocol.decode(Arrays.copyOf(hello, hello.length + 1)));
         assertThrows(IOException.class, () -> Protocol.decode(new byte[] {0, (byte) Protocol.VERSION, 77}));
         assertThrows(IOException.class, () -> Protocol.decode(new byte[] {0, (byte) Protocol.VERSION, 4, 99}));
-        byte[] tooMany = Protocol.encode(new Message.Welcome(1, new LobbySettings("hard", 16)));
-        tooMany[tooMany.length - 1] = 17;
+        byte[] tooMany = Protocol.encode(new Message.Welcome(1, new LobbySettings("hard", 8)));
+        tooMany[tooMany.length - 3] = 9; // maxPlayers precedes titles and the from-save flag
         assertThrows(IOException.class, () -> Protocol.decode(tooMany));
     }
 }

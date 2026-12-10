@@ -6,7 +6,7 @@ import polis.setup.TitlesMode;
  * What the host picks when creating a lobby (spec §5, lobby step 2).
  *
  * @param difficulty key of a vanilla difficulty mode (a file in the game's player/mode folder)
- * @param maxPlayers player limit, 2 to 16 (spec §3)
+ * @param maxPlayers player limit, 2 to 8 including the host (spec §3)
  * @param titles which titles the factions hold (spec §5 Titles)
  * @param fromSave co-op from a save (spec §5 Co-op): the name of the game save the host's city stands in, which the
  *        host sends every PC at the start, instead of a new world; or a co-op campaign's save it resumes from. Null for
@@ -15,10 +15,10 @@ import polis.setup.TitlesMode;
 public record LobbySettings(String difficulty, int maxPlayers, TitlesMode titles, String fromSave) {
 
     public static final int MIN_PLAYERS = 2;
-    public static final int MAX_PLAYERS = 16;
+    public static final int MAX_PLAYERS = 8;
     /**
-     * A player's slot in the world, also their PC's number, is below this: the game's faction count. A player who joins a
-     * running game takes the first free NPC slot above the last player's, usually above 15 (SOS-190).
+     * A player's slot in the world, also their PC's number, is below this: the game's faction count. Co-op uses this
+     * engine PC number space independently of the lobby size.
      */
     public static final int MAX_SLOTS = 64;
     /** Longest name of the save a co-op lobby starts from, in characters. */

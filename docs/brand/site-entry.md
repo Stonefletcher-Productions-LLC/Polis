@@ -42,7 +42,7 @@ Status date: 2026-12-10.
 - **One city, shared.** Every player builds, staffs and feeds the same settlement.
 - **Deterministic lockstep.** The whole city runs on every PC; only clicks travel, applied on every PC at the same tick.
 - **No host-side view.** Your own game never waits on another player to draw the city.
-- **Two to eight players.** Over Steam, or by a direct address.
+- **Two to eight players, including the host.** Over Steam, or by a direct address.
 - **Saves and joins.** Campaign saves, a join into a running city, and a reload only for the moment of joining.
 - **Windows, Linux and macOS**, through Steam.
 

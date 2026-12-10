@@ -86,6 +86,23 @@ class LoopbackLobbyTest {
     }
 
     @Test
+    void anEightPlayerLobbyRefusesTheNinthIncludingTheHost() throws Exception {
+        HostedLobby h = host(8);
+        for (int count = 2; count <= 8; count++) {
+            JoinedLobby guest = join(h, "Guest " + count);
+            int expected = count;
+            until("guest sees " + expected + " players", () -> guest.players().size() == expected);
+        }
+
+        List<LobbyPlayer> full = h.players();
+        JoinedLobby ninth = join(h, "Ninth");
+        until("ninth player refused", () -> ninth.state() == LobbyState.CLOSED);
+        assertEquals(Refusal.FULL.text, ninth.closedReason());
+        assertEquals(8, full.size());
+        assertEquals(full, h.players());
+    }
+
+    @Test
     void startIsActiveWithTwoPlayersAndReachesEveryone() throws Exception {
         HostedLobby h = host(4);
         assertFalse(h.canStart());

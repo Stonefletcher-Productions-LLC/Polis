@@ -2,7 +2,7 @@
 
 > **Rename landed (2026-12-10).** The `sosgsgmp.*` → `polis.*` rename has landed on branch `rename/polis` (commit `eccdf80`); this plan is anchored to `6eae011`, and every `sosgsgmp/…` path in it maps 1:1 to `polis/…`.
 
-Status: proposed plan for a destructive change (2026-12-09). Read with spec §5 "Co-op", [ADR 0013](../decisions/0013-coop-shared-city.md), [ADR 0014](../decisions/0014-coop-from-a-save.md), [ADR 0015](../decisions/0015-coop-leave-and-join.md), `docs/architecture.md`, `docs/hooks.md`, `docs/brand/polis.md`.
+Status: done. All eleven slices merged by 2026-12-10. Read with spec §5 "Co-op", [ADR 0013](../decisions/0013-coop-shared-city.md), [ADR 0014](../decisions/0014-coop-from-a-save.md), [ADR 0015](../decisions/0015-coop-leave-and-join.md), `docs/architecture.md`, `docs/hooks.md`, `docs/brand/polis.md`.
 The engine (SOSDET) is **not** part of this split: it keeps every mode. Only the mod layer loses separate cities.
 
 ---

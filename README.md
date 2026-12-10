@@ -85,7 +85,7 @@ The game checks periodically that the shared state still matches. A difference c
 | **Mod** | **Polis** — one item, one entry in the launcher. Everything it needs is inside it |
 | **Version** | The same Polis build on every PC. The lobby shows a shared file code and refuses a PC that differs |
 | **System** | Windows, Linux (Steam Deck too) or macOS, through Steam |
-| **Players** | Two to eight, in one shared city |
+| **Players** | Two to eight total, including the host, in one shared city |
 | **Connection** | Steam, or a direct address with TCP port **47510** open |
 
 ## Install
@@ -194,7 +194,7 @@ Say roughly what happened and when, and include the other players' logs if you c
 Polis is open source under the **MIT licence**, and it is one repository: the mod, the multiplayer layer and the deterministic engine that ships inside it, as a Gradle subproject under [`engine/`](engine/). One Gradle wrapper builds both: the engine's jar is assembled first and merged into the one shipped jar, and the build fails if either side brings a class the other already replaces, so the engine and the mod can never drift into a broken pair.
 
 - **Mod and engine:** https://github.com/Stonefletcher-Productions-LLC/Polis
-- **Where to start:** [build setup](docs/plan/build-setup.md) · [architecture](docs/architecture.md) · [one jar: ADR 0017](docs/decisions/0017-single-jar-framework.md) · [one repository: ADR 0018](docs/decisions/0018-polis-is-one-repository.md)
+- **Where to start:** [build setup and the 71.94 source archive](docs/plan/build-setup.md) · [architecture](docs/architecture.md) · [one jar: ADR 0017](docs/decisions/0017-single-jar-framework.md) · [one repository: ADR 0018](docs/decisions/0018-polis-is-one-repository.md)
 - **The co-op game:** [ADR 0013](docs/decisions/0013-coop-shared-city.md) · [hooks into game code](docs/hooks.md) · [spec](docs/spec.md)
 
 The engine is a general deterministic engine; mods for multiplayer are built on top of Polis, and the shared-city game is the first of them. The game's own source lines in the patches remain Gamatron AB's, used under the game's modding licence.

@@ -82,7 +82,7 @@ class LobbyTest {
     @Test
     void settingsCheckThePlayerLimit() {
         assertThrows(IllegalArgumentException.class, () -> new LobbySettings("normal", 1));
-        assertThrows(IllegalArgumentException.class, () -> new LobbySettings("normal", 17));
+        assertThrows(IllegalArgumentException.class, () -> new LobbySettings("normal", 9));
         assertThrows(IllegalArgumentException.class, () -> new LobbySettings("", 4));
     }
 }

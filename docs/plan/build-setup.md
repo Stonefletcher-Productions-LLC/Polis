@@ -18,7 +18,8 @@ and no `SOSDET_DIR`.
 The game must already be installed. Its jar and its bundled JRE are used by the build:
 
 - Game folder: `D:\SteamLibrary\steamapps\common\Songs of Syx`
-- `SongsOfSyx.jar`: present, V71 build 71.44 (checked by the `verifyGameJar` task)
+- `SongsOfSyx.jar`: present, V71 build 71.94 (SHA-256 checked by `verifyGameJar`)
+- Patch source: `info/source/SongsOfSyx-sources.jar`, extracted by `:engine:gameSources` into `engine/build/game-sources/`. Its `game/VERSION.java` reports 71.94. The loose `info/SongsOfSyx-sources/` directory can still contain 71.44.
 - Bundled JRE (`jre\release`): `Eclipse Adoptium / Temurin-21.0.11+10`, x86_64, `IMAGE_TYPE="JRE"` (no `javac`)
 
 The bundled JRE is not a JDK, so a separate JDK is required.
@@ -68,7 +69,7 @@ Set these in the shell that runs Gradle (or permanently with `setx` / System Pro
 Notes:
 
 - `SOS_GAME_DIR` must be the folder that directly holds `SongsOfSyx.jar`.
-- Nothing else is read. There is no `SOSDET_DIR`: the engine is in `engine/` and `:engine:assembleMod`
+- The build reads the pinned game jar and the version-matched source archive. There is no `SOSDET_DIR`: the engine is in `engine/` and `:engine:assembleMod`
   builds the jar the mod compiles against.
 - Put `F:\Tools\jdk21\bin` on `PATH` too, otherwise a `java` on `PATH` may not match `JAVA_HOME`.
 - No machine-wide changes were needed; per-session environment variables are enough.
@@ -79,7 +80,7 @@ The Gradle distribution itself lives in `%USERPROFILE%\.gradle\wrapper\dists\gra
 ## 4. Build
 
 ```powershell
-cd E:\Other_DevWork\SoSMP\Polis-monorepo
+# Run from the root of the Polis worktree.
 $env:JAVA_HOME    = 'F:\Tools\jdk21'
 $env:SOS_GAME_DIR = 'D:\SteamLibrary\steamapps\common\Songs of Syx'
 $env:PATH = "F:\Tools\jdk21\bin;$env:PATH"
