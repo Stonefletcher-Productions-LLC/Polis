@@ -9,6 +9,7 @@ import snake2d.util.sets.LISTE;
 import util.gui.misc.GBox;
 import util.gui.misc.GButt;
 import util.gui.panel.GPanel;
+import polis.game.CoopChrome;
 import view.tool.PlacableFixedImp;
 import view.tool.ToolConfig;
 import view.world.generator.tools.UIWorldToolCapitolPlaceInfo;
@@ -42,8 +43,7 @@ final class MpLocationStage {
 				MpFactionStage.customize(f);
 			}
 		}, null);
-		GPanel panel = new GPanel(side.body().width(), side.body().height());
-		panel.setTitle(TITLE);
+		GPanel panel = CoopChrome.panel(side.body().width(), side.body().height(), TITLE);
 		panel.inner().set(side);
 		side.add(panel);
 		side.moveLastToBack();

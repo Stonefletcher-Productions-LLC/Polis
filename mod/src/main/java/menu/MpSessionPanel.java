@@ -29,6 +29,7 @@ import util.gui.misc.GButt;
 import util.gui.misc.GHeader;
 import util.gui.misc.GText;
 import util.gui.panel.GPanel;
+import polis.game.CoopChrome;
 import view.interrupter.Interrupter;
 import view.sett.ui.minimap.MpCityMinimap;
 import view.main.VIEW;
@@ -113,8 +114,7 @@ final class MpSessionPanel extends Interrupter implements MpPanelButton.Panel {
 			leaving = true;
 			game.endSession();
 		}));
-		panel = new GPanel(inner.body().width(), inner.body().height());
-		panel.setTitle("Polis");
+		panel = CoopChrome.panel(inner.body().width(), inner.body().height(), "Polis");
 		panel.setCloseAction(this::toggle); // the X in the corner, as vanilla's windows have (SOS-201)
 		panel.inner().set(inner);
 		section.add(panel);

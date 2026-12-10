@@ -114,6 +114,8 @@ Polis is built and tested against plain V71. Other mods are allowed when every p
 
 ## Start a game
 
+The co-op screens use the Songs of Syx menu art and controls, with a small Polis seal. The lobby groups seats, game settings and chat, and shows what is holding up the start above the actions.
+
 1. **Host.** Open **Multiplayer → create lobby**. For a new city choose **host a game on Steam** or **host a game (direct IP)**. To bring an existing single-player city, choose **start from a save**.
 2. **Invite.** In a Steam lobby, choose **invite Steam friends**. Friends can accept the invite or open **Multiplayer → join through Steam**. For a direct connection they choose **join by IP** and enter the host’s address and port.
 3. **Start.** Once everyone is in the lobby, the host chooses **start lobby**. During play, the host can use **Esc → Save Campaign** to save for everyone.
