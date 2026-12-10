@@ -87,7 +87,7 @@ class ProtocolTest {
             new Message.Stream(StreamKind.HASHES, 15, Long.MAX_VALUE, 7, new byte[Protocol.MAX_STREAM_PIECE]),
             new Message.Cursor(0, polis.session.Cursors.OFF, 0, 0),
             new Message.Pause(7, true),
-            new Message.Loading(polis.session.Loading.Kind.VIEW_END.ordinal(), Long.MAX_VALUE, "Bob is returning…", true),
+            new Message.Loading(polis.session.Loading.Kind.BATTLE_END.ordinal(), Long.MAX_VALUE, "The battle is over…", true),
             new Message.Loading(0, 0, "", false),
             new Message.Chat(7, "Привет, world"),
             new Message.Chat(0, "x".repeat(polis.session.Chat.MAX_TEXT)),

@@ -96,8 +96,6 @@ public final class HostedSetup implements SetupSession {
     private EngineLink link;
     /** Slots of spectators whose PC left, for the engine. */
     private final java.util.ArrayDeque<Integer> spectatorsLeft = new java.util.ArrayDeque<>();
-    /** City viewing's requests once this PC plays; null before (SOS-82). */
-    private ViewRequests views;
     /** The latest world resync's transfer number; 0 before the first. */
     private int resyncTransfer;
     /** The world resync this PC sent, until it takes it to load; null otherwise. */
@@ -537,12 +535,6 @@ public final class HostedSetup implements SetupSession {
                 }
             }
             case Message.Stream s when id != null && link != null -> stream(peer, id, s);
-            case Message.ViewAsk v when id != null && views != null -> view(id, v);
-            case Message.ViewAnswer v when id != null && views != null -> view(id, v);
-            case Message.ViewClose v when id != null && views != null -> view(id, v);
-            case Message.ViewCity v when id != null && views != null -> view(id, v);
-            case Message.ViewTape v when id != null && views != null -> view(id, v);
-            case Message.ViewHashes v when id != null && views != null -> view(id, v);
             case Message.Report r when id != null -> {
                 if (link != null)
                     report(id, r);
@@ -610,23 +602,6 @@ public final class HostedSetup implements SetupSession {
                 node.send(other.getKey(), s);
     }
 
-    /** A peer's view message: routed by the host; one that breaks the protocol is noted and dropped. */
-    private void view(int id, Message m) {
-        String problem = views.received(factions.slotOf(id), m);
-        if (problem != null)
-            notes.add(name(id) + " sent a view message that doesn't fit, dropped: " + problem);
-    }
-
-    /** Sends to the PC in {@code slot}: the peer whose player has it. */
-    private void sendToSlot(int slot, Message m) {
-        for (Map.Entry<Integer, Integer> p : joined.entrySet())
-            if (factions.slotOf(p.getValue()) == slot) {
-                node.send(p.getKey(), m);
-                return;
-            }
-        notes.add("a view message for slot " + slot + ", whose PC is gone: dropped");
-    }
-
     private void removeJoined(int peer) {
         Integer id = joined.remove(peer);
         if (id == null)
@@ -672,7 +647,6 @@ public final class HostedSetup implements SetupSession {
         players.removeIf(p -> p.id() == id);
         cursors.removePlayer(id);
         long hold = departures.left(g, holdBase());
-        views.gone(g.slot()); // an ask or a view they are in ends (SOS-82)
         notes.add(g.name() + " left at step " + link.step() + "; every PC holds at " + hold);
         sendAll(new Message.PlayerGone(id, hold));
         if (saveRound != null && saveRound.report(id, 0, "left the game")) // the open save waits for them no more
@@ -750,7 +724,6 @@ public final class HostedSetup implements SetupSession {
         notes.add(name(id) + " left frozen at step " + link.step());
         players.removeIf(p -> p.id() == id);
         cursors.removePlayer(id);
-        views.gone(slot);
         sendAll(new Message.Roster(players));
         changes++;
     }
@@ -838,7 +811,6 @@ public final class HostedSetup implements SetupSession {
             }
         players.removeIf(p -> p.id() == g.playerId());
         cursors.removePlayer(g.playerId());
-        views.gone(g.slot());
         if (saveRound != null && saveRound.report(g.playerId(), 0, "was removed"))
             saveDoneWhenComplete();
         notes.add(g.name() + ", lost, is removed");
@@ -850,7 +822,6 @@ public final class HostedSetup implements SetupSession {
         chat.notice(name(id) + " stopped watching and left the game.");
         players.removeIf(p -> p.id() == id);
         cursors.removePlayer(id);
-        views.gone(slot);
         spectatorsLeft.add(slot);
         sendAll(new Message.Roster(players));
         if (saveRound != null && saveRound.report(id, 0, "left the game"))
@@ -1327,7 +1298,6 @@ public final class HostedSetup implements SetupSession {
             throw new IllegalStateException("Polis: play before the start, or twice");
         int pc = factions.slotOf(localPlayerId());
         link = new EngineLink(true, pc, pc, port);
-        views = new ViewRequests(true, pc, pc, this::sendToSlot, System::nanoTime);
         if (coop)
             for (int id : joined.values())
                 coopDrops.playing(factions.slotOf(id), nowMs());
@@ -1346,11 +1316,6 @@ public final class HostedSetup implements SetupSession {
     @Override
     public boolean playing() {
         return link != null;
-    }
-
-    @Override
-    public ViewRequests views() {
-        return views;
     }
 
     /**

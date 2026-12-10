@@ -150,9 +150,6 @@ public interface SetupSession {
     /** Test tooling (SOS-175): the network conditions this PC's connections suffer, or null in normal play. */
     ConditionedNode testNetwork();
 
-    /** City viewing's requests and transfers on this PC (spec §10, SOS-82), from {@link #play} on; null before. */
-    ViewRequests views();
-
     /** Sends what this PC's engine made since the last call. Once per frame, after {@link #play}. */
     void exchange();
 

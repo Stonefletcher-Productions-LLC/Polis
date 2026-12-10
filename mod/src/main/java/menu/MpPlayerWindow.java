@@ -18,7 +18,6 @@ import snake2d.util.gui.GuiSection;
 import snake2d.util.gui.Hoverable.HOVERABLE;
 import snake2d.util.gui.clickable.CLICKABLE;
 import snake2d.util.gui.renderable.RENDEROBJ;
-import snake2d.util.sprite.SPRITE;
 import sosdet.game.deal.TradeTally;
 import polis.game.PlayerDeals;
 import util.colors.GCOLOR;
@@ -43,7 +42,7 @@ import world.region.RD;
 /**
  * Polis: another player's faction window, beside vanilla's faction list as an NPC's is (spec §6; SOS-76). Vanilla's
  * window works only on an NPC, so this one is built from the same parts for a player: the banner header, which says
- * "Player" where vanilla shows the stance, and the tabs Realm, Goods, Boosts, Diplomacy and Armies (stationing, SOS-233). There is no Court: a player
+ * "Player" where vanilla shows the stance, and the tabs Realm, Goods, Boosts and Diplomacy. There is no Court: a player
  * has no court. A new window is made at each open; vanilla's list clears the old one.
  */
 final class MpPlayerWindow extends ISidePanel {
@@ -77,7 +76,6 @@ final class MpPlayerWindow extends ISidePanel {
 		};
 		section.body().setWidth(WIDTH).setHeight(1);
 		section.addRelBody(0, DIR.S, header(f));
-		section.addRelBody(8, DIR.S, viewButton(f.index()));
 
 		int tabH = new GButt.ButtPanel(Dic.¤¤Realm).body().height();
 		int hi = HEIGHT - section.body().height() - tabH - 8 - 16 - 24;
@@ -112,10 +110,6 @@ final class MpPlayerWindow extends ISidePanel {
 		section.body().setWidth(WIDTH).setHeight(HEIGHT);
 	}
 
-	/**
-	 * View city (spec §10, SOS-82): asks the player to let this one view their city live. Greyed, with the reason, when
-	 * a view can't be asked for now; "Asked..." until the answer comes.
-	 */
 	/** On the Diplomacy tab with a deal drafted, for the autopilot's GUI preview (SOS-100). */
 	void draftForPreview() {
 		diplomacy();
@@ -125,47 +119,6 @@ final class MpPlayerWindow extends ISidePanel {
 	/** On the Goods tab, for the autopilot's GUI preview (SOS-135). */
 	void goodsForPreview() {
 		sw.set(goods);
-	}
-
-	private static CLICKABLE viewButton(int slot) {
-		SPRITE view = UI.FONT().H2.getText("View city");
-		SPRITE watch = UI.FONT().H2.getText("Watch battle");
-		SPRITE asked = UI.FONT().H2.getText("Asked...");
-		return new GButt.ButtPanel(view) {
-			@Override
-			protected void clickA() {
-				MpViews v = MpViews.current();
-				if (v != null)
-					v.ask(slot);
-			}
-
-			@Override
-			protected void renAction() {
-				MpViews v = MpViews.current();
-				activeSet(v != null && v.canAsk(slot));
-				replaceLabel(v != null && v.asked(slot) ? asked : v != null && v.watches(slot) ? watch : view, DIR.C);
-			}
-
-			@Override
-			public void hoverInfoGet(GUI_BOX text) {
-				MpViews v = MpViews.current();
-				String refusal = v == null ? "The game isn't running." : v.askRefusal(slot);
-				GBox b = (GBox) text;
-				if (v != null && v.watches(slot)) {
-					b.title("Watch battle");
-					b.text("Join this player's battle against NPCs and watch it live. While you watch, your own city waits"
-							+ " where it stopped.");
-				} else {
-					b.title("View city");
-					b.text("Ask to watch this player's city live. They allow or refuse; while you watch, your own city waits"
-							+ " where it stopped.");
-				}
-				if (refusal != null) {
-					b.NL(4);
-					b.error(refusal);
-				}
-			}
-		}.setDim(Math.max(TAB_WIDTH, watch.width() + 32)); // alone in its row: as wide as its longest label (owner, 2026-11-19)
 	}
 
 	/** Shows the Diplomacy tab, where another player's proposal is answered. */

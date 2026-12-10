@@ -6,7 +6,6 @@ import init.constant.C;
 
 import sosdet.LocalBattle;
 import sosdet.OwnBattle;
-import sosdet.View;
 import polis.game.EnginePlay;
 import polis.lobby.LobbyPlayer;
 import polis.session.Loading;
@@ -15,7 +14,7 @@ import polis.session.SetupSession;
 /**
  * Polis: the loading window on screen (SOS-158), in the setup's screens and in the game. In the game it also opens
  * the window for each freeze the lockstep announces, on every PC at the same step, so it is up before the freeze: a
- * battle's load, a view's start and end. The host closes it on every PC once every PC has passed the freeze step.
+ * battle's load and end. The host closes it on every PC once every PC has passed the freeze step.
  * Setup's windows open and close in the session. Per frame: it allocates only when a window opens.
  */
 public final class MpLoading {
@@ -95,60 +94,7 @@ public final class MpLoading {
 				open(Loading.Kind.BATTLE_END, l.freeze, name(slot) + "'s battle is over; " + name(slot) + " returns to the city." + WAIT);
 			if (l != null && l.thaw() >= 0 && setup.loading().isOpen(Loading.Kind.BATTLE_END, l.freeze))
 				endThaw = l.thaw();
-			View v = engine.view(slot);
-			if (v == null)
-				continue;
-			if (v.thaw() < 0 && v.state() != View.CANCELLED && v.state() != View.ENDED && step <= v.freeze + LATE
-					&& isNew(Loading.Kind.VIEW_START, v.freeze))
-				open(Loading.Kind.VIEW_START, v.freeze, joining(v) + (battle(v) ? " join" + (joiningMany(v) ? "" : "s") + " " + name(v.owner)
-						+ "'s battle." : " is opening " + name(v.owner) + "'s city.") + WAIT);
-			long rejoin = v.rejoinAt(); // another viewer joins: the owner and this view's viewer load again (SOS-151)
-			if (rejoin >= 0 && step <= rejoin + LATE && isNew(Loading.Kind.VIEW_START, rejoin))
-				open(Loading.Kind.VIEW_START, rejoin, (joinsAt(v.owner, rejoin) ? "Another player joins " + name(v.owner)
-						+ (battle(v) ? "'s battle." : "'s city.") : "The battle restarts from its start.") + WAIT); // or a vote restarts it (SOS-231)
-			long thaw = v.thaw();
-			if (thaw >= 0 && step <= thaw + LATE && isNew(Loading.Kind.VIEW_END, thaw))
-				open(Loading.Kind.VIEW_END, thaw, name(v.viewer) + " is returning from " + name(v.owner)
-						+ (battle(v) ? "'s battle." : "'s city.") + WAIT);
 		}
-	}
-
-	/** Every player whose view of {@code v}'s owner loads at its freeze step: several allies join a battle at once (SOS-161). */
-	private String joining(View v) {
-		StringBuilder b = new StringBuilder();
-		int n = 0;
-		for (int slot = 0; slot < polis.lobby.LobbySettings.MAX_PLAYERS; slot++) {
-			View o = engine.view(slot);
-			if (o != null && o.owner == v.owner && o.freeze == v.freeze && o.state() != View.CANCELLED && o.state() != View.ENDED) {
-				b.append(n++ == 0 ? "" : " and ").append(name(o.viewer));
-			}
-		}
-		return n == 0 ? name(v.viewer) : b.toString();
-	}
-
-	/** True when a view of {@code owner} loads at {@code step}: a player joins, rather than a vote restarting the battle. */
-	private boolean joinsAt(int owner, long step) {
-		for (int slot = 0; slot < polis.lobby.LobbySettings.MAX_PLAYERS; slot++) {
-			View o = engine.view(slot);
-			if (o != null && o.owner == owner && o.freeze == step && o.state() != View.CANCELLED && o.state() != View.ENDED)
-				return true;
-		}
-		return false;
-	}
-
-	private boolean joiningMany(View v) {
-		int n = 0;
-		for (int slot = 0; slot < polis.lobby.LobbySettings.MAX_PLAYERS; slot++) {
-			View o = engine.view(slot);
-			if (o != null && o.owner == v.owner && o.freeze == v.freeze && o.state() != View.CANCELLED && o.state() != View.ENDED)
-				n++;
-		}
-		return n > 1;
-	}
-
-	/** A view of a battle: the engine marks it at the freeze, so before that the owner's running battle tells. */
-	private boolean battle(View v) {
-		return v.battle() || engine.localBattleOf(v.owner) != null;
 	}
 
 	/**

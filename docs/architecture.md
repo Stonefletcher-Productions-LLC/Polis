@@ -86,8 +86,7 @@ The connection is a star: a peer sends to the host, which feeds its own engine a
 
 ## Static state
 
-AGENTS.md forbids mutable static state. Two approved exceptions, each cleared or shared safely across sessions:
-- `MpViews.current`: the faction window's View city button is built from a game hook with no reach to the session, so it finds the session's views through this field, set when the session's game starts and cleared when it ends.
+AGENTS.md forbids mutable static state. One approved exception, shared safely across sessions:
 - `SteamworksPort`'s `SteamLease`: the Steam API is one per process, so the process keeps one port for its whole life and lends it to one node at a time ([ADR 0012](decisions/0012-steam-once-per-process.md)).
 
 ## Screens

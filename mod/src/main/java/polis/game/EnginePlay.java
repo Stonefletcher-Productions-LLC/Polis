@@ -17,10 +17,8 @@ import sosdet.BattleOutcome;
 import sosdet.LocalBattle;
 import sosdet.OwnBattle;
 import sosdet.Stats;
-import sosdet.View;
 import sosdet.hash.Desync;
 import sosdet.report.ReportMismatch;
-import polis.lobby.LobbySettings;
 import polis.net.StreamKind;
 import polis.session.BattleSaves;
 import polis.session.EnginePort;
@@ -50,9 +48,6 @@ public final class EnginePlay implements EnginePort {
 
     /** Each hold's step: the engine runs to the earliest, and freely once there is none. */
     private final Map<Hold, Long> holds = new EnumMap<>(Hold.class);
-    /** Host: the last view begun, from the step it was logged to a step past where it applies; -1 before the first. */
-    private long viewBegunAt = -1;
-    private long viewBegunUntil = -1;
 
     /** Battle saves from the BATTLE stream and this PC's own, until its engine loads them (plan 0006). */
     private final BattleSaves battles = new BattleSaves();
@@ -159,11 +154,10 @@ public final class EnginePlay implements EnginePort {
 
     /**
      * True while this PC's game is a battle against NPCs, whose pause is that battle's own (spec §8): the player in
-     * {@code slot}, this PC's, fights one, or this PC watches one or joined it as an ally (SOS-93, SOS-109, SOS-119).
+     * {@code slot}, this PC's, fights one (SOS-93).
      */
     public boolean localBattleHere(int slot) {
-        View v = Engine.viewing();
-        return Engine.localBattle(slot) != null || v != null && v.battle();
+        return Engine.localBattle(slot) != null;
     }
 
     /** How many whole-game loads this PC has had in the session ({@link #resumeAfterLoad}): each sets the game speed. */
@@ -609,139 +603,12 @@ public final class EnginePlay implements EnginePort {
 
     // ---------------------------------------------------------------- city views (spec §10, SOS-82)
 
-    /** Host: why a view of {@code owner}'s city by the player in {@code viewer} would be cancelled now; null if it can begin. */
-    public String viewRefusal(int viewer, int owner) {
-        return Engine.viewRefusal(viewer, owner);
-    }
-
-    /** Host, between steps: the view begins on every PC at a step ahead (the owner allowed it). */
-    public void viewBegin(int viewer, int owner) {
-        Engine.viewBegin(viewer, owner);
-        viewBegunAt = Engine.step();
-        viewBegunUntil = Engine.stepPastPeers();
-    }
-
-    /** Whether a view is on: it hasn't ended, and wasn't cancelled. */
-    public static boolean viewLive(View v) {
-        return v != null && v.state() != View.ENDED && v.state() != View.CANCELLED;
-    }
-
-    /**
-     * Host: whether a player is viewing a city, or will be: a view just begun isn't in the engine until its log entry
-     * applies. A spectator's view doesn't count: a resume goes on without them (spec §11), and they may watch for hours.
-     */
-    public boolean viewOpen() {
-        long step = Engine.step();
-        if (step >= viewBegunAt && step <= viewBegunUntil)
-            return true; // a battle's load restarts the steps, so an old begin can lie ahead of them
-        for (int slot = 0; slot < LobbySettings.MAX_SLOTS; slot++)
-            if (viewLive(Engine.view(slot)) && !spectator(slot))
-                return true;
-        return false;
-    }
-
-    /** Host, between steps: the view of the player in {@code viewer} ends, for {@code why} ({@code View.CLOSED} to {@code View.DESYNC}). */
-    public void viewEnd(int viewer, int why) {
-        Engine.viewEnd(viewer, why);
-    }
-
-    /** The view of the player in slot {@code viewer}, the same on every PC, or null. */
-    public View view(int viewer) {
-        return Engine.view(viewer);
-    }
-
-    /** The owner's PC, at a view's freeze step: its city for the viewer, once; this PC then reloads it. Else null. */
-    public byte[] viewOut() {
-        return Engine.viewOut();
-    }
-
-    /** The viewer's PC, at its view's freeze step: loads the owner's city. */
-    public void viewIn(byte[] city) {
-        Engine.viewIn(city);
-    }
-
-    /** The viewer's PC: whether its view holds for the owner's city saved as another player joined (SOS-151). */
-    public boolean viewRejoinDue() {
-        return Engine.viewRejoinDue();
-    }
-
-    /** The viewer's PC, at its view's rejoin step: loads the owner's city again, keeping its own. */
-    public void viewRejoin(byte[] city) {
-        Engine.viewRejoin(city);
-    }
-
-    /** Whether a view load runs on this PC. */
-    public boolean viewLoading() {
-        return Engine.viewLoading();
-    }
-
-    /** The owner's PC: its view hashes for the viewer in {@code viewer} since the last call. */
-    public byte[] viewHashOut(int viewer) {
-        return Engine.viewHashOut(viewer);
-    }
-
-    /** The battle's PC: its tape for the watcher in {@code viewer} since the last call (SOS-109). */
-    public byte[] viewTapeOut(int viewer) {
-        return Engine.viewTapeOut(viewer);
-    }
-
-    /** The watcher's PC: more of the battle's tape, whole pieces in order. */
-    public void viewTapeIn(byte[] bytes) {
-        Engine.viewTapeIn(bytes);
-    }
-
-    /** The viewer's PC: more of the owner's view hashes. */
-    public void viewHashIn(byte[] bytes) {
-        Engine.viewHashIn(bytes);
-    }
-
-    /** The viewer's PC: whether its copy of the city lost step with the owner's. */
-    public boolean viewDesync() {
-        return Engine.viewDesync() != null;
-    }
-
-    /** The viewer's PC, after {@link #viewDesync}: the first step that differs, its sections and divisions, for the log. */
-    public String viewDesyncParts() {
-        sosdet.hash.Desync d = Engine.viewDesync();
-        return d == null ? "none" : d.toString();
-    }
-
-    /** The viewer's PC, after {@link #viewDesync}: the engine's whole report of it, divisions included; null with none. */
-    public String viewDesyncReport() {
-        return Engine.viewDesyncReport();
-    }
-
-    /** The divisions this PC hashed at {@code step}, one a line: a view's owner and viewer log them alike (SOS-222). */
-    public String hashedDivisions(long step) {
-        return Engine.hashedDivisions(step);
-    }
-
-    /** The steps between two state hashes, and between two view hashes. */
+    /** The steps between two state hashes. */
     public int hashInterval() {
         return Engine.hashInterval();
     }
 
-    /** The viewer's PC: the limit it hit ({@code View.NOT_CAUGHT_UP}, {@code View.FELL_BEHIND}), or {@code View.OPEN}. */
-    public int viewLimit() {
-        return Engine.viewLimit();
-    }
-
-    /** The viewer's PC: seconds from its view load to catching up, or -1 before. */
-    public double viewCaughtUpSeconds() {
-        return Engine.viewCaughtUpSeconds();
-    }
-
-    /** Whether this PC runs another player's city now: it views it, so its own isn't loaded. */
-    public boolean viewingHere() {
-        return Engine.viewing() != null;
-    }
-
-    /** How long this PC's last view load took, in ms. */
-    public double lastViewLoadMs() {
-        return Engine.lastViewLoadMs();
-    }
-
-    /** How many steps this PC is behind the host's confirmed step: a viewer catching up. */
+    /** How many steps this PC is behind the host's confirmed step. */
     public long behindHost() {
         return Engine.behindHost();
     }

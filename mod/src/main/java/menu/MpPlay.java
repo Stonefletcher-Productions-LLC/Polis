@@ -45,8 +45,6 @@ final class MpPlay implements ACTION {
 	private final MpSaves saves;
 	/** The escape menu's save and quit, and every save that ends the session (SOS-79). */
 	private final MpExit exit;
-	/** City viewing: the requests, the owner's city going out, the viewer's load and limits (SOS-82). */
-	private final MpViews views;
 	/** The engine's events as chat lines (SOS-110). */
 	private final MpNotices notices;
 	private MpAllyJoin ally;
@@ -81,7 +79,6 @@ final class MpPlay implements ACTION {
 		this.log = log;
 		this.saves = saves;
 		this.exit = exit;
-		this.views = new MpViews(setup, engine, log);
 		this.notices = new MpNotices(setup, engine);
 		this.restartVote = new MpRestartVote(setup, engine, notices, log);
 		this.pause = new MpPause(setup, engine);
@@ -154,8 +151,6 @@ final class MpPlay implements ACTION {
 				gone.frame();
 			if (!gone.ended() && !mismatch.ended() && !closed.ended()) { // Return to the last save, other game data, or a close, ended the engine
 				desync.frame();
-				if (!setup.coop()) // co-op: one city, nobody else's to view or station at (spec §5 Co-op)
-					views.frame();
 				saves.frame();
 				if (setup.coop())
 					coopJoin.frame(); // co-op: a join while the game runs, one load for every PC (spec §5 Co-op)
@@ -175,7 +170,7 @@ final class MpPlay implements ACTION {
 		if (autopilot != null && mismatch.ended())
 			autopilot.mismatch(mismatch.text());
 		if (autopilot != null)
-			autopilot.game(setup, engine, desync, saves, gone, exit, views, loading);
+			autopilot.game(setup, engine, desync, saves, gone, exit, loading);
 	}
 
 	/** The window asking this PC's player to join an ally's battle, while the battle's prompt waits for them (SOS-118). */
@@ -251,7 +246,7 @@ final class MpPlay implements ACTION {
 			for (int slot = 0; slot < LobbySettings.MAX_PLAYERS; slot++)
 				if (engine.spectator(slot) && !setup.campaign().inSlot(slot).eliminated())
 					setup.eliminated(slot);
-				else if (engine.spectator(slot) && engine.view(slot) == null && engine.peerStep(slot) >= 0
+				else if (engine.spectator(slot) && engine.peerStep(slot) >= 0
 						&& engine.step() - engine.peerStep(slot) > SPECTATOR_LAG)
 					setup.dropSpectator(slot);
 			for (Integer slot = setup.takeSpectatorLeft(); slot != null; slot = setup.takeSpectatorLeft())

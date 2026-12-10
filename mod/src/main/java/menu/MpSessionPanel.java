@@ -294,7 +294,7 @@ final class MpSessionPanel extends Interrupter implements MpPanelButton.Panel {
 			if (engine.active()) {
 				// co-op (spec §5 Co-op): one city, so no deals between players, no sally of a player's own and no restart vote
 				if (!setup.coop())
-					deals.refresh(!engine.viewingHere() && engine.battleHere() == BattleKey.NONE);
+					deals.refresh(engine.battleHere() == BattleKey.NONE);
 				sieges.refresh();
 				sally.visableSet(!setup.coop() && sieges.besieged() && PlayerSieges.beforeAssault());
 				restart.visableSet(!setup.coop() && engine.battleHere() != BattleKey.NONE);

@@ -826,9 +826,6 @@ final class MpAutopilotCommands {
 		case "npcwar":
 			Sieges.npcWarForTest(FACTIONS.player().index(), Integer.parseInt(a[1]));
 			return "at war with " + a[1] + ", at its step on every PC";
-		case "assaultretreat":
-			MpViews.current().retreat();
-			return "retreat ordered";
 		case "fallback":
 			fallBack = true;
 			return "the next sally prompt falls back";
@@ -947,22 +944,9 @@ final class MpAutopilotCommands {
 			return MapBattles.deploy() ? "Start" : "no session";
 		case "retreat":
 			return MapBattles.retreat() ? "Retreat" : "no session";
-		case "view": {
-			MpViews views = MpViews.current();
-			String why = views == null ? "no session" : views.askRefusal(slot);
-			if (why != null)
-				return "refused: " + why;
-			views.ask(slot);
-			return "asked to view " + other().name + "'s city";
-		}
 		case "endat": // a driver ends the run early, at the same step on every PC
 			endAt = Long.parseLong(a[1]);
 			return "the run ends at step " + endAt;
-		case "closeview":
-			if (MpViews.current() == null)
-				return "no session";
-			MpViews.current().close(sosdet.View.CLOSED);
-			return "closing the view";
 		case "look":
 			return look(a);
 		case "speed":
@@ -1264,10 +1248,6 @@ final class MpAutopilotCommands {
 	/** The battles on their own (battles=auto): Fight, Start, fight on, Close, and accept the result. */
 	private void battles(SetupSession setup) {
 		BattleState b = VIEW.b().state();
-		if (Engine.viewing() != null) {
-			question(); // a watcher only watches, but a question holds its view open
-			return;
-		}
 		if (b != null) {
 			if (Engine.battle() != null && Engine.battle().awaiting())
 				return;
@@ -1502,7 +1482,7 @@ final class MpAutopilotCommands {
 		return "prompt " + (prompt == null ? "none" : prompt.getClass().getSimpleName()) + ", sally " + Hooks.worldPromptSally()
 				+ ", ally asked " + engine.allyAsked() + ", battle " + (b == null ? "none" : b.deploying() ? "deploying"
 						: Hooks.battleConcludeOpen() ? "over" : "running")
-				+ ", viewing " + (Engine.viewing() != null) + ", terms " + (Engine.assaultTaken() != null)
+				+ ", terms " + (Engine.assaultTaken() != null)
 				+ ", notice " + VIEW.inters().fullScreen.isActivated() + ", step " + engine.step()
 				+ String.format(Locale.ROOT, ", speed %.1f%s", GAME.SPEED.speedTarget(), GAME.SPEED.isPaused() ? " paused" : "")
 				+ ", own army " + (b == null ? -1 : sosdet.game.OwnArmy.own().index())
