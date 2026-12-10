@@ -3,17 +3,11 @@ package menu;
 import java.util.List;
 
 import snake2d.util.misc.ACTION;
-import sosdet.Assault;
-import sosdet.game.siege.AssaultTerms;
-import sosdet.BattleOutcome;
 import polis.game.EnginePlay;
 import polis.game.PlacerCaches;
 import polis.game.WorldSetupAdapter;
 import polis.lobby.LobbyPlayer;
-import polis.lobby.LobbySettings;
 import polis.session.SetupSession;
-
-import view.main.VIEW;
 
 /**
  * Polis: the game over the network, once per frame after the game's update, outside the step
@@ -32,32 +26,20 @@ final class MpPlay implements ACTION {
 	/** Test tooling: the autopilot, or null in play. */
 	private final MpAutopilot autopilot = MpAutopilot.fromEnv();
 	private final MpLog log;
-	private boolean spectatorShown;
-	private boolean lastShown;
-	/** The slots whose player fights a battle against NPCs, as last told in the chat (SOS-144). */
-	private final boolean[] fighting = new boolean[game.faction.FACTIONS.MAX()];
 	/** The slots whose capital is invaded, as the log last noted (SOS-143). */
 	private final boolean[] invaded = new boolean[game.faction.FACTIONS.MAX()];
-	/** Steps a spectator's PC may fall behind: 45 s at 25×, 5 minutes at 1×. */
-	private static final long SPECTATOR_LAG = 18000;
-	private Assault assaultShown;
 	/** Campaign saves: the host's orders, and every PC's save at their step (SOS-64). */
 	private final MpSaves saves;
 	/** The escape menu's save and quit, and every save that ends the session (SOS-79). */
 	private final MpExit exit;
 	/** The engine's events as chat lines (SOS-110). */
 	private final MpNotices notices;
-	private MpAllyJoin ally;
-	/** Votes to restart a battle: the call, every player's window, the host's count (spec §8, SOS-231). */
-	private final MpRestartVote restartVote;
 	/** The pause every PC shares, and who set it (spec §4, SOS-110). */
 	private final MpPause pause;
 	/** A joining PC's logs and saves on their way to the host (SOS-133). */
 	private final MpReports reports;
 	/** The loading window during the freezes every PC waits through (SOS-158). */
 	private final MpLoading loading;
-	/** Another PC's game data isn't this one's: the session ends with what differs (SOS-159). */
-	private final MpMismatch mismatch;
 	/** Hot-join (SOS-190): a PC that joins the running game, and the restart every PC makes for it. */
 	private final MpHotJoin hotJoin;
 	/** The window when the session closed under this PC's player and no other window says so (spec §11 Host disconnect). */
@@ -80,11 +62,9 @@ final class MpPlay implements ACTION {
 		this.saves = saves;
 		this.exit = exit;
 		this.notices = new MpNotices(setup, engine);
-		this.restartVote = new MpRestartVote(setup, engine, notices, log);
 		this.pause = new MpPause(setup, engine);
 		this.reports = reports;
 		this.loading = new MpLoading(setup, engine);
-		this.mismatch = new MpMismatch(setup, engine, game, log);
 		this.hotJoin = new MpHotJoin(setup, game, saves, log, autopilot);
 		this.closed = new MpClosed(setup, engine, game);
 		this.coopStart = new MpCoopStart(setup, engine, game, log, autopilot);
@@ -132,24 +112,15 @@ final class MpPlay implements ACTION {
 			if (setup.playing()) {
 				setup.exchange();
 				engine.battleFrame();
-				outcome();
-				assaultStart();
-				assaultOutcome();
-				assaultTerms();
-				spectator();
 				invasions();
-				battles();
 				notices.frame();
-				restartVote.frame();
-				allyPrompt();
 				reports.frame();
 			}
 		}
 		if (setup.playing()) {
-			mismatch.frame();
-			if (!mismatch.ended() && !closed.ended()) // the session ended here: the connections it closed are no players gone
+			if (!closed.ended()) // the session ended here: the connections it closed are no players gone
 				gone.frame();
-			if (!gone.ended() && !mismatch.ended() && !closed.ended()) { // Return to the last save, other game data, or a close, ended the engine
+			if (!gone.ended() && !closed.ended()) { // Return to the last save, other game data, or a close, ended the engine
 				desync.frame();
 				saves.frame();
 				if (setup.coop())
@@ -167,102 +138,8 @@ final class MpPlay implements ACTION {
 		loading.frame();
 		if (engine.active())
 			PlacerCaches.stale(); // the room planner's stats move every frame, paused too, as in vanilla
-		if (autopilot != null && mismatch.ended())
-			autopilot.mismatch(mismatch.text());
 		if (autopilot != null)
 			autopilot.game(setup, engine, desync, saves, gone, exit, loading);
-	}
-
-	/** The window asking this PC's player to join an ally's battle, while the battle's prompt waits for them (SOS-118). */
-	private void allyPrompt() {
-		boolean asked = engine.allyAsked();
-		if (asked && ally == null) {
-			ally = new MpAllyJoin(engine);
-			ally.open();
-		} else if (!asked && ally != null) {
-			ally.close();
-			ally = null;
-		}
-	}
-
-	/** A battle between two players ended (SOS-83): the log and the chat note it, and the loser gets its window. */
-	private void outcome() {
-		BattleOutcome o = engine.battleOutcomeTake();
-		if (o == null)
-			return;
-		log.line("battle between players over: " + o);
-		notices.battleOver(o);
-		if (o.lost(setup.factions().humanSlotOf(setup.localPlayerId())))
-			new MpBattleOutcome(o).open();
-	}
-
-	/**
-	 * The world took an assault's outcome (SOS-92 C): the chat tells every player, and the attacker and the defender get
-	 * its window.
-	 */
-	private void assaultOutcome() {
-		Assault a = engine.assaultOutcomeTake();
-		if (a == null)
-			return;
-		log.line("assault outcome applied at step " + engine.step() + ": " + a);
-		setup.chat().notice(MpAssaultOutcome.othersText(notices.name(a.attacker), notices.name(a.defender), a.outcome()));
-		int slot = setup.factions().humanSlotOf(setup.localPlayerId());
-		if (slot == a.chooser && a.outcome() == Assault.TAKEN) {
-			new MpAssaultTerms(a.defender).open();
-			return;
-		}
-		if (a.attacks(slot) || slot == a.defender) {
-			new MpAssaultOutcome(a.attacker, a.defender, a.outcome(), a.men, a.attacks(slot)).open();
-		}
-	}
-
-	/** The attacker's terms after a taken throne applied (SOS-92 D): the chat tells every player, and the defender gets a window. */
-	private void assaultTerms() {
-		Assault a = engine.assaultTermsTake();
-		if (a == null)
-			return;
-		String what = MpAssaultOutcome.termsText(engine.factionName(a.attacker), engine.factionName(a.defender), a.termsKind(), a.termsPercent(),
-				a.termsCredits(), a.termsPeople(AssaultTerms.MOVED), a.termsPeople(AssaultTerms.KILLED), a.termsPeople(AssaultTerms.FREED));
-		log.line("assault terms applied at step " + engine.step() + ": " + what);
-		setup.chat().notice(MpAssaultOutcome.termsText(notices.name(a.attacker), notices.name(a.defender), a.termsKind(), a.termsPercent(),
-				a.termsCredits(), a.termsPeople(AssaultTerms.MOVED), a.termsPeople(AssaultTerms.KILLED), a.termsPeople(AssaultTerms.FREED)));
-		if (setup.factions().humanSlotOf(setup.localPlayerId()) == a.defender)
-			new MpViewNotice("Assault", what, true).open();
-	}
-
-	/** This PC's player was eliminated: the world map, and a word on why nothing works any more (SOS-111). */
-	/** An assault on this PC's player's city: they go to its battle view at once, their soldiers are theirs to order. */
-	private void assaultStart() {
-		Assault a = engine.assault();
-		if (a == null || a == assaultShown)
-			return;
-		assaultShown = a;
-		if (a.defender == setup.factions().humanSlotOf(setup.localPlayerId()))
-			VIEW.s().battle.activate();
-	}
-
-	private void spectator() {
-		if (setup.isHost()) {
-			for (int slot = 0; slot < LobbySettings.MAX_PLAYERS; slot++)
-				if (engine.spectator(slot) && !setup.campaign().inSlot(slot).eliminated())
-					setup.eliminated(slot);
-				else if (engine.spectator(slot) && engine.peerStep(slot) >= 0
-						&& engine.step() - engine.peerStep(slot) > SPECTATOR_LAG)
-					setup.dropSpectator(slot);
-			for (Integer slot = setup.takeSpectatorLeft(); slot != null; slot = setup.takeSpectatorLeft())
-				engine.spectatorLeft(slot);
-		}
-		if (!lastShown && engine.lastHuman() >= 0) {
-			lastShown = true;
-			setup.chat().notice(notices.name(engine.lastHuman()) + " is the last player standing. Play goes on.");
-		}
-		if (spectatorShown || !engine.spectating())
-			return;
-		spectatorShown = true;
-		log.line("this PC's player is a spectator from step " + engine.step());
-		VIEW.world().activate();
-		new MpViewNotice("Eliminated", "Your city has fallen. You stay in the game as a spectator: you can use the chat, but you"
-				+ " can't act any more.", true).open();
 	}
 
 	/** An NPC army invades a player's capital (SOS-92 F): the chat tells every player, and the playtest log notes it. */
@@ -270,14 +147,9 @@ final class MpPlay implements ACTION {
 		long[] n;
 		while ((n = engine.invasionNoticeTake()) != null) {
 			int slot = (int) n[1];
-			String text = MpAssaultOutcome.invasionText(engine.factionName(slot), engine.factionName((int) n[2]));
+			String text = invasionText(engine.factionName(slot), engine.factionName((int) n[2]));
 			log.line("invasion at step " + n[0] + ": " + text);
-			String line = MpAssaultOutcome.invasionText(notices.name(slot), engine.factionName((int) n[2]));
-			int me = setup.factions().humanSlotOf(setup.localPlayerId());
-			if (slot == me)
-				setup.chat().notice(line);
-			else
-				setup.chat().notice(line + " Click here to open their window and View city.", slot);
+			setup.chat().notice(invasionText(notices.name(slot), engine.factionName((int) n[2])));
 		}
 		List<LobbyPlayer> players = setup.players();
 		for (int i = 0; i < players.size(); i++) { // the log notes each invasion's end, as the world reads it (SOS-143)
@@ -290,29 +162,11 @@ final class MpPlay implements ACTION {
 		}
 	}
 
-	/**
-	 * Another player's battle against NPCs starts or ends (SOS-144): the chat tells this PC's player, and a click on the
-	 * start opens their window, where Watch battle joins it. Their own PC says nothing: the battle is on its screen.
-	 */
-	private void battles() {
-		int me = setup.factions().humanSlotOf(setup.localPlayerId());
-		List<LobbyPlayer> players = setup.players();
-		for (int i = 0; i < players.size(); i++) {
-			int slot = setup.factions().humanSlotOf(players.get(i).id());
-			if (slot < 0 || slot == me || engine.localBattle(slot) == fighting[slot])
-				continue;
-			fighting[slot] = !fighting[slot];
-			if (fighting[slot] && engine.localBattleOf(slot).ally(me))
-				continue; // an ally answered Join already: the battle comes to its screen (SOS-165)
-			if (fighting[slot])
-				setup.chat().notice(notices.name(slot) + " is fighting a battle against NPCs. Click here to open their window,"
-						+ " then Watch battle to join it.", slot);
-			else
-				setup.chat().notice(notices.name(slot) + "'s battle against NPCs is over.");
-		}
+	/** An NPC army invading a player's capital, as the chat says it (SOS-92 F). */
+	private static String invasionText(CharSequence defender, CharSequence invader) {
+		return defender + "'s capital is invaded by " + invader + ".";
 	}
 
-	/** The other players' PC numbers: their slots. */
 	/** Every other player's PC: their slots (the host's is any slot when a campaign resumes). */
 	static int[] otherPcs(SetupSession setup) {
 		List<LobbyPlayer> players = setup.players();

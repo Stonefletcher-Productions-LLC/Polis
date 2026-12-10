@@ -155,12 +155,6 @@ final class MpExit implements MpEscapeMenu.Actions {
 			return null;
 		if (freezeAsked || quitting || saves.saving())
 			return "A campaign save is under way.";
-		if (engine.anyBattle())
-			return "No leaving frozen during a battle.";
-		if (engine.assault() != null)
-			return "No leaving frozen during an assault.";
-		if (engine.assaultTaken() != null)
-			return "No leaving frozen while an attacker chooses what to take.";
 		return null;
 	}
 
@@ -235,9 +229,7 @@ final class MpExit implements MpEscapeMenu.Actions {
 			confirm(COOP_LEAVE_QUESTION, () -> leave(exitGame));
 			return;
 		}
-		String refusal = setup.isHost() ? saves.saveRefusal() : engine.anyBattle() ? "No saves during a battle."
-				: engine.assault() != null ? "No saves during an assault."
-				: engine.assaultTaken() != null ? "No saves while an attacker chooses what to take." : null;
+		String refusal = setup.isHost() ? saves.saveRefusal() : null;
 		if (refusal != null && !saves.saving()) {
 			confirm(refusal + (setup.isHost() ? " End the session for every player without saving? The last save resumes it."
 					: " Leave without saving? The host chooses whether the others go on without you."), () -> leave(exitGame));

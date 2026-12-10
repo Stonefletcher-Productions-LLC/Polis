@@ -375,14 +375,15 @@ public final class HostedSetup implements SetupSession {
     }
 
     @Override
-    public void callRestart(long battle) {
-        restartCall(localPlayerId(), battle);
+    public void callRestart(long subject) {
+        restartCall(localPlayerId(), subject);
     }
 
-    private void restartCall(int caller, long battle) {
-        String refusal = battle == Message.RestartCall.NEW_WORLD ? newWorldRefusal(caller) : null;
-        Message.RestartVote v = refusal != null ? new Message.RestartVote(0, caller, battle, Message.RestartVote.REFUSED, 0, 0, refusal)
-                : restartVotes.call(caller, battle, playerIds(), nowMs());
+    /** Co-op keeps one vote, the host's for a new world: any other subject is refused. */
+    private void restartCall(int caller, long subject) {
+        String refusal = subject == Message.RestartCall.NEW_WORLD ? newWorldRefusal(caller) : "Only the vote for a new world is played.";
+        Message.RestartVote v = refusal != null ? new Message.RestartVote(0, caller, subject, Message.RestartVote.REFUSED, 0, 0, refusal)
+                : restartVotes.call(caller, subject, playerIds(), nowMs());
         if (v.state() == Message.RestartVote.REFUSED)
             tellPlayer(caller, v);
         else

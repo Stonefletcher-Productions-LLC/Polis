@@ -42,10 +42,8 @@ import polis.setup.FactionStep;
 import polis.setup.MapOptions;
 import polis.setup.MapStep;
 import polis.setup.TitlesMode;
-import sosdet.Assault;
 import sosdet.DesyncHold;
 import sosdet.Stats;
-import sosdet.game.siege.AssaultTerms;
 import view.main.VIEW;
 import view.tool.PlacableFixed;
 import world.WORLD;
@@ -714,20 +712,8 @@ public final class MpAutopilot {
 		return false;
 	}
 
-	/** Another PC's game data ended the session here (SOS-159): the window's text, then quit. */
-	void mismatch(String text) {
-		if (first("mismatch")) {
-			first("closed"); // the session closed for this, not for a reason of its own
-			event("mismatch", "\"text\":\"" + clean(text) + "\"");
-		} else if (guiPreview < 0) {
-			return;
-		}
-		if (!endPreview("mismatch"))
-			CORE.annihilate();
-	}
-
 	/**
-	 * With a GUI preview, the window this PC's session ended with (MpExit's, MpGone's, MpClosed's, MpMismatch's) stays
+	 * With a GUI preview, the window this PC's session ended with (MpExit's, MpGone's, MpClosed's) stays
 	 * three seconds, with a shot at two. True meanwhile; without a preview, false at once.
 	 */
 	private boolean endPreview(String what) {
@@ -1181,12 +1167,6 @@ public final class MpAutopilot {
 		boolean inGame = w != null && w.kind() != Loading.Kind.WORLD_GENERATION && w.kind() != Loading.Kind.WORLD_INITIALIZATION;
 		if (w == null || w == shotLoading || inGame && (step < 0 || loading == null || step >= loading.freezeStep(w)))
 			return;
-		// this PC's own battle against NPCs is over: its city loads back before the window's own freeze (A6: a VIEW_END
-		// window replaced the fighter's BATTLE_END, and the shot waited forever for a frame the load never drew)
-		sosdet.LocalBattle own = inGame && engine != null && engine.active()
-				? engine.localBattleOf(setup.factions().humanSlotOf(setup.localPlayerId())) : null;
-		if (own != null && own.resultStep() >= 0)
-			return;
 		if (CoreState.changing())
 			return; // a whole-game load was asked this frame (B7: the assault's end overtook the window's step)
 		shotLoading = w;
@@ -1244,22 +1224,12 @@ public final class MpAutopilot {
 		previewWindow = null;
 		previewIndex++;
 		VIEW.messages().hideAll(); // a vanilla message the save brings (an event) would cover the windows the shots are for
-		String me = engine.factionName(0);
-		String them = engine.factionName(1);
 		String name;
 		switch (previewIndex) {
 		case 0: name = "siege-notice"; previewWindow = new MpSiegeNotice(16); break;
-		case 1: name = "outcome-defender-held"; previewWindow = new MpAssaultOutcome(1, 0, Assault.HELD, 71, false); break;
-		case 2: name = "outcome-defender-taken"; previewWindow = new MpAssaultOutcome(1, 0, Assault.TAKEN, 71, false); break;
-		case 3: name = "outcome-defender-retreat"; previewWindow = new MpAssaultOutcome(1, 0, Assault.RETREAT, 71, false); break;
-		case 4: name = "outcome-attacker-held"; previewWindow = new MpAssaultOutcome(0, 1, Assault.HELD, 71, true); break;
-		case 5: name = "outcome-attacker-retreat"; previewWindow = new MpAssaultOutcome(0, 1, Assault.RETREAT, 71, true); break;
-		case 6: name = "terms-attacker"; previewWindow = new MpAssaultTerms(1); break;
-		case 7: name = "notice-sacked"; previewWindow = new MpViewNotice("Assault", MpAssaultOutcome.termsText(them, me, AssaultTerms.SACK, 60, 1350763, 1200, 300, 150), true); break;
-		case 8: name = "notice-vassal"; previewWindow = new MpViewNotice("Assault", MpAssaultOutcome.termsText(them, me, AssaultTerms.VASSALAGE, 25, 0, 0, 0, 0), true); break;
-		case 9: name = "vanilla-npc-diplomacy"; previewNpc(false); break; // SOS-100: vanilla's deal with an NPC, to compare
-		case 10: name = "vanilla-npc-trade"; previewNpc(true); break;
-		case 11: name = "faction-list"; VIEW.world().panels.clear(); VIEW.world().UI.factions.open(null); break; // SOS-134
+		case 1: name = "vanilla-npc-diplomacy"; previewNpc(false); break; // SOS-100: vanilla's deal with an NPC, to compare
+		case 2: name = "vanilla-npc-trade"; previewNpc(true); break;
+		case 3: name = "faction-list"; VIEW.world().panels.clear(); VIEW.world().UI.factions.open(null); break; // SOS-134
 		default:
 			VIEW.inters().popup.close();
 			if (first("guipreviewdone"))

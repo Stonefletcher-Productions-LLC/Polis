@@ -1,9 +1,6 @@
 package menu;
 
-import sosdet.BattleKey;
-import sosdet.BattleOutcome;
 import sosdet.Notice;
-import sosdet.OwnBattle;
 import polis.game.EnginePlay;
 import polis.lobby.LobbyPlayer;
 import polis.session.SetupSession;
@@ -31,33 +28,12 @@ final class MpNotices {
 		}
 	}
 
-	void battleOver(BattleOutcome o) {
-		String winner = name(o.winner);
-		String loser = name(o.loser);
-		setup.chat().notice(o.retreat ? loser + " retreated from the battle with " + winner + "."
-				: winner + " won the battle with " + loser + ".");
-	}
-
 	/** The player in {@code slot}, by the name the chat shows them with: two realms can share a name. */
 	String name(int slot) {
 		for (LobbyPlayer p : setup.players())
 			if (setup.factions().slotOf(p.id()) == slot)
 				return p.name();
 		return engine.factionName(slot);
-	}
-
-	/** The battle of {@code BattleKey} kind {@code kind} whose human is {@code human}, in words: whose, against whom (SOS-231). */
-	String battle(int kind, int human) {
-		switch (kind) {
-			case BattleKey.BATTLE:
-				OwnBattle b = engine.battle();
-				return b != null && b.human == human && b.other >= 0 ? "the battle between " + name(human) + " and " + name(b.other)
-						: name(human) + "'s battle";
-			case BattleKey.LOCAL:
-				return name(human) + "'s battle against NPCs";
-			default:
-				return "the assault on " + name(human) + "'s capital";
-		}
 	}
 
 	/** What {@code n} says on this PC; null when it isn't for this player. */
@@ -69,11 +45,7 @@ final class MpNotices {
 			case Notice.ASSAULT -> a + " is assaulting the capital of " + b + ".";
 			case Notice.BATTLE -> a + " and " + b + " are fighting a battle.";
 			case Notice.SPEED_VOTE -> a + " voted for speed " + n.value() + "x.";
-			case Notice.ALLY_JOINED -> a + " joined the battle of " + b + ".";
-			case Notice.ALLY_OUT -> a + " stayed out of the battle of " + b + ".";
 			case Notice.ARMY_LEFT -> a + " retreated from the battle.";
-			case Notice.RESTART -> n.value() == 1 ? "The vote restarts " + battle(n.second(), n.first()) + " from its start."
-					: battle(n.second(), n.first()) + " couldn't restart: it ended, or a player joined or left it, or a prompt was open.";
 			case Notice.SALLY_EMPTY -> n.first() == setup.factions().humanSlotOf(setup.localPlayerId())
 					? "Nobody sallies out: no soldiers stand in your capital or within 4 tiles of it." : null;
 			default -> throw new IllegalArgumentException("Polis: a notice of kind " + n.kind());

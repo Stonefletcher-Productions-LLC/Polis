@@ -13,12 +13,9 @@ import snake2d.LOG;
 import sosdet.Assault;
 import sosdet.DesyncHold;
 import sosdet.Engine;
-import sosdet.BattleOutcome;
-import sosdet.LocalBattle;
 import sosdet.OwnBattle;
 import sosdet.Stats;
 import sosdet.hash.Desync;
-import sosdet.report.ReportMismatch;
 import polis.net.StreamKind;
 import polis.session.BattleSaves;
 import polis.session.EnginePort;
@@ -100,7 +97,7 @@ public final class EnginePlay implements EnginePort {
         return switch (kind) {
             case AI_LOG -> Engine.aiLogOut();
             case ORDERS -> Engine.ordersOut();
-            case REPORTS -> coop ? NONE : Engine.reportsOut(); // co-op: every PC takes the same reports itself
+            case REPORTS -> NONE; // co-op: every PC takes the same state itself, so no city report is sent
             case HASHES -> Engine.hashOut();
             case BATTLE -> battleOut();
         };
@@ -132,67 +129,19 @@ public final class EnginePlay implements EnginePort {
         Engine.battleIn(save);
     }
 
-    /** True while any player fights a battle against NPCs on their own PC (spec §8, SOS-93). */
-    public boolean localBattle() {
-        return Engine.localBattleRunning();
-    }
-
-    /** True while the player in {@code slot} fights a battle against NPCs. */
-    public boolean localBattle(int slot) {
-        return Engine.localBattle(slot) != null;
-    }
-
-    /** True on this PC while its player fights in a battle against NPCs, theirs or as an ally (SOS-165). */
-    public boolean localCommander() {
-        return sosdet.Hooks.localCommander();
-    }
-
-    /** The battle against NPCs of the player in {@code slot}, the same on every PC, or null (SOS-158 reads its freeze). */
-    public LocalBattle localBattleOf(int slot) {
-        return Engine.localBattle(slot);
-    }
-
-    /**
-     * True while this PC's game is a battle against NPCs, whose pause is that battle's own (spec §8): the player in
-     * {@code slot}, this PC's, fights one (SOS-93).
-     */
-    public boolean localBattleHere(int slot) {
-        return Engine.localBattle(slot) != null;
-    }
-
     /** How many whole-game loads this PC has had in the session ({@link #resumeAfterLoad}): each sets the game speed. */
     public int loads() {
         return loads;
     }
 
-    /** True during any battle: one on every PC, or one on its player's PC alone. */
+    /** True during a battle on every PC. */
     public boolean anyBattle() {
-        return Engine.battle() != null || localBattle();
+        return Engine.battle() != null;
     }
 
     /** The battle on the battle map, or null (SOSDET plan 0006). */
     public OwnBattle battle() {
         return Engine.battle();
-    }
-
-    /** This PC's player was eliminated and watches (SOS-111). */
-    public boolean spectating() {
-        return Engine.spectating();
-    }
-
-    /** Whether the player in {@code slot} watches as a spectator. */
-    public boolean spectator(int slot) {
-        return Engine.spectator(slot);
-    }
-
-    /** Host: the PC of the spectator in {@code slot} left. */
-    public void spectatorLeft(int slot) {
-        Engine.spectatorLeft(slot);
-    }
-
-    /** The one player still playing once others left or fell, or -1. */
-    public int lastHuman() {
-        return Engine.lastHuman();
     }
 
     /** The assault on a human's capital running, or null (SOS-92 B). */
@@ -203,16 +152,6 @@ public final class EnginePlay implements EnginePort {
     /** A taken throne whose attacker hasn't chosen what to take yet, or null (SOS-92 D). */
     public Assault assaultTaken() {
         return Engine.assaultTaken();
-    }
-
-    /** Once, as the world applies the attacker's terms: that assault, with what was taken; else null (SOS-92 D). */
-    public Assault assaultTermsTake() {
-        return Engine.assaultTermsTake();
-    }
-
-    /** Once, as the world takes an assault's outcome: that assault; else null (SOS-92 C). */
-    public Assault assaultOutcomeTake() {
-        return Engine.assaultOutcomeTake();
     }
 
     /**
@@ -240,11 +179,6 @@ public final class EnginePlay implements EnginePort {
         return Engine.reportedInvading(slot);
     }
 
-    /** Once, as a battle between two players ends: who won and lost, and each side's losses; else null (SOS-83). */
-    public BattleOutcome battleOutcomeTake() {
-        return Engine.battleOutcomeTake();
-    }
-
     /** The size of the last battle save this PC sent or loaded; 0 before the first. */
     public int battleBytes() {
         return battleBytes;
@@ -263,7 +197,7 @@ public final class EnginePlay implements EnginePort {
         switch (kind) {
             case AI_LOG -> Engine.aiLogIn(bytes);
             case ORDERS -> Engine.ordersIn(pc, bytes);
-            case REPORTS -> Engine.reportsIn(pc, bytes);
+            case REPORTS -> { } // co-op sends no city reports: nothing to take
             case HASHES -> Engine.hashIn(pc, bytes);
             case BATTLE -> battles.in(pc, bytes);
         }
@@ -382,37 +316,6 @@ public final class EnginePlay implements EnginePort {
         return Engine.takeSpeedAsked();
     }
 
-    /**
-     * The battle this PC's player sees, which a vote can restart (spec §8, SOS-231): SOSDET's {@code BattleKey} as a long,
-     * or {@code BattleKey.NONE}. No allocation.
-     */
-    public long battleHere() {
-        return Engine.battleHere();
-    }
-
-    /** True once after this PC's player pressed the battle's own Restart: in a session that calls a vote (SOS-231). */
-    public boolean takeRestartAsked() {
-        return Engine.takeRestartAsked();
-    }
-
-    /**
-     * Asks this PC's player "Ask the players to restart the battle? Majority decides" with Ok and Cancel, as the battle's
-     * own Restart does; Ok runs {@code yes} (owner, 2026-11-19).
-     */
-    public void askRestart(Runnable yes) {
-        sosdet.Hooks.restartPrompt(yes::run);
-    }
-
-    /** Why the battle {@code key} can't restart now, as the engine sees it on this PC; null when it can (SOS-231). */
-    public String restartRefusal(long key) {
-        return Engine.restartRefusal(key);
-    }
-
-    /** Host: the players voted to restart the battle {@code key}; every PC that runs it restarts it at one step (SOS-231). */
-    public void restartBattle(long key) {
-        Engine.restartBattle(key);
-    }
-
     /** The speed every PC runs at now. Builds the engine's stats: for the panel's refresh, not every frame. */
     public double agreedSpeed() {
         return Engine.stats().agreedSpeed;
@@ -473,14 +376,10 @@ public final class EnginePlay implements EnginePort {
         return region;
     }
 
+
     /** The world desync every PC holds for (SOS-53), or null. */
     public DesyncHold desyncHold() {
         return Engine.desyncHold();
-    }
-
-    /** The first report from a PC whose game data isn't this one's, or null (SOS-159): the session can't go on. */
-    public ReportMismatch reportMismatch() {
-        return Engine.reportMismatch();
     }
 
     /**
@@ -582,20 +481,6 @@ public final class EnginePlay implements EnginePort {
     }
 
     /** True while a battle's prompt asks this PC's player to join or stay out (SOS-118). */
-    public boolean allyAsked() {
-        return sosdet.Hooks.worldPromptAsksAlly();
-    }
-
-    /** The player whose battle asks this PC's player to join (SOS-161). */
-    public int allyFighter() {
-        return sosdet.Hooks.worldPromptHuman();
-    }
-
-    /** This PC's player's answer: every PC applies it at its step. */
-    public void allyAnswer(boolean join) {
-        sosdet.game.cmd.WorldBattles.allyAnswer(join);
-    }
-
     /** The top bar's speed line while a PC or the link holds the speed down, or null. */
     public String speedNotice() {
         return Engine.speedNotice();

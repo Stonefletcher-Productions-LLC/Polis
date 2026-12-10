@@ -5,9 +5,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * One vote to restart a battle (spec §8, SOS-231): every player in the session votes, those outside the battle and
- * spectators too, and more than half of them must answer Yes. A tie fails, and no answer in {@link #ANSWER_MS} counts as
- * No. The player who called it votes Yes. Plain Java; the host keeps it.
+ * One setup vote (spec §8, SOS-231), the new-world vote: every player in the session votes and more than half of them
+ * must answer Yes. A tie fails, and no answer in {@link #ANSWER_MS} counts as No. The player who called it votes Yes.
+ * Plain Java; the host keeps it.
  */
 public final class RestartTally {
 
@@ -46,7 +46,7 @@ public final class RestartTally {
         return caller;
     }
 
-    /** The battle, as SOSDET's {@code BattleKey} long. */
+    /** The subject the vote is about, as SOSDET's {@code BattleKey} long: only the new-world call remains. */
     public long battle() {
         return battle;
     }

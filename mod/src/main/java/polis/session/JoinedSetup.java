@@ -226,9 +226,9 @@ public final class JoinedSetup implements SetupSession {
     }
 
     @Override
-    public void callRestart(long battle) {
+    public void callRestart(long subject) {
         if (!closed)
-            node.send(Node.HOST, new Message.RestartCall(battle));
+            node.send(Node.HOST, new Message.RestartCall(subject));
     }
 
     @Override

@@ -59,12 +59,8 @@ final class MpSessionPanel extends Interrupter implements MpPanelButton.Panel {
 	private final GuiSection section = new GuiSection();
 	private final MpCursors cursors;
 	private final MinimapAdapter minimap = new MinimapAdapter();
-	/** The siege of this PC's player's capital (spec §9; SOS-92): its notice, and Sally out beside Leave while it lasts. */
+	/** The siege of this PC's player's capital (spec §9; SOS-92): its notice. */
 	private final MpSieges sieges = new MpSieges();
-	private final GButt.ButtPanel sally = MpSiegeNotice.sallyButton(() -> {
-	});
-	/** Restart battle beside Leave, while this PC's player sees a battle (spec §8, SOS-231). */
-	private final GButt.ButtPanel restart;
 	private final GText[] rows = new GText[LobbySettings.MAX_PLAYERS];
 	private int shownRows;
 	private final GText status = new GText(UI.FONT().M, 512);
@@ -95,7 +91,6 @@ final class MpSessionPanel extends Interrupter implements MpPanelButton.Panel {
 		this.engine = engine;
 		this.saves = saves;
 		this.cursors = new MpCursors(setup);
-		this.restart = MpRestartVote.button(setup, engine);
 		for (int i = 0; i < rows.length; i++)
 			rows[i] = new GText(UI.FONT().M, 96);
 		int rowH = UI.FONT().M.height() + 2;
@@ -120,10 +115,6 @@ final class MpSessionPanel extends Interrupter implements MpPanelButton.Panel {
 			leaving = true;
 			game.endSession();
 		}));
-		inner.addRightC(8, sally);
-		sally.visableSet(false);
-		inner.addRightC(8, restart);
-		restart.visableSet(false);
 		panel = new GPanel(inner.body().width(), inner.body().height());
 		panel.setTitle(setup.coop() ? "Polis: co-op" : "Polis");
 		panel.setCloseAction(this::toggle); // the X in the corner, as vanilla's windows have (SOS-201)
@@ -291,8 +282,6 @@ final class MpSessionPanel extends Interrupter implements MpPanelButton.Panel {
 			if (engine.active()) {
 				// co-op (spec §5 Co-op): one city, so no sally of a player's own and no restart vote
 				sieges.refresh();
-				sally.visableSet(!setup.coop() && sieges.besieged() && PlayerSieges.beforeAssault());
-				restart.visableSet(!setup.coop() && engine.battleHere() != BattleKey.NONE);
 				int days = PlayerSieges.assaultInDays();
 				if (days >= 0 && PlayerSieges.beforeAssault())
 					status.add(" Your capital is besieged: the assault can start in ").add(days).add(days == 1 ? " day." : " days.");

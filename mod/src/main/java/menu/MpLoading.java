@@ -1,10 +1,7 @@
 package menu;
 
-import java.util.List;
-
 import init.constant.C;
 
-import sosdet.LocalBattle;
 import sosdet.OwnBattle;
 import polis.game.EnginePlay;
 import polis.lobby.LobbyPlayer;
@@ -22,14 +19,9 @@ public final class MpLoading {
 	private final SetupSession setup;
 	/** Null in the setup's screens, which only draw the window. */
 	private final EnginePlay engine;
-	/** Every player's slot, and the other PCs, as of {@link #seenChanges}. */
-	private int[] slots = new int[0];
+	/** The other PCs, as of {@link #seenChanges}. */
 	private int[] peers = new int[0];
 	private int seenChanges = -1;
-	/** The open battle-end window's thaw step, the last seen: it closes once every PC is past it; -1 before. */
-	private long endThaw = -1;
-	/** The step the last battle every PC ran ended at, as announced: its end window's key; -1 before (SOS-169). */
-	private long sharedEnd = -1;
 	private Loading.Window drawn;
 	private MpLoadingWindow window;
 
@@ -58,10 +50,6 @@ public final class MpLoading {
 		if (setup.changes() == seenChanges)
 			return;
 		seenChanges = setup.changes();
-		List<LobbyPlayer> players = setup.players();
-		slots = new int[players.size()];
-		for (int i = 0; i < slots.length; i++)
-			slots[i] = setup.factions().slotOf(players.get(i).id());
 		peers = MpPlay.otherPcs(setup);
 	}
 
@@ -70,7 +58,6 @@ public final class MpLoading {
 	 * window is new, so a frame with nothing new allocates nothing.
 	 */
 	private void freezesAhead() {
-		long step = engine.step();
 		long ahead = engine.battleAhead();
 		if (ahead >= 0 && isNew(Loading.Kind.BATTLE_START, ahead))
 			open(Loading.Kind.BATTLE_START, ahead, "A battle is loading." + WAIT);
@@ -78,31 +65,9 @@ public final class MpLoading {
 		if (b != null && b.awaiting() && isNew(Loading.Kind.BATTLE_START, b.step))
 			open(Loading.Kind.BATTLE_START, b.step, name(b.human) + "'s battle is loading." + WAIT);
 		long end = engine.battleEndAhead(); // a battle every PC runs ends as its panel's Close applies (SOS-169)
-		if (end >= 0)
-			sharedEnd = end; // on every PC, whichever PC's announcement opened the window here
 		if (end >= 0 && isNew(Loading.Kind.BATTLE_END, end))
 			open(Loading.Kind.BATTLE_END, end, "The battle is over; every player returns to the world map." + WAIT);
-		for (int slot : slots) {
-			if (slot < 0)
-				continue;
-			LocalBattle l = engine.localBattleOf(slot);
-			if (l != null && l.resultStep() < 0 && step <= l.freeze + LATE && isNew(Loading.Kind.BATTLE_START, l.freeze))
-				open(Loading.Kind.BATTLE_START, l.freeze, name(slot) + "'s battle is loading." + WAIT);
-			// its end: the battle PC loads its city at the result's step; it knows from its own exit, every other PC from
-			// the result, a few report steps before the thaw holds it
-			if (l != null && (l.resultSent() || l.resultStep() >= 0) && isNew(Loading.Kind.BATTLE_END, l.freeze))
-				open(Loading.Kind.BATTLE_END, l.freeze, name(slot) + "'s battle is over; " + name(slot) + " returns to the city." + WAIT);
-			if (l != null && l.thaw() >= 0 && setup.loading().isOpen(Loading.Kind.BATTLE_END, l.freeze))
-				endThaw = l.thaw();
-		}
 	}
-
-	/**
-	 * Steps a window may still open after its step: at a high speed one frame runs dozens of steps, so a PC can pass a
-	 * freeze step announced a few steps ahead between two frames, while the load itself comes a little later; a window
-	 * opened late is closed by the host as soon as every PC is past (10 s at 1x).
-	 */
-	private static final long LATE = 600;
 
 	private static final String WAIT = " Every player's game waits until each PC is done.";
 
@@ -123,19 +88,13 @@ public final class MpLoading {
 	}
 
 	/**
-	 * Host: a play window closes on every PC once this PC and every other has run past its step: a battle's end past the
-	 * thaw, once the battle is gone here (its thaw can still move until then).
+	 * Host: a play window closes on every PC once this PC and every other has run past its step.
 	 */
 	private void closeWhenPassed() {
 		Loading.Window w = setup.loading().shown();
 		if (w == null || w.kind() == Loading.Kind.WORLD_GENERATION || w.kind() == Loading.Kind.WORLD_INITIALIZATION)
 			return;
 		long past = w.key();
-		if (w.kind() == Loading.Kind.BATTLE_END && w.key() != sharedEnd) {
-			if (endThaw < 0 || battleRuns(w.key()))
-				return;
-			past = endThaw;
-		}
 		if (engine.step() <= past)
 			return;
 		for (int pc : peers)
@@ -144,29 +103,12 @@ public final class MpLoading {
 		setup.announceLoading(w.kind(), w.key(), "", false);
 	}
 
-	/** True while the battle against NPCs that froze at {@code freeze} is still on record here. */
-	private boolean battleRuns(long freeze) {
-		for (int slot : slots) {
-			LocalBattle l = slot < 0 ? null : engine.localBattleOf(slot);
-			if (l != null && l.freeze == freeze)
-				return true;
-		}
-		return false;
-	}
-
 	/**
-	 * The step at which the window's freeze comes, for a test's screenshot that must come before it: the battle's end at
-	 * its result's step, which the battle PC learns only as it applies ({@link Long#MAX_VALUE} until then); -1 once past.
+	 * The step at which the window's freeze comes, for a test's screenshot that must come before it: the window's key,
+	 * which is the step the freeze comes at.
 	 */
 	long freezeStep(Loading.Window w) {
-		if (w.kind() != Loading.Kind.BATTLE_END || w.key() == sharedEnd)
-			return w.key();
-		for (int slot : slots) {
-			LocalBattle l = slot < 0 ? null : engine.localBattleOf(slot);
-			if (l != null && l.freeze == w.key())
-				return l.resultStep() >= 0 ? l.resultStep() : Long.MAX_VALUE;
-		}
-		return -1;
+		return w.key();
 	}
 
 	/** Draws the model's window; again after a whole-game load, which brings a new screen. */

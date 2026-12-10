@@ -68,70 +68,57 @@ import world.map.regions.Region;
  * {@code cmd} event. Battles are fought on their own with {@code battles=auto}: Fight, Start, fight on, and accept the
  * result, so a battle never waits for the agent.
  *
- * <p>Actions: {@code status}; {@code shot} (an in-game screenshot, as the screenshot key); {@code ui diplomacy|world|city|profile};
- * {@code war}; {@code peace <denari>}; {@code trade}; {@code accept} (every proposal to this player); {@code army} (a new
- * army at the capital); {@code mercs} (the mercenary bands for hire); {@code merc <index>} (hire one into the first army);
- * {@code divs} (the city's divisions); {@code attach <division|all>} (the city army screen's send out, to the first army);
- * {@code attack} (the first army intercepts the other player's nearest army); {@code fight}, {@code start}, {@code retreat}
- * (the open battle prompt or battle); {@code speed <x>} (host); {@code press <x>} (a speed button on any PC); {@code view} (ask to view the other player's city) and
- * {@code closeview} (SOS-82); {@code route} (the walk to the other player's capital, SOS-122); {@code say <text>} (the chat, SOS-110); {@code pause} (as the pause key); {@code pop} (this
- * city's people); {@code besiege} (the first army besieges the other player's capital); {@code siegewait} (test tooling:
- * the siege of the other player's capital has waited long enough); {@code storm} (test tooling for the prompt: the next
- * siege prompt is answered with Storm, and the first army's siege order opens it); {@code sally}; {@code fallback} (the
- * next sally prompt is answered with Fall Back); {@code assault} (the
- * assault running and the last one over); {@code terms sack|vassalage <percent> [moved:killed:freed]} (the attacker's
- * outcome, the people being of the city's largest race); {@code order all|<division> <tx> <ty>} (as placing a division in
- * the battle UI, to that tile); {@code teleport <tx> <ty>} (test tooling: the
- * first army stands at that world tile); {@code npcbesiege} (test tooling: the strongest NPC army marches on this
- * city); {@code nudge} (test tooling: a forced desync in a battle or an assault); {@code assaultretreat} (an attacker orders the retreat from the assault);
- * {@code invasionattack} (the invasion message's Attack on this city's oldest invasion, SOS-145); {@code charge} (test
- * tooling: this PC's divisions in its battle fight on their own); {@code rout} (test tooling: on this PC, the enemy
- * divisions' morale stays below zero until the battle ends, so they desert; only for a battle nobody watches);
- * {@code raid} (this city's invasion, this player's raid and its state, the raiders, the treasury, the last messages);
- * {@code raidally} (test tooling: a free raider raids this player through its weakest NPC neighbour that trades with
- * it, made strong enough to destroy that neighbour, whose Help message then shows; SOS-223); {@code allyhelp} (that
- * message's Request Assistance, as its button);
- * {@code victoryaccept} (the Accept of the newest won invasion's spoils message, with every lot selected);
- * {@code nextmessage} (the open message closes, as its close button, and the next queued one opens); {@code ui look X Y}
- * (the world map centred on tile X Y, SOS-187).
+ * <p>Actions: {@code status}; {@code shot} (an in-game screenshot, as the screenshot key); {@code ui world|city|profile};
+ * {@code army} (a new army at the capital); {@code mercs} (the mercenary bands for hire); {@code merc <index>} (hire one
+ * into the first army); {@code divs} (the city's divisions); {@code attach <division|all>} (the city army screen's send
+ * out, to the first army); {@code attack} (the first army intercepts the target's nearest army); {@code fight},
+ * {@code start}, {@code retreat} (the open battle prompt or battle); {@code speed <x>} (host); {@code press <x>} (a
+ * speed button on any PC); {@code route} (the walk to the target's capital, SOS-122); {@code say <text>} (the chat,
+ * SOS-110); {@code pause} (as the pause key); {@code pop} (this city's people); {@code besiege} (the first army besieges
+ * the target's capital); {@code siegewait} (test tooling: the siege of the target's capital has waited long enough);
+ * {@code storm} (test tooling for the prompt: the next siege prompt is answered with Storm, and the first army's siege
+ * order opens it); {@code sally}; {@code fallback} (the next sally prompt is answered with Fall Back); {@code order
+ * all|<division> <tx> <ty>} (as placing a division in the battle UI, to that tile); {@code teleport <tx> <ty>} (test
+ * tooling: the first army stands at that world tile); {@code npcbesiege} (test tooling: the strongest NPC army marches
+ * on this city); {@code nudge} (test tooling: a forced desync in a battle); {@code invasionattack} (the invasion
+ * message's Attack on this city's oldest invasion, SOS-145); {@code charge} (test tooling: this PC's divisions in its
+ * battle fight on their own); {@code rout} (test tooling: on this PC, the enemy divisions' morale stays below zero until
+ * the battle ends, so they desert); {@code raid} (this city's invasion, this player's raid and its state, the raiders,
+ * the treasury, the last messages); {@code raidally} (test tooling: a free raider raids this player through its weakest
+ * NPC neighbour that trades with it, made strong enough to destroy that neighbour, whose Help message then shows;
+ * SOS-223); {@code allyhelp} (that message's Request Assistance, as its button); {@code victoryaccept} (the Accept of the
+ * newest won invasion's spoils message, with every lot selected); {@code nextmessage} (the open message closes, as its
+ * close button, and the next queued one opens); {@code ui look X Y} (the world map centred on tile X Y, SOS-187).
  *
  * <p>Three-player test tooling (SOS-162), each applied at a step the host stamps, on every PC that runs what it changes:
- * {@code target <slot>} (the player that {@code war}, {@code peace}, {@code ally}, {@code trade}, {@code cancel},
- * {@code attack}, {@code besiege}, {@code siegewait}, {@code storm} and {@code view} act on; by default slot 1, or 0 on
- * slot 1's PC); {@code cancel} (every treaty with that player ends at once); {@code pick <n>} (the n-th of this player's
- * armies, from 0, is "the first army" of the army commands); {@code auto on|off} (battles=auto answers this PC's prompts,
- * or leaves them to their time-outs); {@code attacknpc} (the first army intercepts the nearest NPC army at war with this
- * player); {@code diplo} (the relations between the players, their NPC wars and vassals, and each one's stance with the others' NPC vassals); {@code dipmess} (this PC's game time and its "Relations Worsen"
- * and "Agreement Cancelled" messages, with their senders, SOS-226); {@code morale player|enemy|mine|theirs}
- * (from its step, that side's morale is held below zero until the battle ends, on every PC that runs the battle; it
- * replaces {@code rout} wherever a battle runs on more than one PC, and a view opened after it would desync);
- * {@code recruit <n>} (n of this city's citizens join a new division at once, trained and equipped; then {@code attach});
- * {@code giveregion <slot>} (the NPC region nearest that player's capital, not a capital, becomes theirs: a world command);
- * {@code givevassal <slot> [skip]} (the nearest NPC faction with no overlord, other than faction {@code skip}, becomes that
- * player's vassal: a world command);
- * {@code teleportnear <x> <y>} and {@code teleportarmy <army> <x> <y>} (the first army, or any army, an NPC's included,
- * stands on the passable tile nearest x, y); {@code besiegeregion <region>} (the first army besieges that region);
- * {@code regionat <region>} (its owner, centre and garrison); {@code townof <faction>} (that NPC faction's region nearest
- * the first army, not its capital); {@code stormnext} (the next siege prompt is answered with Storm); {@code ui region <region>} (its panel);
- * {@code armypower <army>} (its power, as vanilla weighs a world battle's sides: the weaker NPC side withdraws at once);
- * {@code fillarmy <army>} (any army's supplies full, which its power counts);
+ * {@code target <slot>} (the faction that {@code attack}, {@code besiege}, {@code siegewait} and {@code storm} act on; by
+ * default slot 1, or 0 on slot 1's PC); {@code pick <n>} (the n-th of this player's armies, from 0, is "the first army"
+ * of the army commands); {@code auto on|off} (battles=auto answers this PC's prompts, or leaves them to their time-outs);
+ * {@code attacknpc} (the first army intercepts the nearest NPC army at war with this player); {@code dipmess} (this PC's
+ * game time and its "Relations Worsen" and "Agreement Cancelled" messages, with their senders, SOS-226); {@code morale
+ * player|enemy|mine|theirs} (from its step, that side's morale is held below zero until the battle ends, on every PC that
+ * runs the battle; it replaces {@code rout} wherever a battle runs on more than one PC); {@code recruit <n>} (n of this
+ * city's citizens join a new division at once, trained and equipped; then {@code attach}); {@code giveregion <slot>} (the
+ * NPC region nearest that player's capital, not a capital, becomes theirs: a world command); {@code givevassal <slot>
+ * [skip]} (the nearest NPC faction with no overlord, other than faction {@code skip}, becomes that player's vassal: a
+ * world command); {@code teleportnear <x> <y>} and {@code teleportarmy <army> <x> <y>} (the first army, or any army, an
+ * NPC's included, stands on the passable tile nearest x, y); {@code besiegeregion <region>} (the first army besieges
+ * that region); {@code regionat <region>} (its owner, centre and garrison); {@code townof <faction>} (that NPC faction's
+ * region nearest the first army, not its capital); {@code stormnext} (the next siege prompt is answered with Storm);
+ * {@code ui region <region>} (its panel); {@code armypower <army>} (its power, as vanilla weighs a world battle's sides:
+ * the weaker NPC side withdraws at once); {@code fillarmy <army>} (any army's supplies full, which its power counts);
  * {@code battlemen} (the men on each side of the battle this PC runs);
  * {@code netoutage <seconds>} (this PC's connections carry nothing either way for up to 60 s), {@code netcut} (this
  * PC's internet drops: every connection breaks and comes back by itself, SOS-178) and {@code netstats}, all only with
  * {@code SOSGSGMP_NETEM} set (SOS-175); {@code leavelost} (join: once the lost-host window shows, its Leave the game
  * is pressed and the game quits: SOS-179); {@code chooselost} (host: from now a hold of players only lost is chosen
  * for too, as {@code ongone} says, as for players who left);
- * {@code state} (the prompts, battle, view and terms open on this PC); {@code save} (host: the escape menu's Save
+ * {@code state} (the prompts, battle and terms open on this PC); {@code save} (host: the escape menu's Save
  * Campaign, at any time, a battle included).
  *
  * <p>Window and settings test tooling: {@code iconify} and {@code restore} (the game window minimises or comes back);
  * {@code admitauto <n>} (the immigration panel's "Auto admit limit" of the capital's race set to n, as its input does)
  * and {@code admitautoget} (that limit as the input shows it and the game's own value).
- *
- * <p>A battle's restart by vote (SOS-231): {@code restartcall [battle]} (this player calls a vote on the battle they
- * see: the multiplayer panel's Restart battle, or with {@code battle} the battle's own Restart); {@code restartanswer
- * yes|no|none} (this player's answer to the open vote, or none: the window waits out its 30 s); {@code restartstate}
- * (the battle this PC sees, its key, why it can't restart, and the open vote).
  */
 final class MpAutopilotCommands {
 
@@ -755,20 +742,6 @@ final class MpAutopilotCommands {
 			Engine.sallyOut();
 			return "sallying out";
 		}
-		case "assault":
-			return "now " + Engine.assault() + "; last " + Engine.lastAssault() + "; awaiting terms " + Engine.assaultTaken()
-					+ (Engine.assault() != null ? "; " + sosdet.game.GameAssault.fight() : "");
-		case "terms": {
-			int kind = a[1].equals("vassalage") ? AssaultTerms.VASSALAGE
-					: a[1].equals("eliminate") ? AssaultTerms.ELIMINATE : AssaultTerms.SACK;
-			int percent = Integer.parseInt(a[2]);
-			int[] people = a.length > 3 ? people(a[3]) : AssaultTerms.NO_PEOPLE;
-			String why = Engine.assaultTermsRefusal(kind, percent, people);
-			if (why != null)
-				return "refused: " + why;
-			Engine.assaultTerms(kind, percent, people);
-			return "terms chosen";
-		}
 		case "order": {
 			int x = Integer.parseInt(a[2]) * C.TILE_SIZE, y = Integer.parseInt(a[3]) * C.TILE_SIZE, n = 0;
 			for (Div d : OwnArmy.own().divisions())
@@ -800,10 +773,6 @@ final class MpAutopilotCommands {
 			World.armyIntercept(w, target);
 			return "intercepting army " + target.armyIndex();
 		}
-		case "join":
-			return WorldBattles.allyAnswer(true) ? "Join" : "no session";
-		case "stayout":
-			return WorldBattles.allyAnswer(false) ? "Stay out" : "no session";
 		case "fight":
 			return WorldBattles.engage() ? "Fight" : "no session";
 		case "start":
@@ -835,44 +804,9 @@ final class MpAutopilotCommands {
 					b.append(d.index()).append(" (men ").append(d.menNrOf()).append(") ");
 			return b.length() == 0 ? "none mustered" : "mustered: " + b;
 		}
-		case "restartcall": // a vote to restart the battle this PC sees: the panel's button, or the battle's own (SOS-231)
-			return restartCall(a.length > 1 && a[1].equals("battle"), engine, setup);
-		case "restartanswer": { // this PC's answer to the open restart vote: yes, no, or none (SOS-231)
-			int vote = setup.restartVotes().heardOpen();
-			if (vote == 0)
-				return "refused: no restart vote open";
-			if (a[1].equals("none"))
-				return "vote " + vote + " left unanswered";
-			setup.answerRestart(vote, a[1].equals("yes"));
-			return "vote " + vote + " answered " + a[1];
-		}
-		case "restartstate": { // the battle this PC sees, whether it can restart, the open vote (SOS-231)
-			long k = engine.battleHere();
-			return "battle " + k + (k == sosdet.BattleKey.NONE ? "" : " " + sosdet.BattleKey.of(k) + ", refusal "
-					+ engine.restartRefusal(k)) + ", open vote " + setup.restartVotes().heardOpen();
-		}
 		default:
 			return "unknown action";
 		}
-	}
-
-	/**
-	 * Test tooling (SOS-231): this PC's player calls a vote to restart the battle they see, with the multiplayer panel's
-	 * Restart battle, or with {@code battle} the battle's own Restart, which SOSDET turns into the call.
-	 */
-	private static String restartCall(boolean own, EnginePlay engine, SetupSession setup) {
-		long k = engine.battleHere();
-		if (k == sosdet.BattleKey.NONE)
-			return "refused: no battle here";
-		if (!own) {
-			MpRestartVote.call(setup, engine);
-			return "restart vote called for battle " + k;
-		}
-		BattleState b = VIEW.b().state();
-		if (b == null)
-			return "refused: no battle map on this PC";
-		b.reloadBattle();
-		return "battle's Restart pressed for battle " + k;
 	}
 
 	/** Test tooling: holds every enemy division's morale below zero, so its soldiers desert (vanilla's PlanEscape). */
@@ -1127,20 +1061,6 @@ final class MpAutopilotCommands {
 		event.accept("battle", "\"what\":\"" + what + "\",\"step\":" + Engine.step());
 	}
 
-	/** The people by race and fate for the terms: a split of the city's largest race, moved:killed:freed. */
-	private static int[] people(String split) {
-		int[] in = Engine.assaultPeopleInCity(Engine.assaultTaken().defender);
-		int largest = 0;
-		for (int r = 0; r < in.length; r++)
-			if (in[r] > in[largest])
-				largest = r;
-		int[] people = new int[in.length * AssaultTerms.FATES];
-		String[] counts = split.split(":");
-		for (int f = 0; f < counts.length; f++)
-			people[largest * AssaultTerms.FATES + f] = Integer.parseInt(counts[f]);
-		return people;
-	}
-
 	/** The nearest settlement of an NPC faction: a test's way to a battle against NPCs. */
 	private static Region nearestNpc(WArmy from) {
 		Region best = null;
@@ -1284,7 +1204,7 @@ final class MpAutopilotCommands {
 		BattleState b = VIEW.b().state();
 		Object prompt = Hooks.worldPromptHere() ? Hooks.worldPrompt() : null;
 		return "prompt " + (prompt == null ? "none" : prompt.getClass().getSimpleName()) + ", sally " + Hooks.worldPromptSally()
-				+ ", ally asked " + engine.allyAsked() + ", battle " + (b == null ? "none" : b.deploying() ? "deploying"
+				+ ", battle " + (b == null ? "none" : b.deploying() ? "deploying"
 						: Hooks.battleConcludeOpen() ? "over" : "running")
 				+ ", terms " + (Engine.assaultTaken() != null)
 				+ ", notice " + VIEW.inters().fullScreen.isActivated() + ", step " + engine.step()

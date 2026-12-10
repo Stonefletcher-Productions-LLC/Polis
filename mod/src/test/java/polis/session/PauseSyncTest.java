@@ -20,8 +20,6 @@ public class PauseSyncTest {
     private final PauseSync sync = new PauseSync(now);
     private Mode mode = Mode.WORLD;
     private int loads;
-    private boolean npcBattles;
-    private boolean spectator;
     private boolean pausedHere;
     private boolean shared;
     private boolean heard;
@@ -30,7 +28,7 @@ public class PauseSyncTest {
 
     private int frame() {
         now += FRAME;
-        int act = sync.frame(mode, loads, npcBattles, spectator, pausedHere, shared, heard, now);
+        int act = sync.frame(mode, loads, pausedHere, shared, heard, now);
         heard = false;
         if ((act & PauseSync.SEND_PAUSE) != 0)
             sent = 1;
@@ -70,76 +68,6 @@ public class PauseSyncTest {
         hear(true);
         frame();
         assertTrue(pausedHere);
-        assertEquals(0, sent);
-    }
-
-    @Test
-    void aSpectatorsPressIsUndoneAndNotSent() {
-        spectator = true;
-        settle();
-        pausedHere = true;
-        frame();
-        assertEquals(0, sent);
-        assertFalse(pausedHere);
-        hear(true);
-        frame();
-        assertTrue(pausedHere, "a spectator follows the shared pause");
-    }
-
-    /**
-     * The player's report: a pause pressed while another player fought a battle against NPCs wasn't sent, and stopped
-     * only that PC. Now it is sent; the world runs on at 1x while the battle lasts (spec §4), and every PC pauses once it ends.
-     */
-    @Test
-    void duringAnotherPlayersNpcBattleAPauseIsSentAndWaitsForItsEnd() {
-        npcBattles = true;
-        settle();
-        pausedHere = true;
-        frame();
-        assertEquals(1, sent);
-        assertFalse(pausedHere, "the world runs on meanwhile");
-        hear(true);
-        frame();
-        assertFalse(pausedHere);
-        npcBattles = false;
-        frame();
-        assertTrue(pausedHere, "the battle ended: the pause stops the game");
-    }
-
-    @Test
-    void duringAnNpcBattleAPressTurnsAWaitingPauseOff() {
-        npcBattles = true;
-        settle();
-        hear(true);
-        frame();
-        pausedHere = true;
-        frame();
-        assertEquals(-1, sent, "the shared pause waits, so the press unpauses it");
-        assertFalse(pausedHere);
-        hear(false);
-        npcBattles = false;
-        frame();
-        assertFalse(pausedHere);
-    }
-
-    @Test
-    void theFightingPlayersPauseIsTheirBattlesOwnAndAHeardPauseWaits() {
-        npcBattles = true;
-        mode = Mode.LOCAL_BATTLE;
-        settle();
-        pausedHere = true; // the battle's pause
-        assertEquals(0, frame());
-        assertEquals(0, sent);
-        pausedHere = false;
-        hear(true); // another player's
-        assertEquals(0, frame());
-        assertFalse(pausedHere);
-        mode = Mode.WORLD; // the battle ends: back in the city, the engine sets the speed
-        npcBattles = false;
-        frame();
-        assertFalse(pausedHere, "the speed settles first");
-        settle();
-        assertTrue(pausedHere, "then this PC comes back to the shared pause");
         assertEquals(0, sent);
     }
 
