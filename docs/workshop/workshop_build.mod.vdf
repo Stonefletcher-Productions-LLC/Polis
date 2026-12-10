@@ -15,10 +15,7 @@
 // previewfile must exist before the upload. Make the image, or point this at
 // a real file; steamcmd fails on a missing preview.
 //
-// visibility: 0 public, 1 friends only, 2 private, 3 unlisted. Start at 3 so
-// the second PC can subscribe from the item link without the item being
-// public; private (2) is visible only to the owner. Set 0 on the item page
-// when the pair is tested.
+// This update preserves the public item visibility.
 //
 // Required items are not used: the engine ships inside this item.
 "workshopitem"
@@ -27,6 +24,5 @@
 	"publishedfileid"	"3853740725"
 	"contentfolder"		"E:\\Other_DevWork\\SoSMP\\SOSGSGMP\\build\\mod\\Polis"
 	"previewfile"		"E:\\Other_DevWork\\SoSMP\\SOSGSGMP\\docs\\assets\\polis-workshop.jpg"
-	"visibility"		"3"
 	"changenote"		"First release: Polis, shared-city co-op for Songs of Syx. One city on every PC, tick for tick; the engine ships inside."
 }
