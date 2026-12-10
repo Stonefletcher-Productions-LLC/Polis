@@ -7,7 +7,6 @@ import polis.campaign.Campaign;
 import polis.campaign.SaveOrder;
 import polis.lobby.Builds;
 import polis.lobby.LobbyPlayer;
-import polis.lobby.LobbySettings;
 import polis.log.SessionLog;
 import polis.net.ConditionedNode;
 import polis.net.Message;
@@ -88,38 +87,25 @@ public final class JoinedSetup implements SetupSession {
     private long coopJoinHold = -1;
 
     /**
-     * Takes over a started lobby's connection to the host, this PC's player id, the players, the chat and this PC's builds. A resume ({@code resume}
-     * not null) starts at the world-loaded step: the host's slot map follows, and every PC loads its own save (SOS-64).
+     * Takes over a started lobby's connection to the host, this PC's player id, the players, the chat and this PC's
+     * builds. {@code candidate}: this PC asked to join a running game, and the host let it in. {@code coop}: the lobby is
+     * co-op (spec §5 Co-op); {@code fromSave}: from the host's save, which follows its slot map.
      */
     JoinedSetup(Node node, int localId, List<LobbyPlayer> players, MapWorld world, FactionWorld factionWorld,
-            LobbySettings.Resume resume, Chat chat, Builds builds) {
-        this(node, localId, players, world, factionWorld, resume, TitlesMode.NONE, false, false, chat, builds, false);
-    }
-
-    /**
-     * {@code candidate}: this PC asked to join a running game, and the host let it in. {@code coop}: the lobby is co-op
-     * (spec §5 Co-op); {@code fromSave}: from the host's save, which follows its slot map.
-     */
-    JoinedSetup(Node node, int localId, List<LobbyPlayer> players, MapWorld world, FactionWorld factionWorld,
-            LobbySettings.Resume resume, TitlesMode titles, boolean coop, boolean fromSave, Chat chat,
-            Builds builds, boolean candidate) {
+            TitlesMode titles, boolean coop, boolean fromSave, Chat chat, Builds builds, boolean candidate) {
         if (fromSave && !coop)
             throw new IllegalArgumentException("Polis: only a co-op game starts from the host's save");
         this.candidate = candidate;
         this.node = node;
         this.coop = coop;
         this.fromSave = fromSave;
-        this.titles = resume != null ? resume.campaign().titles() : titles;
+        this.titles = titles;
         this.chat = chat;
         this.builds = builds;
         this.world = world;
         this.factionWorld = factionWorld;
         this.players = List.copyOf(players);
         this.step = MapStep.joiner(localId);
-        if (resume != null) {
-            campaign = resume.campaign();
-            factions = FactionStep.joiner(localId);
-        }
         if (fromSave || candidate && coop) // co-op, joining the running game too: the host's slots follow
             factions = FactionStep.coopJoiner(localId);
     }

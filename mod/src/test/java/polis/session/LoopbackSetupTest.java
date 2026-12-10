@@ -172,8 +172,7 @@ class LoopbackSetupTest {
 
     /** As {@link #startSetup(polis.setup.TitlesMode)}; {@code coop}: the lobby is co-op (spec §5 Co-op). */
     private void startSetup(polis.setup.TitlesMode titles, boolean coop) throws Exception {
-        HostedLobby h = new HostedLobby(new LobbySettings("normal", 4).withTitles(titles).withCoop(coop),
-                "Ann", "Ann".hashCode(), BUILDS, 0);
+        HostedLobby h = new HostedLobby(new LobbySettings("normal", 4, titles, coop), "Ann", "Ann".hashCode(), BUILDS, 0);
         lobby = h;
         lobbies.add(h);
         JoinedLobby jb = join(h, "Bob");
@@ -778,7 +777,7 @@ class LoopbackSetupTest {
     /** The save a co-op lobby starts from is the host's: a lobby from none takes none, and one from a save needs it. */
     @Test
     void aCoopLobbyFromASaveNeedsItsSave() throws Exception {
-        HostedLobby plain = new HostedLobby(new LobbySettings("normal", 4).withCoop(true), "Ann", 1, BUILDS, 0);
+        HostedLobby plain = new HostedLobby(new LobbySettings("normal", 4, polis.setup.TitlesMode.NONE, true), "Ann", 1, BUILDS, 0);
         lobbies.add(plain);
         assertThrows(IllegalStateException.class, () -> plain.startFrom(new CoopSave(gameSave(), null)));
         HostedLobby from = new HostedLobby(new LobbySettings("normal", 4).withFromSave("Jamtopia"), "Ann", 1, BUILDS, 0);
@@ -1027,55 +1026,6 @@ class LoopbackSetupTest {
         assertThrows(IllegalStateException.class, () -> bob.orderSave(order), "only the host orders saves");
     }
 
-    /**
-     * Bob hosts a campaign Ann started: Ann is slot 0 and Bob slot 2, so the host isn't slot 0. Cid isn't in it, and
-     * Ann's key can't join twice.
-     */
-    @Test
-    void aResumedCampaignKeepsEverySlotAndPlaysWithAnyHostSlot() throws Exception {
-        Campaign c = new Campaign(0x1234L, "Ann's campaign", 99, "normal",
-                List.of(new Campaign.Player("Ann".hashCode(), "Ann", 0), new Campaign.Player("Bob".hashCode(), "Bob", 2)));
-        HostedLobby h = new HostedLobby(LobbySettings.resuming(new LobbySettings.Resume(c, 3)), "Bob", "Bob".hashCode(), BUILDS, 0);
-        lobby = h;
-        lobbies.add(h);
-        JoinedLobby jc = join(h, "Cid");
-        untilLobbies("Cid refused", () -> jc.state() == LobbyState.CLOSED);
-        assertEquals(Refusal.NOT_IN_CAMPAIGN.text, jc.closedReason());
-        assertFalse(h.canStart(), "Ann isn't in");
-        JoinedLobby ja = join(h, "Ann");
-        untilLobbies("Ann joined", () -> h.players().size() == 2 && ja.players().size() == 2);
-        assertEquals(new LobbySettings.Resume(c, 3), ja.settings().resume(), "the joiner knows what resumes");
-        JoinedLobby again = join(h, "Ann");
-        untilLobbies("Ann's key refused the second time", () -> again.state() == LobbyState.CLOSED);
-        assertEquals(Refusal.ALREADY_JOINED.text, again.closedReason());
-        h.start();
-        untilLobbies("Ann started", () -> ja.state() == LobbyState.STARTED);
-        host = h.handOver(hostWorld, hostWorld);
-        SetupSession ann = ja.handOver(bobWorld, bobWorld);
-        setups.addAll(List.of(host, ann));
-
-        assertTrue(host.factions().initialized(), "a resume needs no map, picks or build");
-        assertEquals(2, host.factions().slotOf(host.localPlayerId()));
-        until("the slots on Ann's PC", () -> ann.factions().initialized());
-        assertEquals(0, ann.factions().slotOf(ann.localPlayerId()));
-        assertEquals(c, ann.campaign());
-        host.worldLoaded(42);
-        ann.worldLoaded(42);
-        host.startSpot();
-        ann.startSpot();
-        until("started on both", () -> host.factions().started() && ann.factions().started());
-        assertTrue(hostWorld.built.isEmpty(), "nothing was built");
-
-        EngineLinkTest.FakePort hp = new EngineLinkTest.FakePort();
-        EngineLinkTest.FakePort ap = new EngineLinkTest.FakePort();
-        host.play(hp);
-        ann.play(ap);
-        hp.make(StreamKind.AI_LOG, (byte) 1, (byte) 2);
-        ap.make(StreamKind.ORDERS, (byte) 3);
-        playUntil("the host's log at Ann, Ann's orders at the host", () -> ap.took(StreamKind.AI_LOG, 2).length == 2
-                && hp.took(StreamKind.ORDERS, 0).length == 1);
-    }
-
     /** {@link #until}, with every playing PC sending what its engine made each round. */
     private void playUntil(String what, BooleanSupplier condition) throws InterruptedException {
         playUntil(what, 5_000, condition);
@@ -1122,46 +1072,6 @@ class LoopbackSetupTest {
         assertEquals(-1, host.takeQuitAsk(), "the session ends with Bob's ask: later asks change nothing");
         assertEquals(-1, bob.takeQuitAsk(), "only the host takes asks");
         assertFalse(host.closed());
-    }
-
-    /**
-     * Spec §11 Resuming: Ann and Bob resume a campaign of three without Cid; the host's campaign lists Cid removed, and
-     * Play goes on. Returns the host's campaign once both play.
-     */
-    private Campaign resumedWithoutCid() throws Exception {
-        Campaign c = new Campaign(0x1234L, "Ann's campaign", 99, "normal", List.of(new Campaign.Player("Ann".hashCode(), "Ann", 0),
-                new Campaign.Player("Bob".hashCode(), "Bob", 1), new Campaign.Player("Cid".hashCode(), "Cid", 2)));
-        HostedLobby h = new HostedLobby(LobbySettings.resuming(new LobbySettings.Resume(c, 3)), "Ann", "Ann".hashCode(), BUILDS, 0);
-        lobby = h;
-        lobbies.add(h);
-        JoinedLobby jb = join(h, "Bob");
-        untilLobbies("Bob joined", () -> h.players().size() == 2 && jb.players().size() == 2);
-        h.start(false);
-        untilLobbies("Bob started", () -> jb.state() == LobbyState.STARTED);
-        host = h.handOver(hostWorld, hostWorld);
-        bob = jb.handOver(bobWorld, bobWorld);
-        setups.addAll(List.of(host, bob));
-        until("the slots on Bob's PC", () -> bob.factions().initialized());
-        host.worldLoaded(42);
-        bob.worldLoaded(42);
-        host.startSpot();
-        bob.startSpot();
-        until("started on both", () -> host.factions().started() && bob.factions().started());
-        host.play(new EngineLinkTest.FakePort());
-        bob.play(new EngineLinkTest.FakePort());
-        return host.campaign();
-    }
-
-    /** A resume started with Remove them: Cid is removed, and his hello in play is a new player's. */
-    @Test
-    void aResumeStartedWithRemoveThemRemovesTheMissingPlayer() throws Exception {
-        Campaign c = resumedWithoutCid();
-        assertTrue(c.inSlot(2).refused(), "Cid is removed");
-        JoinedLobby jc = join(lobby, "Cid");
-        playUntil("Cid's ask at the host", () -> {
-            jc.update();
-            return "Cid".equals(host.joinAsk()) && jc.running();
-        });
     }
 
     private static int idOf(SetupSession s, String name) {

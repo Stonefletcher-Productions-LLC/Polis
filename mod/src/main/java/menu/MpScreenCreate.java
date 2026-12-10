@@ -312,7 +312,7 @@ final class MpScreenCreate extends GUI.Shadower implements SC {
 			return;
 		}
 		String n = remember(p);
-		LobbySettings settings = new LobbySettings(mp.modes.keys[mode], players.get()).withTitles(titles).withCoop(coop);
+		LobbySettings settings = new LobbySettings(mp.modes.keys[mode], players.get(), titles, coop);
 		if (steam) {
 			mp.invites.stop(); // Steam runs once in the process (SOS-103)
 			SteamNode node = SteamNode.host(SteamworksPort::lease, LobbySettings.MAX_PLAYERS); // room for a player joining later (SOS-190); the lobby refuses past its limit

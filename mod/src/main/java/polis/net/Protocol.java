@@ -105,12 +105,6 @@ public final class Protocol {
                     out.writeBoolean(w.settings().fromSave() != null);
                     if (w.settings().fromSave() != null)
                         out.writeUTF(w.settings().fromSave());
-                    LobbySettings.Resume resume = w.settings().resume();
-                    out.writeBoolean(resume != null);
-                    if (resume != null) {
-                        writeCampaign(out, resume.campaign());
-                        out.writeInt(resume.number());
-                    }
                 }
                 case Message.Roster r -> {
                     out.writeByte(ROSTER);
@@ -130,10 +124,7 @@ public final class Protocol {
                     for (String line : f.detail())
                         out.writeUTF(line);
                 }
-                case Message.Start s -> {
-                    out.writeByte(START);
-                    out.writeBoolean(s.freezeMissing());
-                }
+                case Message.Start s -> out.writeByte(START);
                 case Message.Running r -> {
                     out.writeByte(RUNNING);
                     out.writeBoolean(r.returning());
@@ -455,7 +446,7 @@ public final class Protocol {
             case WELCOME -> new Message.Welcome(in.readInt(), settings(in));
             case ROSTER -> roster(in);
             case REFUSED -> new Message.Refused(refusal(in.readUnsignedByte()), refusalDetail(in));
-            case START -> new Message.Start(in.readBoolean());
+            case START -> new Message.Start();
             case RUNNING -> new Message.Running(in.readBoolean());
             case LEAVE -> new Message.Leave();
             case MAP_BUILD -> new Message.MapBuild(number(in, "build"), size(in));
@@ -570,11 +561,8 @@ public final class Protocol {
         TitlesMode titles = titles(in);
         boolean coop = in.readBoolean();
         String fromSave = in.readBoolean() ? in.readUTF() : null;
-        LobbySettings.Resume resume = null;
         try {
-            if (in.readBoolean())
-                resume = new LobbySettings.Resume(campaign(in), in.readInt());
-            return new LobbySettings(difficulty, max, resume, titles, coop, fromSave);
+            return new LobbySettings(difficulty, max, titles, coop, fromSave);
         } catch (IllegalArgumentException e) {
             throw new IOException(e.getMessage(), e);
         }

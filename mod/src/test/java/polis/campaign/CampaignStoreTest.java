@@ -28,6 +28,11 @@ public class CampaignStoreTest {
                 false);
     }
 
+    /** This campaign with these players: the record's flags, which no code sets any more. */
+    private static Campaign withPlayers(Campaign c, Campaign.Player... players) {
+        return new Campaign(c.id(), c.name(), c.seed(), c.difficulty(), List.of(players), c.titles(), c.coop());
+    }
+
     @Test
     void aRecordReadsBackAsItWasWritten() {
         CampaignRecord r = record(3, CampaignRecord.Kind.AUTO, 1_700_000_000_000L);
@@ -37,13 +42,13 @@ public class CampaignStoreTest {
 
     @Test
     void aRemovedPlayerStaysListedAndIsKeptByTheRecord() {
-        Campaign c = CAMPAIGN_FOR_TESTS.removing(java.util.Set.of(0));
+        Campaign c = withPlayers(CAMPAIGN_FOR_TESTS, new Campaign.Player(-5, "Ann", 0, true), CAMPAIGN_FOR_TESTS.players().get(1));
         assertEquals(List.of(new Campaign.Player(-5, "Ann", 0, true), CAMPAIGN_FOR_TESTS.players().get(1)), c.players());
-        assertEquals(List.of(CAMPAIGN_FOR_TESTS.players().get(1)), c.playing(), "a resume waits only for Bob");
-        assertEquals(c, c.removing(java.util.Set.of(0)), "removing twice changes nothing");
+        assertEquals(List.of(CAMPAIGN_FOR_TESTS.players().get(1)), c.playing());
         CampaignRecord r = new CampaignRecord(c, 4, CampaignRecord.Kind.AUTO, 9, 1, "b.save", 77, false);
         assertEquals(r, CampaignRecord.fromText(r.toText()));
-        CampaignRecord e = new CampaignRecord(c.eliminating(1), 5, CampaignRecord.Kind.AUTO, 9, 1, "b.save", 77, false);
+        Campaign eliminated = withPlayers(c, c.players().get(0), new Campaign.Player(0x7FFF_0000_0000_0001L, "Bob=1", 1, true, true));
+        CampaignRecord e = new CampaignRecord(eliminated, 5, CampaignRecord.Kind.AUTO, 9, 1, "b.save", 77, false);
         assertTrue(e.campaign().inSlot(1).eliminated());
         assertEquals(e, CampaignRecord.fromText(e.toText()));
     }
@@ -93,25 +98,24 @@ public class CampaignStoreTest {
         CampaignRecord r = new CampaignRecord(c, 3, CampaignRecord.Kind.SAVE, 5, 1, "a.save", 77, true);
         assertTrue(r.toText().contains("coop=true\n"));
         assertEquals(r, CampaignRecord.fromText(r.toText()));
-        assertTrue(c.freezing(java.util.Set.of(1)).coop());
-        assertTrue(c.eliminating(1).coop());
         CampaignRecord v6 = CampaignRecord.fromText(r.toText().replace("format=7", "format=6").replace("coop=true\n", ""));
         assertFalse(v6.campaign().coop());
     }
 
-    /** SOS-194: a frozen player stays listed, no resume waits for them, and the record keeps them; format 3 has none. */
+    /** SOS-194: a frozen player stays listed, and the record keeps them; format 3 has none. */
     @Test
-    void aFrozenPlayerIsKeptByTheRecordAndNoResumeWaitsForThem() {
-        Campaign c = CAMPAIGN_FOR_TESTS.freezing(java.util.Set.of(1));
+    void aFrozenPlayerIsKeptByTheRecord() {
+        Campaign c = withPlayers(CAMPAIGN_FOR_TESTS, CAMPAIGN_FOR_TESTS.players().get(0),
+                new Campaign.Player(0x7FFF_0000_0000_0001L, "Bob=1", 1, false, false, true));
         assertTrue(c.inSlot(1).frozen());
         assertFalse(c.inSlot(1).removed());
         assertFalse(c.inSlot(1).refused(), "a frozen player isn't removed");
-        assertEquals(List.of(CAMPAIGN_FOR_TESTS.players().get(0)), c.playing(), "a resume waits only for Ann");
-        assertEquals(List.of(), Campaign.missingSlots(c, List.of(0)), "nobody is missing, so nobody is removed at the start");
+        assertEquals(List.of(CAMPAIGN_FOR_TESTS.players().get(0)), c.playing());
         CampaignRecord r = new CampaignRecord(c, 6, CampaignRecord.Kind.SAVE, 9, 0, "a.save", 77, false);
         assertEquals(r, CampaignRecord.fromText(r.toText()));
-        Campaign removed = c.removing(java.util.Set.of(1));
-        assertTrue(removed.inSlot(1).removed(), "the host can remove a frozen player for good");
+        Campaign removed = withPlayers(c, c.players().get(0),
+                new Campaign.Player(0x7FFF_0000_0000_0001L, "Bob=1", 1, true));
+        assertTrue(removed.inSlot(1).removed());
         assertFalse(removed.inSlot(1).frozen());
         CampaignRecord old = record(2, CampaignRecord.Kind.SAVE, 5);
         String v3 = old.toText().replace("format=7", "format=3").replace("coop=false\n", "").replace("titles=NONE\n", "").replaceAll("player\\.\\d+\\.frozen=false\n", "")
@@ -131,7 +135,7 @@ public class CampaignStoreTest {
     @Test
     void aRemovedPlayerAddedAgainKeepsTheirOldEntry() {
         Campaign c = new Campaign(9, "Ann's campaign", 1, "normal", List.of(new Campaign.Player(1, "Ann", 0),
-                new Campaign.Player(2, "Bob", 1), new Campaign.Player(3, "Cid", 2))).removing(java.util.Set.of(2));
+                new Campaign.Player(2, "Bob", 1), new Campaign.Player(3, "Cid", 2, true)));
         Campaign again = c.adding(3, "Cid the Second", 5);
         assertEquals(List.of(new Campaign.Player(1, "Ann", 0), new Campaign.Player(2, "Bob", 1),
                 new Campaign.Player(3, "Cid", 2, true), new Campaign.Player(3, "Cid the Second", 5)), again.players());
@@ -141,7 +145,8 @@ public class CampaignStoreTest {
         CampaignRecord r = new CampaignRecord(again, 7, CampaignRecord.Kind.AUTO, 9, 5, "c.save", 77, true);
         assertEquals(r, CampaignRecord.fromText(r.toText()), "the record round trip, with both entries");
 
-        Campaign removedAgain = again.removing(java.util.Set.of(5));
+        Campaign removedAgain = withPlayers(again, again.players().get(0), again.players().get(1), again.players().get(2),
+                new Campaign.Player(3, "Cid the Second", 5, true));
         assertEquals(new Campaign.Player(3, "Cid the Second", 5, true), removedAgain.player(3), "every entry refused: the last");
         Campaign third = removedAgain.adding(3, "Cid the Third", 7);
         assertEquals(3, third.players().stream().filter(p -> p.key() == 3).count());
@@ -154,11 +159,11 @@ public class CampaignStoreTest {
         assertThrows(IllegalArgumentException.class, () -> c.adding(4, "Dan", 2), "a removed player's slot, another key");
         assertThrows(IllegalArgumentException.class, () -> c.adding(3, "Cid", 2), "a removed player's slot, their key");
         assertThrows(IllegalArgumentException.class, () -> c.adding(4, "Dan", 1), "a playing player's slot");
-        Campaign eliminated = c.eliminating(1);
+        Campaign eliminated = withPlayers(c, c.players().get(0), new Campaign.Player(2, "Bob", 1, true, true));
         assertThrows(IllegalArgumentException.class, () -> eliminated.adding(2, "Bob", 5), "an eliminated player's key");
         assertThrows(IllegalArgumentException.class, () -> new Campaign(1, "x", 1, "normal",
                 List.of(new Campaign.Player(1, "A", 0), new Campaign.Player(1, "A", 1, true, true))), "a playing and an eliminated entry");
-        Campaign frozen = c.freezing(java.util.Set.of(1));
+        Campaign frozen = withPlayers(c, c.players().get(0), new Campaign.Player(2, "Bob", 1, false, false, true));
         assertThrows(IllegalArgumentException.class, () -> frozen.adding(2, "Bob", 5), "a frozen player's key");
         assertThrows(IllegalArgumentException.class, () -> frozen.adding(4, "Dan", 1), "a frozen player's slot");
     }

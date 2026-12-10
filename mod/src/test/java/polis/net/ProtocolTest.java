@@ -12,6 +12,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import polis.campaign.Campaign;
 import polis.campaign.CampaignRecord;
 import polis.campaign.CampaignStoreTest;
 import polis.campaign.SaveOrder;
@@ -35,15 +36,14 @@ class ProtocolTest {
             new Message.Welcome(3, new LobbySettings("hard", 16)),
             new Message.Welcome(5, new LobbySettings("hard", 16)),
             new Message.Welcome(6, new LobbySettings("hard", 16).withTitles(polis.setup.TitlesMode.HOST)),
-            new Message.Welcome(7, new LobbySettings("hard", 4).withCoop(true)),
+            new Message.Welcome(7, new LobbySettings("hard", 4, polis.setup.TitlesMode.NONE, true)),
             new Message.Welcome(8, new LobbySettings("hard", 4).withFromSave("Jamtopia, save 3")),
             new Message.Roster(List.of(new LobbyPlayer(0, "Ann", true), new LobbyPlayer(5, "Bøb", false))),
             new Message.Refused(Refusal.FULL),
             new Message.Hello("Bob", 7L, new Builds("0.71.44", 1, 2, new GameFiles(-5, List.of(
                     new GameFiles.Mod("SOSDET", "1.0-beta", 11), new GameFiles.Mod("Région rework", "0.71.44.17", Long.MIN_VALUE))))),
             new Message.Refused(Refusal.WRONG_FILES, List.of("Mod 'X' 1.2: you have it enabled, the host doesn't.", "")),
-            new Message.Start(false),
-            new Message.Start(true),
+            new Message.Start(),
             new Message.Leave(),
             new Message.MapBuild(1, 512),
             new Message.BuildReady(Integer.MAX_VALUE),
@@ -82,14 +82,14 @@ class ProtocolTest {
             new Message.Chat(0, "x".repeat(polis.session.Chat.MAX_TEXT)),
             new Message.Resync(1, 0, 0, 1, new byte[0]),
             new Message.Resync(Integer.MAX_VALUE, Long.MAX_VALUE, 2, 3, new byte[Pieces.PIECE_BYTES]),
-            new Message.Welcome(3, LobbySettings.resuming(new LobbySettings.Resume(CampaignStoreTest.CAMPAIGN_FOR_TESTS, 12))),
             new Message.SaveAt(new SaveOrder(1, 0, CampaignRecord.Kind.SAVE, 0, CampaignStoreTest.CAMPAIGN_FOR_TESTS, false)),
             new Message.SaveAt(new SaveOrder(Integer.MAX_VALUE, Long.MAX_VALUE, CampaignRecord.Kind.AUTO, 10, CampaignStoreTest.CAMPAIGN_FOR_TESTS, true)),
             new Message.Saved(2, Long.MIN_VALUE, ""),
             new Message.Saved(2, 0, "past the save step"),
             new Message.SaveDone(5, ""),
             new Message.SaveAt(new SaveOrder(6, 90, CampaignRecord.Kind.AUTO, 3,
-                    CampaignStoreTest.CAMPAIGN_FOR_TESTS.removing(java.util.Set.of(1)), false)),
+                    new Campaign(7, "Ann's campaign", 1, "normal", List.of(new Campaign.Player(1, "Ann", 0, true),
+                            new Campaign.Player(2, "Bob", 1))), false)),
             new Message.RestartCall(0),
             new Message.RestartCall(Long.MAX_VALUE),
             new Message.RestartCall(Message.RestartCall.NEW_WORLD),
@@ -145,7 +145,7 @@ class ProtocolTest {
 
     @Test
     void everyMessageStartsWithTheVersion() {
-        byte[] b = Protocol.encode(new Message.Start(false));
+        byte[] b = Protocol.encode(new Message.Start());
         assertEquals(Protocol.VERSION, ((b[0] & 0xFF) << 8) | (b[1] & 0xFF));
     }
 
@@ -157,7 +157,7 @@ class ProtocolTest {
 
     @Test
     void aVersionOneMessageIsUnsupported() throws IOException {
-        byte[] start = Protocol.encode(new Message.Start(false));
+        byte[] start = Protocol.encode(new Message.Start());
         start[1] = 1;
         assertEquals(new Message.Unsupported(1), Protocol.decode(start));
     }

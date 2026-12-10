@@ -342,7 +342,7 @@ public final class MpAutopilot {
 	}
 
 	/**
-	 * A new game's settings, or with {@code resume=1} the newest campaign save's, as Load Saved Lobby hosts it; with
+	 * A new game's settings, or with {@code resume=1} the newest co-op campaign save's, as Load Saved Lobby hosts it; with
 	 * {@code fromsave}, co-op from that game save, as Create Lobby's Co-op from a save hosts it (spec §5 Co-op).
 	 */
 	private LobbySettings hostSettings(MpMenu mp) {
@@ -351,16 +351,19 @@ public final class MpAutopilot {
 		if (!resume)
 			// as Create Lobby: the remembered mode, or the game's first when none is (a fresh profile)
 			return new LobbySettings(difficulty.isEmpty() ? mp.modes.keys[mp.modes.index(mp.prefs.difficulty)] : difficulty,
-					Math.max(players, 2)).withTitles(titles).withCoop(coop);
+					Math.max(players, 2), titles, coop);
 		List<CampaignRecord> all = MpSaves.store().all();
 		if (all.isEmpty())
 			throw new IllegalStateException("Polis: " + VARIABLE + " resume=1, but this data folder has no campaign save");
-		CampaignRecord r = all.get(0);
-		event("resume", "\"campaign\":\"" + Long.toHexString(r.campaign().id()) + "\",\"number\":" + r.number() + ",\"file\":\""
-				+ clean(r.file()) + "\",\"coop\":" + r.campaign().coop());
-		if (r.campaign().coop()) // spec §5 Co-op: a co-op campaign resumes from this PC's save, whoever joins
+		for (CampaignRecord r : all) {
+			if (!r.campaign().coop())
+				continue; // a game of separate cities: this build doesn't play it
+			event("resume", "\"campaign\":\"" + Long.toHexString(r.campaign().id()) + "\",\"number\":" + r.number() + ",\"file\":\""
+					+ clean(r.file()) + "\",\"coop\":true");
+			// spec §5 Co-op: a co-op campaign resumes from this PC's save, whoever joins
 			return coopSettings(() -> MpCoopSave.ofCampaign(mp, r));
-		return LobbySettings.resuming(new LobbySettings.Resume(r.campaign(), r.number()));
+		}
+		throw new IllegalStateException("Polis: " + VARIABLE + " resume=1, but this data folder has no co-op campaign save");
 	}
 
 	/** Co-op from the game save {@code fromsave} names, in vanilla's saves folder (spec §5 Co-op). */
@@ -418,7 +421,7 @@ public final class MpAutopilot {
 			return;
 		if (host && s.canStart() && s.players().size() >= players && System.nanoTime() - lobbyAt >= startAfterNanos
 				&& first("started")) {
-			s.start(false);
+			s.start();
 			event("started", "\"players\":" + s.players().size());
 		}
 	}

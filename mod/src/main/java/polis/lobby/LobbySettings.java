@@ -1,6 +1,5 @@
 package polis.lobby;
 
-import polis.campaign.Campaign;
 import polis.setup.TitlesMode;
 
 /**
@@ -8,24 +7,14 @@ import polis.setup.TitlesMode;
  *
  * @param difficulty key of a vanilla difficulty mode (a file in the game's player/mode folder)
  * @param maxPlayers player limit, 2 to 16 (spec §3)
- * @param resume the campaign save the lobby resumes (spec §11, SOS-64), or null for a new game
- * @param titles which titles the factions hold (spec §5 Titles); a resume's are its campaign's
+ * @param titles which titles the factions hold (spec §5 Titles)
  * @param coop co-op (spec §5 Co-op): every player plays the one city the host founds, in lockstep; only the host picks
  *        a faction and places the landing party. A co-op campaign resumes as a co-op game from its save ({@code fromSave})
  * @param fromSave co-op from a save (spec §5 Co-op): the name of the game save the host's city stands in, which the
  *        host sends every PC at the start, instead of a new world; or a co-op campaign's save it resumes from. Null for
  *        a new world
  */
-public record LobbySettings(String difficulty, int maxPlayers, Resume resume, TitlesMode titles,
-        boolean coop, String fromSave) {
-
-    /** A campaign save to resume: only its players can join, and every PC loads its own save of that number. */
-    public record Resume(Campaign campaign, int number) {
-        public Resume {
-            if (number < 1)
-                throw new IllegalArgumentException("Polis: resume of campaign save " + number);
-        }
-    }
+public record LobbySettings(String difficulty, int maxPlayers, TitlesMode titles, boolean coop, String fromSave) {
 
     public static final int MIN_PLAYERS = 2;
     public static final int MAX_PLAYERS = 16;
@@ -42,13 +31,8 @@ public record LobbySettings(String difficulty, int maxPlayers, Resume resume, Ti
             throw new IllegalArgumentException("Polis: lobby has no difficulty");
         if (maxPlayers < MIN_PLAYERS || maxPlayers > MAX_PLAYERS)
             throw new IllegalArgumentException("Polis: player limit " + maxPlayers + " is outside " + MIN_PLAYERS + ".." + MAX_PLAYERS);
-        if (resume != null && resume.campaign().players().size() != maxPlayers)
-            throw new IllegalArgumentException("Polis: a resume of " + resume.campaign().players().size()
-                    + " players in a lobby of " + maxPlayers);
         if (titles == null)
             throw new IllegalArgumentException("Polis: lobby without a titles setting");
-        if (coop && resume != null)
-            throw new IllegalArgumentException("Polis: a co-op campaign resumes from its save, as co-op from a save");
         if (fromSave != null && !coop)
             throw new IllegalArgumentException("Polis: only a co-op lobby starts from a save");
         if (fromSave != null && (fromSave.isEmpty() || fromSave.length() > MAX_FROM_SAVE))
@@ -56,34 +40,18 @@ public record LobbySettings(String difficulty, int maxPlayers, Resume resume, Ti
     }
 
     /** Settings with these titles, from no save. */
-    public LobbySettings(String difficulty, int maxPlayers, Resume resume, TitlesMode titles, boolean coop) {
-        this(difficulty, maxPlayers, resume, titles, coop, null);
-    }
-
-    /** Settings with these titles, not co-op. */
-    public LobbySettings(String difficulty, int maxPlayers, Resume resume, TitlesMode titles) {
-        this(difficulty, maxPlayers, resume, titles, false);
+    public LobbySettings(String difficulty, int maxPlayers, TitlesMode titles, boolean coop) {
+        this(difficulty, maxPlayers, titles, coop, null);
     }
 
     /** A new game's lobby. */
     public LobbySettings(String difficulty, int maxPlayers) {
-        this(difficulty, maxPlayers, null, TitlesMode.NONE);
-    }
-
-    /** The lobby resuming {@code resume}: the campaign's difficulty and players. */
-    public static LobbySettings resuming(Resume resume) {
-        return new LobbySettings(resume.campaign().difficulty(), resume.campaign().players().size(), resume,
-                resume.campaign().titles());
+        this(difficulty, maxPlayers, TitlesMode.NONE, false);
     }
 
     /** These settings with {@code mode}'s titles (spec §5 Titles). */
     public LobbySettings withTitles(TitlesMode mode) {
-        return new LobbySettings(difficulty, maxPlayers, resume, mode, coop, fromSave);
-    }
-
-    /** These settings with co-op on or off (spec §5 Co-op). */
-    public LobbySettings withCoop(boolean on) {
-        return new LobbySettings(difficulty, maxPlayers, resume, titles, on, fromSave);
+        return new LobbySettings(difficulty, maxPlayers, mode, coop, fromSave);
     }
 
     /**
@@ -92,6 +60,6 @@ public record LobbySettings(String difficulty, int maxPlayers, Resume resume, Ti
      */
     public LobbySettings withFromSave(String save) {
         String name = save == null || save.length() <= MAX_FROM_SAVE ? save : save.substring(0, MAX_FROM_SAVE);
-        return new LobbySettings(difficulty, maxPlayers, resume, titles, coop || save != null, name);
+        return new LobbySettings(difficulty, maxPlayers, titles, coop || save != null, name);
     }
 }

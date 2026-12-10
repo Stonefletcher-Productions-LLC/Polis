@@ -9,7 +9,6 @@ import game.GAME;
 import game.save.GameLoader;
 import snake2d.CORE_STATE;
 import polis.campaign.Campaign;
-import polis.campaign.CampaignRecord;
 import polis.game.EnginePlay;
 import polis.game.WorldSetupAdapter;
 import polis.lobby.LobbyPlayer;
@@ -24,30 +23,17 @@ import polis.setup.FactionStep;
  * world; the session holds at step 0. Then every PC's human is set (PC number = slot), a joining PC makes its own city
  * at its capital (the save holds the host's), and this PC reports its world hash. The session reaches the loaded game
  * through this object, the panel it shows and the per-frame {@link MpPlay}, never through a static.
- *
- * <p>At a rejoin's restart (SOS-195) every PC loads its own save, the returning PC its latest, where its city froze;
- * then every PC loads the host's world into its game and the frozen slot thaws, before the world hash goes to the host.
  */
 public final class MpWorldLoad implements CORE_STATE.Constructor {
 
 	private final SetupSession setup;
-	/** A new game's world, from the host; null when a campaign resumes. */
+	/** The world or save every PC loads, from the host. */
 	private final byte[] save;
-	/** The campaign save this PC resumes from (SOS-64); null for a new game. */
-	private final CampaignRecord resumed;
 	private final WorldSetupAdapter game = new WorldSetupAdapter();
 
 	public MpWorldLoad(SetupSession setup, byte[] save) {
 		this.setup = setup;
 		this.save = save.clone();
-		this.resumed = null;
-	}
-
-	/** A resumed campaign: this PC loads its own save of {@code record}, its city in it; the host compares the worlds. */
-	MpWorldLoad(SetupSession setup, CampaignRecord record) {
-		this.setup = setup;
-		this.save = null;
-		this.resumed = record;
 	}
 
 	@Override
@@ -75,19 +61,16 @@ public final class MpWorldLoad implements CORE_STATE.Constructor {
 		// co-op from a save (spec §5 Co-op) has no map: its seed is the save's, the same on every PC; a PC joining the
 		// running co-op game takes the host's session's seed and start, and the save is the host's game at the join
 		Message.CoopEnter late = setup.coopEnter();
-		int seed = late != null ? late.seed() : resumed != null ? resumed.campaign().seed()
-				: setup.fromSave() ? Campaign.seedOf(save) : setup.choices().seed();
-		// every PC names the same start: the host's world, or the campaign's save
-		long startId = late != null ? late.startId() : resumed == null ? WorldSetupAdapter.startId(save)
-				: resumed.campaign().id() ^ resumed.number();
-		Path file = save != null ? game.saveFile(save) : game.savePath(resumed.file());
+		int seed = late != null ? late.seed() : setup.fromSave() ? Campaign.seedOf(save) : setup.choices().seed();
+		// every PC names the same start: the host's world, or the co-op save
+		long startId = late != null ? late.startId() : WorldSetupAdapter.startId(save);
+		Path file = game.saveFile(save);
 		game.beginSession(setup.isHost(), f.slotOf(setup.localPlayerId()), startId, seed, setup.coop());
 		CORE_STATE view;
 		try {
 			view = new GameLoader(file).getState();
 		} finally {
-			if (save != null)
-				game.deleteSaveFile(file);
+			game.deleteSaveFile(file);
 		}
 		boolean rejoin = false;
 		boolean newcomer = false;
@@ -97,21 +80,19 @@ public final class MpWorldLoad implements CORE_STATE.Constructor {
 			// From a save the city stands: nobody lands
 			if (setup.isHost() && !setup.fromSave())
 				game.openLanding();
-		} else if (resumed == null && !setup.isHost()) {
+		} else if (!setup.isHost()) {
 			FactionPick own = ownPick(f);
 			game.ownCity(own.x(), own.y());
 		}
-		if (resumed == null && !setup.coop())
+		if (!setup.coop())
 			game.openLanding();
 		if (rejoin) {
 			throw new IllegalStateException("Polis: a rejoin's restart is gone");
 		}
 		log.line("own city: " + game.activeEntries() + " entry points active"); // none: no roads (SOS-75)
 		setup.worldLoaded(game.worldHash());
-		if (resumed != null) // a resumed city stands already: no landing party to place, so the rows say ready (SOS-163)
-			setup.startSpot();
-		log.line(String.format(Locale.ROOT, "world loaded in %.1f s%s: map seed %d, this PC's slot %d, world hash %016x",
-				(System.nanoTime() - t) / 1e9, resumed == null ? "" : " from campaign save " + resumed.number() + " (" + resumed.file() + ")",
+		log.line(String.format(Locale.ROOT, "world loaded in %.1f s: map seed %d, this PC's slot %d, world hash %016x",
+				(System.nanoTime() - t) / 1e9,
 				seed, f.slotOf(setup.localPlayerId()), game.worldHash()));
 		if (autopilot != null) {
 			autopilot.loaded(game.worldHash());

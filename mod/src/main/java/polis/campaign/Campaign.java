@@ -4,7 +4,6 @@ import java.nio.ByteBuffer;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
 
 import polis.setup.TitlesMode;
@@ -108,37 +107,13 @@ public record Campaign(long id, String name, int seed, String difficulty, List<P
         return last;
     }
 
-    /** The players neither removed nor frozen: the ones a resume waits for. */
+    /** The players neither removed nor frozen. */
     public List<Player> playing() {
         List<Player> in = new ArrayList<>();
         for (Player p : players)
             if (!p.removed() && !p.frozen())
                 in.add(p);
         return in;
-    }
-
-    /** This campaign with the frozen player in {@code slot} back (spec §11 Freezing a player, SOS-195). */
-    public Campaign thawing(int slot) {
-        List<Player> now = new ArrayList<>(players.size());
-        for (Player p : players)
-            now.add(p.slot() == slot && p.frozen() ? new Player(p.key(), p.name(), p.slot()) : p);
-        return new Campaign(id, name, seed, difficulty, now, titles, coop);
-    }
-
-    /** This campaign with the players in {@code slots} frozen (spec §11 Freezing a player, SOS-194). */
-    public Campaign freezing(Collection<Integer> slots) {
-        List<Player> now = new ArrayList<>(players.size());
-        for (Player p : players)
-            now.add(slots.contains(p.slot()) && !p.removed() ? new Player(p.key(), p.name(), p.slot(), false, false, true) : p);
-        return new Campaign(id, name, seed, difficulty, now, titles, coop);
-    }
-
-    /** This campaign with the players in {@code slots} removed (spec §11 Removing a player); a frozen one too, for good. */
-    public Campaign removing(Collection<Integer> slots) {
-        List<Player> now = new ArrayList<>(players.size());
-        for (Player p : players)
-            now.add(slots.contains(p.slot()) && !p.removed() ? new Player(p.key(), p.name(), p.slot(), true, false) : p);
-        return new Campaign(id, name, seed, difficulty, now, titles, coop);
     }
 
     /**
@@ -171,29 +146,12 @@ public record Campaign(long id, String name, int seed, String difficulty, List<P
         return new Campaign(id, this.name, seed, difficulty, now, titles, coop);
     }
 
-    /** This campaign with the player in {@code slot} eliminated (spec §9): they may come back as a spectator. */
-    public Campaign eliminating(int slot) {
-        List<Player> now = new ArrayList<>(players.size());
-        for (Player p : players)
-            now.add(p.slot() == slot ? new Player(p.key(), p.name(), p.slot(), true, true) : p);
-        return new Campaign(id, name, seed, difficulty, now, titles, coop);
-    }
-
     /** The player in {@code slot}, or null. */
     public Player inSlot(int slot) {
         for (Player p : players)
             if (p.slot() == slot)
                 return p;
         return null;
-    }
-
-    /** The slots of {@code c}'s players still playing that aren't among {@code present}: a resume's missing players. */
-    public static List<Integer> missingSlots(Campaign c, Collection<Integer> present) {
-        List<Integer> out = new ArrayList<>();
-        for (Player p : c.playing())
-            if (!present.contains(p.slot()))
-                out.add(p.slot());
-        return out;
     }
 
     /** A first game's campaign id, as its start id: the first 8 bytes of the world save's SHA-256, the same on every PC. */
