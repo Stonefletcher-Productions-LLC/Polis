@@ -6,12 +6,12 @@ Work from `E:\Other_DevWork\SoSMP\SOSGSGMP\docs\workshop\`. `workshop_build.mod.
 
 ## Before the first upload
 
-- [ ] The engine builds from the commit you mean to ship: `E:\GameModding\Songs-of-Syx-Deterministic-Engine\build\mod\SOSDET` (`_Info.txt`, `V71\script\SOSDET.jar`). It is not uploaded: the mod build takes it.
-- [ ] The mod builds from the matching commit and its output is at `E:\Other_DevWork\SoSMP\SOSGSGMP\build\mod\Polis` (`_Info.txt`, `V71\script\Polis.jar`). That jar holds both halves.
+- [ ] The working tree is clean at the commit you mean to ship, and `gradlew.bat build` passes: it builds the engine subproject, runs both test suites, merges the two halves and records `Engine-Commit` and `Mod-Commit` in the jar's manifest.
+- [ ] The mod builds to `E:\Other_DevWork\SoSMP\SOSGSGMP\build\mod\Polis` (`_Info.txt`, `V71\script\Polis.jar`). That jar holds both halves.
 - [ ] The build's conflict check passed: no entry appears in both the engine jar and the mod's own classes with different bytes, and neither side brings a game class the other replaces.
 - [ ] The mod is the co-op-only build. The old separate-city lobby choice is gone before this item is published.
-- [ ] `docs\assets\polis-workshop.jpg` exists. Steam needs a real preview file; the Workshop preview is normally square. `docs\assets\polis-hero.jpg` exists as source art, so make the square image from it.
-- [ ] The description carries the open-source line and both repository links: `https://github.com/Stonefletcher-Productions-LLC/Polis` and `https://github.com/Stonefletcher-Productions-LLC/Songs-of-Syx-Deterministic-Engine`.
+- [ ] `docs\assets\polis-workshop.jpg` exists. Steam needs a real preview file; `docs\assets\polis-hero.jpg` exists as source art, so make the square image from it.
+- [ ] The description carries the open-source line and the one repository link, `https://github.com/Stonefletcher-Productions-LLC/Polis`, with the engine named as the `engine/` subproject.
 - [ ] There is **no** upstream SOSDET item to require. Leave the item page's required items empty.
 - [ ] You know which Steam account owns the item. It should be the account that will keep it; a Workshop item is tied to the account that created it.
 
@@ -40,25 +40,17 @@ SteamCMD then asks for the password and, if Steam Guard is on, a code. Type the 
 
 Keep this SteamCMD console open for the upload and type `quit` when you are done. If you prefer one command, `steamcmd.exe +login <owner-account> +workshop_build_item "<vdf>" +quit` works, but it asks for the password again.
 
-## 3. Build the engine, then the mod
+## 3. Build the one repository
 
-The mod build needs the engine jar, so build the engine first:
-
-```
-cd /d E:\GameModding\Songs-of-Syx-Deterministic-Engine
-gradlew.bat build
-```
-
-The result is `build\mod\SOSDET`. Nothing is uploaded from it; check only that its `_Info.txt` says `NAME: "SOSDET"` and that `V71\script\SOSDET.jar` is newer than the last upload.
-
-Then the mod, pointing at that engine build:
+The engine is the `engine/` subproject, so one command builds both halves and merges them:
 
 ```
 cd /d E:\Other_DevWork\SoSMP\SOSGSGMP
 set SOS_GAME_DIR=D:\SteamLibrary\steamapps\common\Songs of Syx
-set SOSDET_DIR=E:\GameModding\Songs-of-Syx-Deterministic-Engine
 gradlew.bat build
 ```
+
+There is no `SOSDET_DIR` and no sibling engine checkout any more ([ADR 0018](../decisions/0018-one-repository.md)). The build runs the engine's tests, packages `engine/build/mod/SOSDET/V71/script/SOSDET.jar`, and merges it into the mod's jar, failing if the two bring the same class with different bytes.
 
 The result is the mod folder in `build\mod\`. Check its `_Info.txt` says `NAME: "Polis"` and its version matches the one you will put in the changenote. Its jar must contain both `sosdet/` and `polis/` classes; a jar with only one is a packaging failure, so do not upload it.
 
@@ -76,13 +68,28 @@ The template starts at `visibility "3"` (unlisted). That is deliberate: the seco
 
 On the item page (Steam may take a minute to show a new item). If Steam says the account must accept the Workshop Legal Agreement, accept it on the item page before the item can go public:
 
-- Title and description: paste from `polis-item.txt`. Steam BBCode works in the description.
+- Title and description: paste from `polis-item.txt`, or set them from this PC (§5a). Steam BBCode works in the description.
 - Preview image: confirm the one the VDF uploaded, or replace it.
 - **Required items:** leave empty. There is no engine item any more.
 - Visibility: keep unlisted until the verification below passes, then set public.
 - Language: English.
 - Tags: pick what the item page offers for Songs of Syx. At least **Mod**; add **Multiplayer** if it is offered. Check on the item page rather than guessing a tag that the game does not define.
 - Change note: the first entry in the changelog below.
+
+### 5a. Setting the title and description from this PC
+
+SteamCMD creates the item and uploads its content, but it cannot set the item's title or description. Two ways:
+
+1. **Paste, on the item page.** `polis-item.txt` has the title, the short description and the long description in the order the page asks for.
+2. **Through the Steamworks API, with the Steam client running as the item's owner.** A small Java program compiled against the game's own `SongsOfSyx.jar` (which contains steamworks4j and the native libraries) opens the item, sets the title and the description from `docs/workshop/polis-description.txt`, and submits. It needs:
+
+   - the working directory set to the game folder, so the game's `steam_appid.txt` (`1162750`) is found;
+   - the Steam client logged in as the account that owns the item (the same account SteamCMD uploaded with);
+   - the item id from `workshop_build.mod.vdf` (**3853740725**);
+   - the description file read as UTF-8, kept under Steam's **8000-character** limit (the current text is about 7,900);
+   - no visibility change: the program sets the title and the description only, and the item stays unlisted.
+
+   The submission is complete when `onSubmitItemUpdate` returns `OK`; a successful `setItemDescription` return value is not proof. Verify by reading the item details back (`createQueryUGCDetailsRequest` and `getQueryUGCResult`) or by reloading the page while signed in as the owner. The jar's manifest lines `Engine-Commit` and `Mod-Commit` are what make a report traceable to the uploaded build.
 
 ## 6. Verify with two PCs
 
