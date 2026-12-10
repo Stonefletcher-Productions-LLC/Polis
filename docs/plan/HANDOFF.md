@@ -14,6 +14,8 @@ Updated 2026-12-10: after the co-op-only split. This file is the one place for t
 
 **Versions:** network protocol 43 (`Protocol.VERSION`), campaign record format 8 (`CampaignRecord.FORMAT`), data layout 3 (`DataLayout.VERSION`). The mod has 363 tests; the engine 517.
 
+**Beta verification, 2026-12-10.** The [beta ZIP and standalone jar](https://github.com/Stonefletcher-Productions-LLC/Polis/releases/tag/v1.0.0-beta.1) contain the same `Polis.jar` (SHA-256 `9d3af2e67cb1508e62bc7dd59a085d72ba6f3b6fd38ff9dc7775e3ec539fbee4`). All 2,162 class files matched the local build. Both Java suites passed. Two-PC acceptance of this release, including guest panel response, is still open.
+
 **What the mod is:** co-op only, one shared city ([ADR 0016](../decisions/0016-polis-is-coop-only.md)). Two to eight friends run one settlement together on one world; every PC runs the same city and world in lockstep, and only the players' clicks travel between them.
 
 **What works, end to end:**
@@ -43,6 +45,7 @@ Updated 2026-12-10: after the co-op-only split. This file is the one place for t
 
 ## 4. Known issues
 
+- **9 December co-op playtest.** At steps 141450 and 280050 on the pre-split build, the only reported differences were wood and clothing stock tallies. Both resyncs completed. During the same session two host frames took 12.455 s and 10.380 s while the guest waited 11.8 s and 10.0 s. The logs have no timestamps for a guest click and the corresponding panel opening. Recheck panel response separately from shared build orders in the two-PC beta session. The release checklist is in [Workshop verification](../workshop/UPLOAD.md#6-verify-with-two-pcs).
 - **The sally's battle is generated inside the step:** about 11.7 s on the host that every PC waits for (batch 8's B8F; no card).
 - **Steam:** an `Assert( !IsLocked() )` dump now and then on the host as a PC joins (18 between 2026-11-16 and 2026-11-22); nothing seen breaks.
 - **High speeds:** SOS-90 keeps the lockstep windows at half a second of real time at every speed. Two PCs over Radmin held 25x at 400 steps/s, with about 1,000 steps/s to spare, in the runs of 2026-10-31. 250×, and 25× in a late-game city, run only as fast as the slowest PC.

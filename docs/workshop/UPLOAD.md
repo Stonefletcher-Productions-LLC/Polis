@@ -62,7 +62,7 @@ At the SteamCMD prompt:
 workshop_build_item "E:\Other_DevWork\SoSMP\SOSGSGMP\docs\workshop\workshop_build.mod.vdf"
 ```
 
-The template starts at `visibility "3"` (unlisted). That is deliberate: the second PC can subscribe from the item link while the item is not public, and it keeps a half-published item out of the Workshop lists. Private (`2`) would not work for that second account, because only the owner can see a private item.
+The template updates existing item `3853740725` with `visibility "3"` (unlisted). Check both values before uploading. That is deliberate: the second PC can subscribe from the item link while the item is not public, and it keeps a half-published item out of the Workshop lists. Private (`2`) would not work for that second account, because only the owner can see a private item.
 
 ## 4a. Replacing the content without SteamCMD
 
@@ -71,7 +71,7 @@ Once the item exists, the Steamworks API can replace its content, preview, title
 - start an update on the item ([`ISteamUGC::StartItemUpdate`](https://partner.steamgames.com/doc/api/ISteamUGC)),
 - `setItemContent` to the absolute path of `build\mod\Polis` (the folder, not the jar),
 - `setItemPreview` to `docs\assets\polis-workshop.jpg`,
-- `setItemTitle` and `setItemDescription` from `polis-description.txt` (UTF-8, under 8,000 characters),
+- `setItemTitle` from the title in `polis-item.txt` and `setItemDescription` from the matching UTF-8 body in `polis-description.txt`,
 - `submitItemUpdate` and wait for `onSubmitItemUpdate` to report `OK`.
 
 The item's visibility is not touched, so it stays unlisted. SteamCMD is still the way to create a new item, and the account must own the item for either route.
@@ -85,7 +85,7 @@ On the item page (Steam may take a minute to show a new item). If Steam says the
 - **Required items:** leave empty. There is no engine item any more.
 - Visibility: keep unlisted until the verification below passes, then set public.
 - Language: English.
-- Tags: pick what the item page offers for Songs of Syx. At least **Mod**; add **Multiplayer** if it is offered. Check on the item page rather than guessing a tag that the game does not define.
+- Tags: the Songs of Syx catalog offered no multiplayer category on 10 December 2026. The beta uses an empty tag list. Recheck the available categories before public release.
 - Change note: the first entry in the changelog below.
 
 ### 5a. Setting the title and description from this PC
@@ -110,7 +110,7 @@ Do this before changing visibility.
 1. On both PCs, subscribe to the item from its link and wait for Steam to finish downloading. Restart Steam or the game if the launcher does not list it.
 2. In the launcher, enable **Polis**. It is the only entry: there is no engine mod to enable, and enabling a separate SOSDET item as well would make the game refuse multiplayer.
 3. Start the game. If the two PCs have different builds, the game says so at start-up or the lobby refuses the joining PC.
-4. On one PC choose Multiplayer, create lobby, choose the difficulty and map options, then create Steam lobby, or create (Direct IP) for an IP game. On the other, choose join through Steam or join by IP.
+4. On one PC choose Multiplayer → create lobby, then **host a game on Steam** or **host a game (direct IP)**. On the other, choose **join through Steam** or **join by IP**.
 5. In the lobby, compare the **Game files** code: the four characters after `Game files:` must be the same on both PCs. The joining PC is refused, with the difference named, if the code differs.
 6. On both PCs, open the newest play log in `%APPDATA%\songsofsyx\polis\logs` (on an upgraded install, `%APPDATA%\songsofsyx\sosgsgmp\logs` until the main menu moves it) and compare:
    - the `system:` line: the game build and `mods: Polis <version>` must match;
@@ -128,8 +128,8 @@ The owner's rule (2026-12-10): **the item stays unlisted (visibility 3) until th
 
 - the co-op-only split is finished (slices 1–11 of `docs/plan/polis-split.md` merged);
 - the README and Workshop text describe the final build, with no "in progress" notes;
-- the final build passes a two-PC session (host + join, a save, a resume, a desync resync);
-- the depot M12 check (`UIGoodsExport`/`UIGoodsImport`) passes in that session;
+- the final build passes a two-PC session (host + join, a save, a resume, a desync resync). Record both PCs' lobby codes and logs. Have the guest pan, open a panel and place a shared order, and record which actions feel delayed;
+- both players can open the shared city's import and export depots and observe the same price after one player changes it (the former M12 overlap);
 - the item page carries the final title, description, preview and tags.
 
 Until then, keep `visibility "3"` in the build file and on the item page. The second PC can still subscribe from the item link while it is unlisted.

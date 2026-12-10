@@ -2,7 +2,7 @@
 
 One Workshop item for Songs of Syx V71, build 71.44 (Steam app **1162750**).
 
-**Status:** the item text describes the co-op-only release. The repository's split is still landing ([split plan](../plan/polis-split.md)); do not publish until the split is in the build, or the description will promise a game the build does not yet deliver. The mod folder is now `build\mod\Polis` and the data folder is `polis`, with the old `sosgsgmp` folder moved once at the main menu.
+**Status:** the item text describes the co-op-only release. The co-op split is in [the GitHub beta](https://github.com/Stonefletcher-Productions-LLC/Polis/releases/tag/v1.0.0-beta.1). The Workshop item is unlisted pending the two-PC checks below. The mod folder is now `build\mod\Polis` and the data folder is `polis`, with the old `sosgsgmp` folder moved once at the main menu.
 
 | Item | Workshop title | Content folder | Published file id |
 | --- | --- | --- | --- |

@@ -1,7 +1,7 @@
 """Polis batch 13 item 11 + 12 (SOS-222): three games on this PC resume the owner's 2026-11-17 campaign at its save
 of 01:45 (FighterX2500 hosts, Fray2 in slot 1, Adam Smasher in slot 2) and the host views Fray2's city three times.
 
-    python tools\\view11.py [--source DIR] [--mods-from SOSDET_DIR] [--first-run S] [--adam-view S]
+    python tools\\view11.py [--source DIR] [--mods-from POLIS_DIR] [--first-run S] [--adam-view S]
 
     - each game's data folder holds the campaign's record and save of that number, as its player: the host's from the
       source's campaigns, each joiner's from the host's reports of its files (as twopc.py --campaign takes them);
@@ -12,8 +12,7 @@ of 01:45 (FighterX2500 hosts, Fray2 in slot 1, Adam Smasher in slot 2) and the h
     - every game ends at one step (`endat`).
 
 It prints a line per view (held, lost step, or how it ended) and per world desync (its step, and which games wrote
-trace-<step>.txt), then the files to keep. Set APPDATA to a scratch folder holding both mods (gradlew installMod in
-each repository) and the user's profile, as for twopc.py; the campaign comes from the user's own data folder
+trace-<step>.txt), then the files to keep. Set APPDATA to a scratch folder holding Polis (gradlew installMod) and the user's profile, as for twopc.py; the campaign comes from the user's own data folder
 (--source), read only. Test tooling only: nothing here is part of the mod. Never commit the saves.
 """
 import argparse
@@ -212,7 +211,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--source", default=str(pathlib.Path(os.environ["USERPROFILE"]) / "AppData" / "Roaming" / "songsofsyx"),
                     help="the user's own data folder, which holds the campaign's records and the joiners' reports")
-    ap.add_argument("--mods-from", default="", metavar="SOSDET_DIR", help="passed to twopc.py: the branch builds")
+    ap.add_argument("--mods-from", default="", metavar="POLIS_DIR", help="passed to twopc.py: the built Polis checkout")
     ap.add_argument("--first-run", type=int, default=60, metavar="S", help="seconds of play before the first view")
     ap.add_argument("--adam-view", type=int, default=0, metavar="S",
                     help="first the host views Adam Smasher's city this many seconds, as at 01:55 (0: no)")
@@ -220,8 +219,7 @@ def main():
     if pathlib.Path(args.source).resolve() == twopc.REAL.resolve():
         sys.exit("view11: set APPDATA to a scratch folder; --source is the real one, read only")
     if args.mods_from:  # the data folders' mods too, not only those twopc copies at the resume
-        twopc.MOD_DIRS["SOSDET"] = pathlib.Path(args.mods_from) / "build" / "mod" / "SOSDET"
-        twopc.MOD_DIRS["Polis"] = twopc.ROOT / "build" / "mod" / "Polis"
+        twopc.MOD_SOURCE = pathlib.Path(args.mods_from).resolve() / "build" / "mod" / twopc.MOD
     n = prep(pathlib.Path(args.source))
     say("campaign %s, save number %d: the three games resume it" % (CAMPAIGN, n))
     cmd = [sys.executable, str(twopc.ROOT / "tools" / "twopc.py"), "--here", "--local-joiner", "--resume", "--battles",

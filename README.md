@@ -30,7 +30,7 @@ Songs of Syx is a game about running one settlement and watching it grow. Polis 
 
 There is no visiting, no trading between player cities and no second city to manage. You and your friends get one settlement, one treasury, one work queue and one army, and every one of you can touch all of it. Someone plans the housing while someone else digs the mine; a third keeps an eye on the food and a fourth takes the army out.
 
-The important part is what you see. The city in your window is the city, running on your own PC, not a picture sent from the host. Doors open when you click them, and the camera never lags behind your mouse. A slow connection makes the game slower for everyone; it never makes your screen wrong.
+Your PC draws your own view. You can inspect food stocks while a friend lays out a quarry. On a busy PC the interface can still stutter, and shared orders take effect once the host confirms them.
 
 ## One city, shared
 
@@ -45,13 +45,13 @@ The important part is what you see. The city in your window is the city, running
 <td width="33%" valign="top">
 
 <p><b>The same city on every PC</b></p>
-<p>Every player's game runs the whole city, and only your clicks travel between them. You are not watching the host's screen, so the city looks and moves the same for everyone.</p>
+<p>Every player's PC simulates the settlement. Orders to place a room, move troops or change production reach every PC in the same order.</p>
 
 </td>
 <td width="33%" valign="top">
 
-<p><b>Your view never waits</b></p>
-<p>Because the city runs on your own PC, the camera and panels respond at once. The slowest PC sets the game's speed, and that is the only waiting there is.</p>
+<p><b>Your own view</b></p>
+<p>Move the camera and inspect panels independently. On the same map you can see where a friend is pointing by their coloured cursor and name.</p>
 
 </td>
 </tr>
@@ -59,11 +59,11 @@ The important part is what you see. The city in your window is the city, running
 
 ## How it works
 
-Polis uses **deterministic lockstep**. It is the same trick the old RTS games used, and it is the reason the city stays honest.
+Polis uses **deterministic lockstep** to keep a shared city running on several PCs.
 
-Every PC starts from the same save and simulates the same steps, with the same random numbers. Your click becomes a small command with a step number on it. The host confirms the step, and every PC applies the command at that step, in the same order. Only the commands travel between PCs: a few bytes per click, never the city itself. Two PCs that saw the same commands at the same steps end up with the same city, so there is nothing to keep in sync.
+Every PC starts from the same save. When someone gives an order, the host confirms which simulation step it belongs to. All PCs apply it at that step in the same order. A joining player receives a copy of the city, and a resync can transfer it again.
 
-Once every 30 steps, each PC takes a fingerprint of the city and the world and compares it with the others. If they match, play carries on. If they do not, play stops for a moment and the window names the part that differs, so the host can send their game to everyone and you all carry on from the same city again.
+The game checks periodically that the shared state still matches. A difference can be as small as a stock tally. If a world desync appears, the host can choose **Resync** to reload everyone from the host’s copy, or **Save and exit**. Keep the logs so we can see which values differed.
 
 <details>
 <summary><b>What that means at the table</b></summary>
@@ -71,9 +71,9 @@ Once every 30 steps, each PC takes a fingerprint of the city and the world and c
 
 - **No host screen.** Nobody is streaming a picture of their game. A player with a slow PC slows the clock down for everyone; they do not get a blurry city.
 - **Your camera is yours.** Open a panel, pan across the map, read a tooltip: the game does not wait for the network to answer.
-- **Clicks are shared, the mouse is not.** You cannot see another player's cursor. If you both try to place a room on the same tile, one of you gets it and the other is told the tile is taken.
+- **Point things out.** Friends looking at the same map can see your named cursor. Pointing at a tile does not issue an order.
 - **A mismatch is caught early.** A desync is reported with the part of the game that differs, instead of quietly letting two cities drift apart.
-- **Speed is the only common cost.** More players and a bigger late-game city mean a lower comfortable speed; that is the price of everyone running the whole game.
+- **Find a comfortable speed.** A large late-game city takes longer to simulate. Lower the shared speed if a friend struggles to keep up.
 
 </details>
 
@@ -90,7 +90,7 @@ Once every 30 steps, each PC takes a fingerprint of the city and the world and c
 
 ## Install
 
-1. **Subscribe** to Polis on the Steam Workshop, or unzip the [latest release](https://github.com/Stonefletcher-Productions-LLC/Polis/releases/latest) into the game's `mods` folder.
+1. **Download the beta.** Open the [beta release](https://github.com/Stonefletcher-Productions-LLC/Polis/releases/tag/v1.0.0-beta.1), download the mod ZIP under **Assets**, and extract its `Polis` folder into the game’s `mods` folder. If you received a testing link to the unlisted Workshop item, you can subscribe there instead. Use one installation method.
 2. **Enable it** in the Songs of Syx launcher's mod list. Polis is one entry; the deterministic engine it runs on is inside the same item, so there is nothing else to enable and no second item to find.
 3. **Match builds.** Every player runs the same Polis build. The lobby shows a game-files code and refuses a PC whose game, mods or Polis build differ, so a mismatch is caught before the city starts rather than in the middle of a campaign.
 
@@ -98,7 +98,7 @@ Once every 30 steps, each PC takes a fingerprint of the city and the world and c
 <summary><b>Steam Deck, Linux and macOS</b></summary>
 <br>
 
-Polis runs wherever Songs of Syx runs. On the Steam Deck, subscribe and enable it in the launcher as on a desktop, then join over Steam.
+On Steam Deck, install Polis and enable it in the launcher as on a desktop, then join over Steam.
 
 On macOS the game runs under Rosetta on Apple Silicon, and Steam falls back to Valve's relays instead of direct connections. That works, but expect a little more delay than between two Windows PCs. A direct address over a virtual LAN is often quicker.
 
@@ -114,15 +114,15 @@ Polis is built and tested against plain V71. Other mods are allowed when every p
 
 ## Start a game
 
-1. **Host.** In the main menu choose **Multiplayer → create lobby**, then **host a game on Steam** (or **host a game (direct IP)**) and start a new city, or choose **start from a save**.
-2. **Invite.** Friends choose **Join** and pick Steam or the host's address. A Steam invite works anywhere in the main menu.
-3. **Play.** In game, **Esc → Multiplayer** shows the players, the invite, the pause and quick save.
+1. **Host.** Open **Multiplayer → create lobby**. For a new city choose **host a game on Steam** or **host a game (direct IP)**. To bring an existing single-player city, choose **start from a save**.
+2. **Invite.** In a Steam lobby, choose **invite Steam friends**. Friends can accept the invite or open **Multiplayer → join through Steam**. For a direct connection they choose **join by IP** and enter the host’s address and port.
+3. **Start.** Once everyone is in the lobby, the host chooses **start lobby**. During play, the host can use **Esc → Save Campaign** to save for everyone.
 
 <details>
 <summary><b>Over Steam, or by a direct address</b></summary>
 <br>
 
-**Over Steam.** You are Steam friends. The host opens a Steam lobby; the others join through Steam or accept an invite. Steam connects the PCs, so there is no port to forward. On macOS Steam uses Valve's relays, so expect a little more delay than between two Windows PCs.
+**Over Steam.** Steam connects the PCs without port forwarding. On Apple Silicon, the game runs under Rosetta and uses Valve’s relays.
 
 **By address.** The host's TCP port **47510** must be reachable: open a port on the router, or use a virtual LAN such as Radmin VPN, Tailscale or ZeroTier. The host picks the direct option in create lobby; the others join by that address.
 
@@ -146,7 +146,7 @@ You can ask to join at any time, including coming back after a drop. The host ac
 
 **Saving and resuming.** The host's **Save Campaign** writes the campaign for every player, and the host autosaves as well. **Load Saved Lobby** lists a co-op campaign's saves: host one to resume, and anyone can join, whether or not they played it before. Saves are tied to the build that wrote them, so finish a campaign on the version it started with.
 
-**Coming and going.** A player who leaves or drops out does not stop the city: the others play on, and the absent player's city carries on without them. When they come back, the host accepts them and everyone loads the host's city once. There is no AI taking over for an absent player.
+**Coming and going.** If a guest leaves, the others can keep playing the shared city. When the host accepts a returning player, everyone loads the host’s city once.
 
 **The host.** The host runs the lobby and confirms the steps. There is no host migration: if the host leaves, the campaign saves on every PC and the session ends, and one of you hosts it again from that save.
 
@@ -159,7 +159,7 @@ You can ask to join at any time, including coming back after a drop. The host ac
 - **No host migration.** The host must stay; if they leave, the session ends at the last save.
 - **No anti-cheat.** Every PC runs the game, so play with friends you trust.
 - **A desync inside a battle** cannot be resynced yet.
-- **Other mods are untested.** They work when every player has the same ones, but Polis is built and tested against plain V71 only.
+- **Other mods are untested.** All players need matching mods. If you see a crash or desync, try again with only Polis enabled.
 - **Saves are tied to a build.** Keep every PC on the same version of Polis and finish a campaign on the build it started with.
 
 ## If something goes wrong
@@ -169,7 +169,7 @@ You can ask to join at any time, including coming back after a drop. The host ac
 | **The lobby refuses a friend** | The game, the mod or another mod differs. The lobby names what differs; make the builds match. |
 | **A window says the city no longer matches** | A desync. It names the part that differs. The host sends their game to everyone and play carries on from there. |
 | **A friend cannot reach the host by address** | TCP port **47510** is not open, or a firewall is blocking it. Try Steam, a virtual LAN, or open the port. |
-| **The game runs slowly with friends** | The slowest PC is setting the pace, and a very large late-game city is heavy. Lower the speed; the clock does not go faster than the slowest PC can simulate. |
+| **The game or the menus feel slow** | Try lowering the shared speed. If clicks still feel delayed, note which panel or action was affected, whether the host saw it too, and the approximate time so we can compare the logs. |
 | **A battle desyncs** | Reload the campaign's last save and fight it again; battles cannot be resynced in place yet. |
 | **The game crashed** | Send the logs below. They are the fastest way to a fix. |
 
@@ -211,5 +211,7 @@ Polis is an unofficial mod, not affiliated with Gamatron AB.
 <br>
 
 [stonefletcher.com](https://stonefletcher.com) · [GitHub](https://github.com/Stonefletcher-Productions-LLC) · [itch.io](https://stonefletcher-productions.itch.io/)
+
+<img src="docs/assets/polis-icon.jpg" width="96" alt="Polis shield">
 
 </div>

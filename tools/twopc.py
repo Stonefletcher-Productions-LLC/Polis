@@ -5,7 +5,7 @@ on a second PC (joiner), through the menu, the map, the factions, the load, the 
     set SOSGSGMP_HOST_ADDRESS=26.x.x.x       this PC's address as the second PC reaches it
     python tools\\twopc.py --steps 3600 --tag T1
 
-Each PC gets its own data folder (both mods on, its own settings), as SOSDET's rig makes them; the games run with
+Each PC gets its own data folder (Polis enabled, its own settings), as SOSDET's rig makes them; the games run with
 SOSGSGMP_AUTOPILOT set, write their milestones to polis\\autopilot\\events.jsonl and quit at the last step. The runner
 prints both PCs' events as they come and says whether both reached the end with the same hashes. Test tooling only:
 nothing here is part of the mod.
@@ -27,10 +27,9 @@ INST = ROOT / "build" / "twopc" / "inst"
 RUNS = ROOT / "build" / "twopc" / "runs"
 REAL = pathlib.Path(os.environ["APPDATA"]) / "songsofsyx"
 GAME = pathlib.Path(os.environ["SOS_GAME_DIR"])
-MODS = ("SOSDET", "Polis")  # as installed (gradlew installMod in each repository); Polis was SOSGSGMP
-# MOD_DIRS: a mod's folder when --mods-from names a branch build instead of the installed one, so a test of a branch
-# never overwrites the mods the player has installed
-MOD_DIRS = {}
+MOD = "Polis"
+MOD_SOURCE = REAL / "mods" / MOD
+OLD_MODS = ("SOSDET", "SOSGSGMP")
 # The mod's environment variables and the tools' own keep the SOSGSGMP_ names until the mod renames its three; a shell
 # set up for these tools keeps working meanwhile.
 REMOTE = os.environ.get("SOSGSGMP_REMOTE", "")
@@ -93,7 +92,7 @@ def window_twentieths(size):
 
 
 def data_folder(appdata, size):
-    """A data folder like the user's: profile, cache, both mods on, a window of `size`."""
+    """A data folder like the user's: profile, cache, Polis enabled, a window of `size`."""
     shutil.rmtree(appdata, ignore_errors=True)
     if appdata.exists():
         fail("%s is still there: a game, or its error dialog, still holds files in it" % appdata)
@@ -106,11 +105,9 @@ def data_folder(appdata, size):
     (data / "saves" / "profile" / "SOSGSGMP-lobby.properties").unlink(missing_ok=True)
     if (REAL / "cache").is_dir():
         shutil.copytree(REAL / "cache", data / "cache")
-    for m in MODS:
-        src = MOD_DIRS.get(m, REAL / "mods" / m)
-        if not src.is_dir():
-            fail("mod %s isn't in %s (gradlew installMod, or gradlew assemble for --mods-from)" % (m, src))
-        shutil.copytree(src, data / "mods" / m)
+    if not MOD_SOURCE.is_dir():
+        fail("Polis isn't in %s (gradlew installMod, or gradlew build for --mods-from)" % MOD_SOURCE)
+    shutil.copytree(MOD_SOURCE, data / "mods" / MOD)
     # a PC whose game never ran its launcher has none: SOSGSGMP_LAUNCHER_SETTINGS names one to start from instead
     settings = os.environ.get("SOSGSGMP_LAUNCHER_SETTINGS") or str(REAL / "settings" / "LauncherSettings.txt")
     s = pathlib.Path(settings).read_bytes().decode("utf-8")
@@ -120,7 +117,7 @@ def data_folder(appdata, size):
         s, n = re.subn(r"(?m)^" + key + r": [^,\r\n]*,", key + ": " + value + ",", s)
         if n != 1:
             fail("LauncherSettings.txt has no single %s line" % key)
-    s, n = re.subn(r"MODS: \[[^\]]*\]", "MODS: [\r\n" + "".join('\t"%s",\r\n' % m for m in MODS) + "]", s)
+    s, n = re.subn(r"MODS: \[[^\]]*\]", f'MODS: [\r\n\t"{MOD}",\r\n]', s)
     if n != 1:
         fail("LauncherSettings.txt has no MODS list")
     (data / "settings" / "LauncherSettings.txt").write_bytes(s.encode("utf-8"))
@@ -153,19 +150,56 @@ def send_remote(appdata):
     return rdir
 
 
-def refresh_mods(data, rdir):
-    """A resume keeps both data folders, but plays the mods as installed now, on both PCs."""
-    for m in MODS:
-        shutil.rmtree(data / "mods" / m, ignore_errors=True)
-        shutil.copytree(MOD_DIRS.get(m, REAL / "mods" / m), data / "mods" / m)
+def updated_mod_list(settings):
+    """Replace the two-mod setup in an existing test instance, keeping any other enabled mods in order."""
+    def update(match):
+        names = re.findall(r'"([^"]+)"', match.group())
+        active = []
+        for name in names:
+            if name in OLD_MODS or name == MOD:
+                if MOD not in active:
+                    active.append(MOD)
+            else:
+                active.append(name)
+        if MOD not in active:
+            active.append(MOD)
+        return "MODS: [\r\n" + "".join('\t"%s",\r\n' % name for name in active) + "]"
+
+    result, count = re.subn(r"(?m)^MODS: \[[^\]]*\]", update, settings)
+    if count != 1:
+        fail("LauncherSettings.txt has no single MODS list")
+    return result
+
+
+def refresh_mod(data):
+    """Update only the test instance's mod package and enabled list on resume."""
+    settings = data / "settings" / "LauncherSettings.txt"
+    updated = updated_mod_list(settings.read_bytes().decode("utf-8"))
+    if not MOD_SOURCE.is_dir():
+        fail("Polis isn't in %s" % MOD_SOURCE)
+    for name in (*OLD_MODS, MOD):
+        old = data / "mods" / name
+        if old.is_dir():
+            shutil.rmtree(old)
+    shutil.copytree(MOD_SOURCE, data / "mods" / MOD)
+    settings.write_bytes(updated.encode("utf-8"))
+
+
+def refresh_remote_mod(data, rdir):
+    """Update the remote instance using its own settings and the refreshed host package."""
+    settings = rdir + r"\songsofsyx\settings\LauncherSettings.txt"
+    current = remote_ps("[Convert]::ToBase64String([IO.File]::ReadAllBytes('%s'))" % settings)
+    text = updated_mod_list(base64.b64decode(current).decode("utf-8"))
+    updated = base64.b64encode(text.encode("utf-8")).decode("ascii")
     remote_ps("Remove-Item -Recurse -Force -ErrorAction SilentlyContinue %s"
-              % ", ".join("'%s\\songsofsyx\\mods\\%s'" % (rdir, m) for m in MODS))
-    tar = [r"C:\Windows\System32\tar.exe", "-cf", "-", "-C", str(data.parent)] + ["songsofsyx/mods/" + m for m in MODS]
+              % ", ".join("'%s\\songsofsyx\\mods\\%s'" % (rdir, name) for name in (*OLD_MODS, MOD)))
+    tar = [r"C:\Windows\System32\tar.exe", "-cf", "-", "-C", str(data.parent), "songsofsyx/mods/" + MOD]
     pack = subprocess.Popen(tar, stdout=subprocess.PIPE)
     unpack = subprocess.run(SSH + [REMOTE, 'tar -xf - -C "%s"' % rdir], stdin=pack.stdout, capture_output=True, text=True)
     pack.stdout.close()
     if pack.wait() != 0 or unpack.returncode != 0:
         fail("sending the mods: %s" % unpack.stderr.strip())
+    remote_ps("[IO.File]::WriteAllBytes('%s',[Convert]::FromBase64String('%s'))" % (settings, updated))
 
 
 # SOSGSGMP_STEAM_NET for both games: "p2p" with --steam-p2p (the old P2P packets), else empty (Steam's messages, SOS-105)
@@ -195,7 +229,7 @@ def start_remote(rdir, autopilot):
     remote_ps("Register-ScheduledTask -TaskName 'Polis-twopc' -Action (New-ScheduledTaskAction -Execute '%s')"
               " -Principal (New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive) -Force | Out-Null;"
               " Start-ScheduledTask -TaskName 'Polis-twopc';"
-              " Unregister-ScheduledTask -TaskName 'SOSGSGMP-twopc' -Confirm:$false -ErrorAction SilentlyContinue" % path)
+              " Unregister-ScheduledTask -TaskName 'Polis-twopc' -Confirm:$false -ErrorAction SilentlyContinue" % path)
 
 
 def start_here(data, autopilot, netem=""):
@@ -308,9 +342,7 @@ def main():
                          " folder's saves; the file itself is only read): every PC loads it, nobody lands (spec 5 Co-op)")
     ap.add_argument("--titles", choices=["NONE", "HOST", "UNIQUE"], default="NONE",
                     help="the host's lobby's titles setting (spec 5 Titles); every PC reports each human's titles at the load")
-    ap.add_argument("--mods-from", default="", metavar="SOSDET_DIR",
-                    help="both mods from their builds: SOSDET_DIR\build\mod\SOSDET and this repository's build\mod\Polis"
-                         " (gradlew assemble in each), not the installed ones")
+    ap.add_argument("--mods-from", metavar="POLIS_DIR", help="use POLIS_DIR/build/mod/Polis from a built checkout")
     ap.add_argument("--here", action="store_true",
                     help="no second PC: the joiner runs on this PC too (data folder inst\\2, over loopback)")
     ap.add_argument("--local-joiner", action="store_true",
@@ -406,8 +438,8 @@ def main():
     args = ap.parse_args()
     atexit.register(stop_own_games)  # pass or fail, none of this run's games or their error windows stay up
     if args.mods_from:
-        MOD_DIRS["SOSDET"] = pathlib.Path(args.mods_from) / "build" / "mod" / "SOSDET"
-        MOD_DIRS["Polis"] = ROOT / "build" / "mod" / "Polis"
+        global MOD_SOURCE
+        MOD_SOURCE = pathlib.Path(args.mods_from).resolve() / "build" / "mod" / MOD
     if (args.joiner_mod or args.extra_mod or args.expect_refused or args.same_files) and (not args.here or args.resume):
         fail("--joiner-mod, --extra-mod, --expect-refused and --same-files are for a new game with --here")
     width, _, height = args.window.partition("x")
@@ -474,23 +506,17 @@ def main():
             fail("no campaign records in %s: run with --save first" % local)
         events_path(local).unlink(missing_ok=True)
         events_path(local3).unlink(missing_ok=True)
-        for m in MODS:  # the host plays the mods as installed now too, or the joiners' builds differ from its (SOS-148)
-            shutil.rmtree(local / "mods" / m, ignore_errors=True)
-            shutil.copytree(MOD_DIRS.get(m, REAL / "mods" / m), local / "mods" / m)
+        refresh_mod(local)
         if args.local_joiner:
-            for m in MODS:
-                shutil.rmtree(local3 / "mods" / m, ignore_errors=True)
-                shutil.copytree(MOD_DIRS.get(m, REAL / "mods" / m), local3 / "mods" / m)
+            refresh_mod(local3)
         local2 = INST / str(REMOTE_K) / "songsofsyx"
         if args.here:
             events_path(local2).unlink(missing_ok=True)
-            for m in MODS:
-                shutil.rmtree(local2 / "mods" / m, ignore_errors=True)
-                shutil.copytree(MOD_DIRS.get(m, REAL / "mods" / m), local2 / "mods" / m)
+            refresh_mod(local2)
         else:
             remote_ps("Remove-Item -Force -ErrorAction SilentlyContinue %s"
                       % ", ".join("'%s\\songsofsyx\\%s\\autopilot\\events.jsonl'" % (rdir, h) for h in HOMES))
-            refresh_mods(local, rdir)
+            refresh_remote_mod(local, rdir)
         log("resuming in the last run's data folders")
     else:
         local = data_folder(INST / "1", window or ((1920, 1080) if args.gui_preview >= 0 else (1280, 720)))  # screenshots at full size

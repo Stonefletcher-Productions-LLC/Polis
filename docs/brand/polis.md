@@ -20,7 +20,7 @@ Availability checked:
 
 - **Songs of Syx Workshop:** no item matches "polis" (0 results, browse search).
 - **Steam store:** a game called **POLIS** (app 5026520) and *Ancient Polis* exist, so never use the bare word as a product title. Always carry the `SoS:` prefix.
-- GitHub repo name `Polis` under Stonefletcher-Productions-LLC: not yet checked.
+- GitHub repo name `Polis` under Stonefletcher-Productions-LLC: now hosts the project.
 
 ## Title forms
 
@@ -80,9 +80,8 @@ serif in product surfaces; sans is for this document's tables only.
 ## Workshop item: non-negotiables
 
 - Title: `SoS: Polis — A Lockstep Multiplayer Mod`.
-- The description states **open source** early, with links: the mod repository
-  `https://github.com/Stonefletcher-Productions-LLC/Polis` and the engine fork
-  `https://github.com/Stonefletcher-Productions-LLC/Songs-of-Syx-Deterministic-Engine`.
+- The description identifies Polis as **open source** and links to
+  `https://github.com/Stonefletcher-Productions-LLC/Polis`. The engine source lives in its `engine/` subproject.
 - A "For modders" section repeats it near the bottom, with the MIT licence, the note that the
   game's own source lines stay Gamatron AB's, and that the project is not affiliated with them.
 - **One item.** The engine ships inside the mod: there is no second Workshop item and no required
