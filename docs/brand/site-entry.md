@@ -49,8 +49,8 @@ Status date: 2026-12-10.
 ## Links
 
 - Repository: https://github.com/Stonefletcher-Productions-LLC/Polis
-- Engine (for modders; ships inside Polis): https://github.com/Stonefletcher-Productions-LLC/Songs-of-Syx-Deterministic-Engine
-- Steam Workshop: *pending — do not link until the item is live*
+- Engine, for modders and shipped inside Polis: the `engine/` subproject of the same repository
+- Steam Workshop: *pending - do not link until the item is live*
 - Releases: https://github.com/Stonefletcher-Productions-LLC/Polis/releases
 
 ## Assets on this machine
@@ -67,9 +67,9 @@ Alt text: “SoS: Polis — A Lockstep Multiplayer Mod, by Stonefletcher Product
 ## Do not claim (yet)
 
 - Separate city-states, player-to-player diplomacy, trade deals between players, city viewing,
-  stationing or player-versus-player battles. Those belong to the upstream mod; Polis is the
-  shared-city build and the split is landing this week.
-- That the Steam Workshop item exists. It does not, until the upload runs.
+  stationing or player-versus-player battles. Those belonged to the upstream mod; Polis is the
+  shared-city build and the split has removed them.
+- That the Steam Workshop item is live. It exists and is unlisted; do not link it until it is public.
 - That the engine is a separate subscription. It ships inside Polis now.
 
 ## Voice
