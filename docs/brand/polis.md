@@ -89,6 +89,9 @@ serif in product surfaces; sans is for this document's tables only.
   item, and the description says so, so nobody goes looking for an engine to enable first.
 - Every published build can be traced: the jar's `Engine-Commit` and `Mod-Commit` lines name the
   tagged commits it was built from.
+- **The Workshop item stays unlisted until the final version is complete.** Never flip it public
+  on a partial build: the co-op split finished, the docs final, a two-PC session passed, the
+  depot check done, and the item page final. See `docs/workshop/UPLOAD.md` §6a.
 
 ## Internal names (changed 2026-12-10, commit `eccdf80`)
 

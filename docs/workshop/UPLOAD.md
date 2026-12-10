@@ -101,7 +101,19 @@ Do this before changing visibility.
    - the `Engine-Commit` and `Mod-Commit` lines: the first must name the engine commit you built, the second the mod commit. They identify the one jar, so quote them when reporting a problem.
 7. Play for a few minutes and place the landing party. The host saves with Save Campaign and ends the session with Quit to menu, then hosts Load Saved Lobby; the other PC joins the resumed campaign. No desync window should appear, and the resumed city should be the same on both PCs.
 
-Only then set the item public.
+Only then set the item public — and only once the rework is finished.
+
+## 6a. Hold public until the rework is complete
+
+The owner's rule (2026-12-10): **the item stays unlisted (visibility 3) until the final version is complete.** Do not set it public because a build uploads, or because one session passes. All of these must be true first:
+
+- the co-op-only split is finished (slices 1–11 of `docs/plan/polis-split.md` merged);
+- the README and Workshop text describe the final build, with no "in progress" notes;
+- the final build passes a two-PC session (host + join, a save, a resume, a desync resync);
+- the depot M12 check (`UIGoodsExport`/`UIGoodsImport`) passes in that session;
+- the item page carries the final title, description, preview and tags.
+
+Until then, keep `visibility "3"` in the build file and on the item page. The second PC can still subscribe from the item link while it is unlisted.
 
 ## 7. Rollback
 
