@@ -351,7 +351,7 @@ public final class MpAutopilot {
 		if (!resume)
 			// as Create Lobby: the remembered mode, or the game's first when none is (a fresh profile)
 			return new LobbySettings(difficulty.isEmpty() ? mp.modes.keys[mp.modes.index(mp.prefs.difficulty)] : difficulty,
-					Math.max(players, 2), titles, coop);
+					Math.max(players, 2), titles);
 		List<CampaignRecord> all = MpSaves.store().all();
 		if (all.isEmpty())
 			throw new IllegalStateException("Polis: " + VARIABLE + " resume=1, but this data folder has no campaign save");
@@ -644,7 +644,7 @@ public final class MpAutopilot {
 			VIEW.inters().load.deactivate(); // vanilla's "click to continue" after a load holds the game until a click
 		if (first("ingame"))
 			event("ingame", "\"view\":\"" + VIEW.current().getClass().getSimpleName() + "\",\"pop\":" + POP.tot());
-		if (POP.tot() == 0 && (host || !setup.coop()) && due()) { // co-op: only the host lands; the others load its landing
+		if (POP.tot() == 0 && host && due()) { // only the host lands; the others load its landing
 			if (landParty())
 				event("landed", "\"view\":\"" + VIEW.current().getClass().getSimpleName() + "\"");
 			else if (first("landfail"))

@@ -8,13 +8,11 @@ import polis.setup.TitlesMode;
  * @param difficulty key of a vanilla difficulty mode (a file in the game's player/mode folder)
  * @param maxPlayers player limit, 2 to 16 (spec §3)
  * @param titles which titles the factions hold (spec §5 Titles)
- * @param coop co-op (spec §5 Co-op): every player plays the one city the host founds, in lockstep; only the host picks
- *        a faction and places the landing party. A co-op campaign resumes as a co-op game from its save ({@code fromSave})
  * @param fromSave co-op from a save (spec §5 Co-op): the name of the game save the host's city stands in, which the
  *        host sends every PC at the start, instead of a new world; or a co-op campaign's save it resumes from. Null for
  *        a new world
  */
-public record LobbySettings(String difficulty, int maxPlayers, TitlesMode titles, boolean coop, String fromSave) {
+public record LobbySettings(String difficulty, int maxPlayers, TitlesMode titles, String fromSave) {
 
     public static final int MIN_PLAYERS = 2;
     public static final int MAX_PLAYERS = 16;
@@ -33,33 +31,31 @@ public record LobbySettings(String difficulty, int maxPlayers, TitlesMode titles
             throw new IllegalArgumentException("Polis: player limit " + maxPlayers + " is outside " + MIN_PLAYERS + ".." + MAX_PLAYERS);
         if (titles == null)
             throw new IllegalArgumentException("Polis: lobby without a titles setting");
-        if (fromSave != null && !coop)
-            throw new IllegalArgumentException("Polis: only a co-op lobby starts from a save");
         if (fromSave != null && (fromSave.isEmpty() || fromSave.length() > MAX_FROM_SAVE))
             throw new IllegalArgumentException("Polis: a save's name of " + fromSave.length() + " characters");
     }
 
     /** Settings with these titles, from no save. */
-    public LobbySettings(String difficulty, int maxPlayers, TitlesMode titles, boolean coop) {
-        this(difficulty, maxPlayers, titles, coop, null);
+    public LobbySettings(String difficulty, int maxPlayers, TitlesMode titles) {
+        this(difficulty, maxPlayers, titles, null);
     }
 
     /** A new game's lobby. */
     public LobbySettings(String difficulty, int maxPlayers) {
-        this(difficulty, maxPlayers, TitlesMode.NONE, false);
+        this(difficulty, maxPlayers, TitlesMode.NONE);
     }
 
     /** These settings with {@code mode}'s titles (spec §5 Titles). */
     public LobbySettings withTitles(TitlesMode mode) {
-        return new LobbySettings(difficulty, maxPlayers, mode, coop, fromSave);
+        return new LobbySettings(difficulty, maxPlayers, mode, fromSave);
     }
 
     /**
-     * These settings, co-op, starting from the game save named {@code save} (spec §5 Co-op), its name cut to
+     * These settings starting from the game save named {@code save} (spec §5 Co-op), its name cut to
      * {@link #MAX_FROM_SAVE}; null for a new world.
      */
     public LobbySettings withFromSave(String save) {
         String name = save == null || save.length() <= MAX_FROM_SAVE ? save : save.substring(0, MAX_FROM_SAVE);
-        return new LobbySettings(difficulty, maxPlayers, titles, coop || save != null, name);
+        return new LobbySettings(difficulty, maxPlayers, titles, name);
     }
 }

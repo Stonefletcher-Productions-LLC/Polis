@@ -148,7 +148,7 @@ final class MpSaves {
 		if (engine.desyncHold() != null)
 			return engine.desyncHold().edit() ? "No saves while a city-state comes off the map."
 					: "No saves while the worlds differ.";
-		if (setup.coop() && setup.joining() != null) // co-op: every PC loads the host's game for them first (spec §5 Co-op)
+		if (setup.joining() != null) // a join: every PC loads the host's game for them first (spec §5 Co-op)
 			return "No saves while a player joins.";
 		return null;
 	}

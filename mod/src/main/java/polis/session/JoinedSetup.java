@@ -40,11 +40,9 @@ public final class JoinedSetup implements SetupSession {
     private final Pieces.Receiver worldParts = new Pieces.Receiver();
     /** The host's world once all its pieces are here, until this PC takes it to load; null otherwise. */
     private byte[] save;
-    /** Co-op (spec §5 Co-op): this PC's player plays the host's city and picks nothing. */
-    private final boolean coop;
     /** Co-op from a save (spec §5 Co-op): this PC loads the host's save, which follows the slot map; no map, no picks. */
     private final boolean fromSave;
-    /** The lobby's titles setting, a resume's its campaign's (spec §5 Titles). */
+    /** The lobby's titles setting (spec §5 Titles). */
     private final TitlesMode titles;
     /** This PC's picks when a vote for a new world passed, without a location; null before. */
     private FactionPick keptPick;
@@ -88,16 +86,13 @@ public final class JoinedSetup implements SetupSession {
 
     /**
      * Takes over a started lobby's connection to the host, this PC's player id, the players, the chat and this PC's
-     * builds. {@code candidate}: this PC asked to join a running game, and the host let it in. {@code coop}: the lobby is
-     * co-op (spec §5 Co-op); {@code fromSave}: from the host's save, which follows its slot map.
+     * builds. {@code candidate}: this PC asked to join a running game, and the host let it in. {@code fromSave}: from
+     * the host's save, which follows its slot map.
      */
     JoinedSetup(Node node, int localId, List<LobbyPlayer> players, MapWorld world, FactionWorld factionWorld,
-            TitlesMode titles, boolean coop, boolean fromSave, Chat chat, Builds builds, boolean candidate) {
-        if (fromSave && !coop)
-            throw new IllegalArgumentException("Polis: only a co-op game starts from the host's save");
+            TitlesMode titles, boolean fromSave, Chat chat, Builds builds, boolean candidate) {
         this.candidate = candidate;
         this.node = node;
-        this.coop = coop;
         this.fromSave = fromSave;
         this.titles = titles;
         this.chat = chat;
@@ -106,7 +101,7 @@ public final class JoinedSetup implements SetupSession {
         this.factionWorld = factionWorld;
         this.players = List.copyOf(players);
         this.step = MapStep.joiner(localId);
-        if (fromSave || candidate && coop) // co-op, joining the running game too: the host's slots follow
+        if (fromSave || candidate) // co-op, joining the running game too: the host's slots follow
             factions = FactionStep.coopJoiner(localId);
     }
 
@@ -252,7 +247,7 @@ public final class JoinedSetup implements SetupSession {
             case Message.MapConfirm c -> {
                 if (step.onConfirm(c.genId(), c.hash())) {
                     world.lock();
-                    factions = coop ? FactionStep.coopJoiner(step.localPlayerId()) : FactionStep.joiner(step.localPlayerId());
+                    factions = FactionStep.coopJoiner(step.localPlayerId());
                 }
             }
             case Message.Picks p when factions != null -> {
@@ -264,13 +259,13 @@ public final class JoinedSetup implements SetupSession {
                 if (!factions.onSlotMap(s.transfer(), s.slots()) && !factions.initialized())
                     close("The host built a world without a place for you.");
             }
-            case Message.CoopEnter c when candidate && coop && coopEnter == null -> { // co-op: let into the running game
+            case Message.CoopEnter c when candidate && coopEnter == null -> { // co-op: let into the running game
                 coopEnter = c;
                 campaign = c.campaign();
                 if (!factions.onSlotMap(c.transfer(), c.slots()))
                     close("The host let you into its game without a PC number for you.");
             }
-            case Message.CoopJoin j when link != null && coop -> { // co-op: a player joins; every PC holds for the host's game
+            case Message.CoopJoin j when link != null -> { // co-op: a player joins; every PC holds for the host's game
                 if (j.playerId() == localPlayerId()) {
                     close("The host said this PC joins the game it plays in.");
                     return;
@@ -300,7 +295,7 @@ public final class JoinedSetup implements SetupSession {
                     link.in(s);
             }
             // in play at a desync; in co-op also the host's landing, before the game starts (spec §5 Co-op)
-            case Message.Resync r when link != null || coop && factions != null && factions.initialized() && !factions.started() -> {
+            case Message.Resync r when link != null || factions != null && factions.initialized() && !factions.started() -> {
                 byte[] all = resyncParts.accept(r.transfer(), r.index(), r.count(), r.bytes());
                 if (all == null)
                     return;
@@ -418,11 +413,6 @@ public final class JoinedSetup implements SetupSession {
     @Override
     public void resync(WorldResync r) {
         throw new IllegalStateException("Polis: only the host resyncs the world");
-    }
-
-    @Override
-    public boolean coop() {
-        return coop;
     }
 
     @Override

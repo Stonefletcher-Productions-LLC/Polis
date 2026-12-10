@@ -66,8 +66,6 @@ final class MpSessionPanel extends Interrupter implements MpPanelButton.Panel {
 	private final GText status = new GText(UI.FONT().M, 512);
 	private int shownChanges = -1;
 	private boolean leaving;
-	/** This PC's landing party is placed and the session told. */
-	private boolean landed;
 	/** The panel's content, below its title bar: a press above it, on the title bar, drags the panel (owner, 2026-10-25). */
 	private final GuiSection inner = new GuiSection();
 	private final MpDrag drag = new MpDrag();
@@ -116,7 +114,7 @@ final class MpSessionPanel extends Interrupter implements MpPanelButton.Panel {
 			game.endSession();
 		}));
 		panel = new GPanel(inner.body().width(), inner.body().height());
-		panel.setTitle(setup.coop() ? "Polis: co-op" : "Polis");
+		panel.setTitle("Polis");
 		panel.setCloseAction(this::toggle); // the X in the corner, as vanilla's windows have (SOS-201)
 		panel.inner().set(inner);
 		section.add(panel);
@@ -214,10 +212,6 @@ final class MpSessionPanel extends Interrupter implements MpPanelButton.Panel {
 		if (leaving)
 			return;
 		cursors.send(cursorWindow(), cursorPlace());
-		if (!landed && !setup.closed() && game.landed() && !setup.coop()) { // co-op: MpCoopStart tells it, once the host's game is loaded
-			landed = true;
-			setup.startSpot();
-		}
 		sinceRefresh += ds;
 		if (setup.changes() != shownChanges || saves.changes() != shownSaves || setup.playing() && sinceRefresh >= PLAY_REFRESH_SECONDS)
 			refresh();
@@ -291,15 +285,11 @@ final class MpSessionPanel extends Interrupter implements MpPanelButton.Panel {
 			status.add("Every player has placed their landing party: the game starts.");
 		else if (loading > 0)
 			status.add("Waiting for ").add(loading).add(loading == 1 ? " player" : " players").add(" to load the world.");
-		else if (setup.coop() && setup.isHost() && !game.landed())
+		else if (setup.isHost() && !game.landed())
 			status.add("Every player has the same world. Place the landing party for the shared city; the game starts once every PC has loaded it.");
-		else if (setup.coop() && !game.landed())
-			status.add("Co-op: waiting for the host to place the landing party. Your game then loads the shared city.");
-		else if (setup.coop())
-			status.add("Waiting for every PC to load the shared city.");
-		else if (!landed)
-			status.add("Every player has the same world. Open your city and place your landing party; the game starts when every player has.");
+		else if (!game.landed())
+			status.add("Waiting for the host to place the landing party. Your game then loads the shared city.");
 		else
-			status.add("Waiting for every player's landing party.");
+			status.add("Waiting for every PC to load the shared city.");
 	}
 }

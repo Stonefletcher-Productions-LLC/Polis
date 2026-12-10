@@ -244,9 +244,9 @@ final class MpFactions implements MpFactionScreens {
 		return h + UI.FONT().M.height();
 	}
 
-	/** A joining PC of a co-op lobby (spec §5 Co-op): it plays the host's city, so it picks nothing. */
+	/** A joining PC (spec §5 Co-op): it plays the host's city, so it picks nothing. */
 	boolean coopJoiner() {
-		return setup.coop() && !setup.isHost();
+		return !setup.isHost();
 	}
 
 	/**
@@ -415,7 +415,7 @@ final class MpFactions implements MpFactionScreens {
 				row.add(" (you)");
 			FactionStep.PlayerPick pick = find(table, p.id());
 			if (pick == null) {
-				row.add(f.coop() ? ": plays the host's city" : ": picking");
+				row.add(": plays the host's city");
 				continue;
 			}
 			FactionPick fp = pick.pick();

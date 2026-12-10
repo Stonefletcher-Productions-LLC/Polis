@@ -332,8 +332,6 @@ final class MpScreenLobby extends GUI.Shadower implements SC {
 		LobbySettings ls = session.settings();
 		if (ls != null)
 			settings.add(mp.modes.name(ls.difficulty())).add(",  ").add(shownPlayers).add(" / ").add(ls.maxPlayers()).add(" players");
-		if (ls != null && ls.coop())
-			settings.add(",  co-op (shared city)");
 		if (ls != null && ls.fromSave() != null)
 			settings.add(" from the save ").add(ls.fromSave());
 		if (ls != null && ls.titles() != TitlesMode.NONE)
@@ -344,11 +342,11 @@ final class MpScreenLobby extends GUI.Shadower implements SC {
 		status.clear();
 		switch (session.state()) {
 			case CONNECTING -> status.add("Connecting to the host...");
-			case OPEN -> status.add(session.running() && ls != null && ls.coop()
+			case OPEN -> status.add(session.running()
 					? "The game is under way. The host is asked whether you can join it and play the city together."
 					: !session.isHost() ? "Waiting for the host to start."
 					: session.canStart() ? "Start the lobby when everyone is in." : "Waiting for players. Start needs 2 or more.");
-			case STARTED -> status.add(session.running() && ls != null && ls.coop() ? "The host lets you in. Getting the host's game..."
+			case STARTED -> status.add(session.running() ? "The host lets you in. Getting the host's game..."
 					: "The lobby has started. Building the game for the map...");
 			case CLOSED -> status.add(session.closedReason());
 		}

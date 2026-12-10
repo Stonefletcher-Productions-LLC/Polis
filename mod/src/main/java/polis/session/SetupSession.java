@@ -73,12 +73,6 @@ public interface SetupSession {
     TitlesMode titles();
 
     /**
-     * Co-op (spec §5 Co-op): every player plays the one city the host founds, in lockstep. Only the host picks and
-     * places the landing party, which reaches every PC as a resync ({@link #resync}) before the game starts.
-     */
-    boolean coop();
-
-    /**
      * Co-op from a save (spec §5 Co-op): the city stands in the host's game save, which every PC gets at the start and
      * loads; nobody picks or lands. Also a co-op campaign's resume.
      */

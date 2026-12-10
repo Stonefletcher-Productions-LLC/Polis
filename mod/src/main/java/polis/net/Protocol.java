@@ -101,7 +101,6 @@ public final class Protocol {
                     out.writeUTF(w.settings().difficulty());
                     out.writeByte(w.settings().maxPlayers());
                     out.writeByte(w.settings().titles().ordinal());
-                    out.writeBoolean(w.settings().coop());
                     out.writeBoolean(w.settings().fromSave() != null);
                     if (w.settings().fromSave() != null)
                         out.writeUTF(w.settings().fromSave());
@@ -559,10 +558,9 @@ public final class Protocol {
         String difficulty = in.readUTF();
         int max = in.readUnsignedByte();
         TitlesMode titles = titles(in);
-        boolean coop = in.readBoolean();
         String fromSave = in.readBoolean() ? in.readUTF() : null;
         try {
-            return new LobbySettings(difficulty, max, titles, coop, fromSave);
+            return new LobbySettings(difficulty, max, titles, fromSave);
         } catch (IllegalArgumentException e) {
             throw new IOException(e.getMessage(), e);
         }

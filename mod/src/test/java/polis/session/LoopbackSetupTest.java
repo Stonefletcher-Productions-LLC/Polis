@@ -162,17 +162,12 @@ class LoopbackSetupTest {
 
     /** Ann hosts, Bob and Cid join, Ann starts the lobby, and every PC hands its lobby over to the setup. */
     private void startSetup() throws Exception {
-        startSetup(polis.setup.TitlesMode.NONE, false);
+        startSetup(polis.setup.TitlesMode.NONE);
     }
 
     /** As {@link #startSetup()}, with the lobby's titles setting (spec §5 Titles). */
     private void startSetup(polis.setup.TitlesMode titles) throws Exception {
-        startSetup(titles, false);
-    }
-
-    /** As {@link #startSetup(polis.setup.TitlesMode)}; {@code coop}: the lobby is co-op (spec §5 Co-op). */
-    private void startSetup(polis.setup.TitlesMode titles, boolean coop) throws Exception {
-        HostedLobby h = new HostedLobby(new LobbySettings("normal", 4, titles, coop), "Ann", "Ann".hashCode(), BUILDS, 0);
+        HostedLobby h = new HostedLobby(new LobbySettings("normal", 4, titles), "Ann", "Ann".hashCode(), BUILDS, 0);
         lobby = h;
         lobbies.add(h);
         JoinedLobby jb = join(h, "Bob");
@@ -281,61 +276,50 @@ class LoopbackSetupTest {
     }
 
     @Test
-    void picksReachEveryPcInTheHostsOrder() throws Exception {
+    void theHostsPickReachesEveryPcAndAJoinerPicksNothing() throws Exception {
         confirmMap();
         assertThrows(IllegalStateException.class, () -> host.factions().onPicks(List.of()), "the host decides; it follows no table");
         cid.pick(pick("Cid", 40, 40));
-        bob.pick(pick("Bob", FactionPick.NONE, FactionPick.NONE));
+        bob.pick(pick("Bob", 40, 40));
         host.pick(pick("Ann", 10, 10));
-        until("every pick on every PC", () -> names(bob).size() == 3 && names(cid).size() == 3);
-        assertEquals(List.of("Ann", "Bob", "Cid"), names(bob), "the host first, then the join order");
+        until("the host's pick on every PC", () -> names(bob).equals(List.of("Ann")) && names(cid).equals(List.of("Ann")));
+        until("a few more rounds", () -> true);
+        assertEquals(List.of("Ann"), names(bob), "a joiner's pick changes nothing");
         assertEquals(host.factions().table(), cid.factions().table());
-        assertFalse(host.factions().canInitialize(), "Bob has no location");
-
-        bob.pick(pick("Bob", 20, 10));
-        until("Bob's location on his PC", () -> bob.factions().canReady());
-        assertFalse(host.factions().canInitialize(), "nobody is ready");
+        assertEquals(List.of("Ann"), names(host));
+        assertFalse(host.factions().canInitialize(), "the host isn't ready");
     }
 
     @Test
-    void readyReachesEveryPcAndOpensInitializeWorld() throws Exception {
+    void theHostsReadyOpensInitializeWorldOnEveryPc() throws Exception {
         confirmMap();
         host.pick(pick("Ann", 10, 10));
-        bob.pick(pick("Bob", 20, 10));
-        cid.pick(pick("Cid", 30, 10));
-        until("every location on every PC", () -> bob.factions().canReady() && cid.factions().canReady()
-                && names(bob).size() == 3 && names(cid).size() == 3);
+        until("the location on every PC", () -> names(bob).equals(List.of("Ann")) && host.factions().canReady());
         bob.ready(true);
-        assertTrue(bob.factions().ready(), "Bob's PC locks at once");
-        until("Bob ready on Cid's PC", () -> cid.factions().table().get(1).ready());
-        until("the chat line on every PC", () -> said(host, "Bob is ready.") && said(bob, "Bob is ready.") && said(cid, "Bob is ready."));
-
-        bob.pick(pick("Bob", 50, 50));
-        until("a move of a ready city left the host unchanged", () -> host.factions().table().get(1).pick().x() == 20);
-
-        bob.ready(false);
-        until("Bob no longer ready on Cid's PC", () -> !cid.factions().table().get(1).ready());
-        until("the chat says so", () -> said(host, "Bob is no longer ready.") && said(cid, "Bob is no longer ready."));
+        until("a few more rounds", () -> true);
+        assertFalse(host.factions().canInitialize(), "a joiner's Ready changes nothing");
 
         host.ready(true);
-        cid.ready(true);
-        bob.ready(true);
-        until("everyone ready on the host", host.factions()::canInitialize);
-        until("everyone ready on Bob's PC", () -> bob.factions().table().stream().allMatch(PlayerPick::ready));
-        until("the host's own Ready goes out too", () -> said(cid, "Ann is ready."));
+        assertTrue(host.factions().ready(), "the host's PC locks at once");
+        until("the host ready on Cid's PC", () -> cid.factions().table().get(0).ready());
+        until("the chat line on every PC", () -> said(host, "Ann is ready.") && said(bob, "Ann is ready.") && said(cid, "Ann is ready."));
+        until("ready on every PC", host.factions()::canInitialize);
+        until("every player's table ready on Bob's PC", () -> bob.factions().table().stream().allMatch(PlayerPick::ready));
+
+        host.pick(pick("Ann", 50, 50));
+        until("a move of a ready city left the host unchanged", () -> host.factions().table().get(0).pick().x() == 10);
+
+        host.ready(false);
+        until("the host no longer ready on Cid's PC", () -> !cid.factions().table().get(0).ready());
+        until("the chat says so", () -> said(host, "Ann is no longer ready.") && said(cid, "Ann is no longer ready."));
     }
 
     @Test
     void aPlayerLeavingNoLongerHoldsUpInitializeWorld() throws Exception {
         confirmMap();
         host.pick(pick("Ann", 10, 10));
-        bob.pick(pick("Bob", 20, 10));
-        cid.pick(pick("Cid", 30, 10));
-        until("Bob's location on his PC", () -> bob.factions().canReady());
         host.ready(true);
-        bob.ready(true);
-        until("Bob ready on the host", () -> host.factions().table().get(1).ready());
-        assertFalse(host.factions().canInitialize(), "Cid isn't ready");
+        until("the host ready on every PC", () -> host.factions().canInitialize() && bob.factions().table().get(0).ready());
         cid.leave();
         until("Cid gone from the host", host.factions()::canInitialize);
     }
@@ -348,31 +332,14 @@ class LoopbackSetupTest {
     }
 
     @Test
-    void aLocationTooCloseIsClearedOnEveryPc() throws Exception {
-        confirmMap();
-        host.pick(pick("Ann", 10, 10));
-        until("Ann's pick on Bob's PC", () -> names(bob).size() == 1);
-        assertEquals("too close", bob.locationProblem(12, 12), "Bob's PC checks before it sends");
-        assertEquals(null, bob.locationProblem(30, 30));
-        bob.pick(pick("Bob", 12, 12));
-        until("Bob's refusal on Cid's PC", () -> names(cid).size() == 2);
-        PlayerPick refused = cid.factions().table().get(1);
-        assertFalse(refused.pick().hasLocation());
-        assertEquals("too close", refused.refused());
-        assertEquals(refused, bob.factions().table().get(1), "Bob sees why too");
-        assertEquals(pick("Bob", 12, 12), bob.factions().ownPick(), "this PC's own pick stays as sent until it changes it");
-    }
-
-    @Test
     void aPlayerLeavingDuringThePicksLeavesEveryTable() throws Exception {
         confirmMap();
         host.pick(pick("Ann", 10, 10));
-        bob.pick(pick("Bob", 20, 10));
-        cid.pick(pick("Cid", 30, 10));
-        until("three picks on Bob's PC", () -> names(bob).size() == 3);
+        bob.pick(pick("Bob", 20, 10)); // a joiner's pick is ignored
+        until("the host's pick on Bob's PC", () -> names(bob).equals(List.of("Ann")));
         cid.leave();
-        until("Cid gone from Bob's table", () -> names(bob).equals(List.of("Ann", "Bob")));
-        assertEquals(List.of("Ann", "Bob"), names(host));
+        until("Cid gone from Bob's table", () -> bob.players().size() == 2);
+        assertEquals(List.of("Ann"), names(host));
         assertEquals("Cid left", host.takeNote(), "the host's playtest log learns why (SOS-63)");
         for (String more; (more = host.takeNote()) != null;)
             assertTrue(more.endsWith("disconnected: The other side closed the connection."), more); // if Cid closed first
@@ -381,40 +348,33 @@ class LoopbackSetupTest {
         assertTrue(bob.network().startsWith("direct IP to "), bob.network());
     }
 
-    /** Through the picks, every player with a location and ready, to the host's Initialize World; returns the host's save. */
+    /** Through the picks, the host with a location and ready, to the host's Initialize World; returns the host's save. */
     private byte[] initialize() throws Exception {
         confirmMap();
         host.pick(pick("Ann", 10, 10));
-        bob.pick(pick("Bob", 20, 10));
-        cid.pick(pick("Cid", 30, 10));
-        until("every location on its PC", () -> bob.factions().canReady() && cid.factions().canReady());
+        until("the location on every PC", () -> bob.factions().table().size() == 1 && cid.factions().table().size() == 1);
         host.ready(true);
-        bob.ready(true);
-        cid.ready(true);
-        until("everyone ready on the host", host.factions()::canInitialize);
+        until("the host ready on every PC", host.factions()::canInitialize);
         host.initialize();
         assertNull(host.takeWorld(), "the build waits until the loading window has shown (SOS-158)");
         return world(host);
     }
 
     /**
-     * Spec §5 Titles: every PC knows the setting, only the host picks in Host-Titles mode, and the host's build gives every
-     * human the host's titles as strong; the campaign keeps the setting for hot-joins.
+     * Spec §5 Titles: every PC knows the setting, only the host picks in Host-Titles mode, and the host's build gives the
+     * one human the host's titles as strong; the campaign keeps the setting.
      */
     @Test
-    void hostTitlesGoToEveryHumanAtTheBuild() throws Exception {
+    void hostTitlesGoToTheHumanAtTheBuild() throws Exception {
         confirmMap(polis.setup.TitlesMode.HOST);
         assertEquals(polis.setup.TitlesMode.HOST, bob.titles());
         assertEquals(polis.setup.TitlesMode.HOST, host.titlesToPick());
         assertNull(bob.titlesToPick(), "a joiner picks no titles here");
         host.pick(pick("Ann", 10, 10).withTitles(new int[] {4, 2}, new int[] {3, 1}));
-        bob.pick(pick("Bob", 20, 10).withTitles(new int[] {9}, new int[] {7})); // not the host's: replaced
-        cid.pick(pick("Cid", 30, 10));
-        until("every location on its PC", () -> bob.factions().canReady() && cid.factions().canReady());
+        bob.pick(pick("Bob", 20, 10).withTitles(new int[] {9}, new int[] {7})); // a joiner's: ignored
+        until("the location on every PC", () -> bob.factions().table().size() == 1 && cid.factions().table().size() == 1);
         host.ready(true);
-        bob.ready(true);
-        cid.ready(true);
-        until("everyone ready on the host", host.factions()::canInitialize);
+        until("the host ready on every PC", host.factions()::canInitialize);
         host.initialize();
         world(host);
         for (FactionPick p : hostWorld.built.get(0)) {
@@ -432,21 +392,18 @@ class LoopbackSetupTest {
     }
 
     /**
-     * Spec §5 Co-op: every PC knows the lobby is co-op; only the host picks and is ready, and a joiner's pick changes
-     * nothing; the world is built with the host's pick alone. Every player keeps their slot as their PC's number, but
-     * plays slot 0. Before the start, the host's landing reaches every PC as a resync at step 0, and the game starts
-     * once every PC said it loaded it.
+     * Spec §5 Co-op: only the host picks and is ready, and a joiner's pick changes nothing; the world is built with the
+     * host's pick alone. Every player keeps their slot as their PC's number, but plays slot 0. Before the start, the
+     * host's landing reaches every PC as a resync at step 0, and the game starts once every PC said it loaded it.
      */
     @Test
     void aCoopSetupBuildsOneHumanAndTheHostsLandingReachesEveryPcBeforeTheStart() throws Exception {
-        startSetup(polis.setup.TitlesMode.NONE, true);
-        assertTrue(host.coop() && bob.coop() && cid.coop(), "the Welcome carries co-op");
+        startSetup(polis.setup.TitlesMode.NONE);
         build(256);
         host.generate(A);
         until("matching results", host.step()::canConfirm);
         host.confirm();
         until("factions everywhere", () -> bob.factions() != null && cid.factions() != null);
-        assertTrue(host.factions().coop() && bob.factions().coop());
         bob.pick(pick("Bob", 20, 10));
         host.pick(pick("Ann", 10, 10));
         until("the host's pick on every PC", () -> names(bob).equals(List.of("Ann")) && names(cid).equals(List.of("Ann")));
@@ -510,7 +467,6 @@ class LoopbackSetupTest {
         JoinedLobby jc = join(h, "Cid");
         untilLobbies("everyone joined", () -> h.players().size() == 3 && jb.players().size() == 3 && jc.players().size() == 3);
         assertEquals(name, jb.settings().fromSave(), "the Welcome names the save");
-        assertTrue(jb.settings().coop());
         h.start();
         untilLobbies("everyone started", () -> jb.state() == LobbyState.STARTED && jc.state() == LobbyState.STARTED);
         host = h.handOver(hostWorld, hostWorld);
@@ -530,7 +486,6 @@ class LoopbackSetupTest {
         byte[] save = gameSave();
         startFromSave(new CoopSave(save, null), "Jamtopia");
         assertTrue(host.fromSave() && bob.fromSave() && cid.fromSave());
-        assertTrue(host.coop() && bob.coop() && cid.coop());
         assertTrue(host.factions().initialized(), "no map, picks or build");
         assertEquals(0, host.step().buildId(), "no map step");
         assertArrayEquals(save, world(host), "the host loads its save too");
@@ -538,7 +493,6 @@ class LoopbackSetupTest {
         assertArrayEquals(save, world(cid));
         assertTrue(hostWorld.built.isEmpty(), "nothing was built");
         for (SetupSession s : List.of(bob, cid)) {
-            assertTrue(s.factions().coop());
             assertEquals(1, s.factions().slotOf(1), "Bob's PC number");
             assertEquals(2, s.factions().slotOf(2), "Cid's PC number");
             assertEquals(0, s.factions().humanSlotOf(s.localPlayerId()), "every player plays slot 0");
@@ -675,7 +629,7 @@ class LoopbackSetupTest {
             jc.update();
             return "Cid".equals(host.joinAsk()) && jc.running();
         });
-        assertTrue(jc.settings().coop(), "the Welcome says the game is co-op");
+        assertTrue(jc.running(), "the Welcome says the game is under way");
         JoinedLobby je = join(lobby, "Eve");
         playUntil("Eve turned away", () -> {
             je.update();
@@ -691,7 +645,7 @@ class LoopbackSetupTest {
         FakeWorld cidWorld2 = new FakeWorld();
         SetupSession cid2 = jc.handOver(cidWorld2, cidWorld2);
         setups.add(cid2);
-        assertTrue(cid2.coop() && cid2.candidate());
+        assertTrue(cid2.candidate());
         int cidId = jc.localPlayerId();
 
         hp.step = 700;
@@ -777,7 +731,7 @@ class LoopbackSetupTest {
     /** The save a co-op lobby starts from is the host's: a lobby from none takes none, and one from a save needs it. */
     @Test
     void aCoopLobbyFromASaveNeedsItsSave() throws Exception {
-        HostedLobby plain = new HostedLobby(new LobbySettings("normal", 4, polis.setup.TitlesMode.NONE, true), "Ann", 1, BUILDS, 0);
+        HostedLobby plain = new HostedLobby(new LobbySettings("normal", 4, polis.setup.TitlesMode.NONE), "Ann", 1, BUILDS, 0);
         lobbies.add(plain);
         assertThrows(IllegalStateException.class, () -> plain.startFrom(new CoopSave(gameSave(), null)));
         HostedLobby from = new HostedLobby(new LobbySettings("normal", 4).withFromSave("Jamtopia"), "Ann", 1, BUILDS, 0);
@@ -795,7 +749,7 @@ class LoopbackSetupTest {
     void initializeBuildsOnceAndSendsTheSaveToEveryPc() throws Exception {
         byte[] save = initialize();
         assertEquals(1, hostWorld.built.size());
-        assertEquals(List.of("Ann", "Bob", "Cid"), hostWorld.built.get(0).stream().map(FactionPick::name).toList(), "slot order");
+        assertEquals(List.of("Ann"), hostWorld.built.get(0).stream().map(FactionPick::name).toList(), "the host's one human");
         assertEquals("normal", hostWorld.difficulty, "the lobby's difficulty");
         assertTrue(bobWorld.built.isEmpty() && cidWorld.built.isEmpty(), "only the host builds");
         assertArrayEquals(FakeWorld.save(hostWorld.built.get(0)), save);
@@ -1130,8 +1084,7 @@ class LoopbackSetupTest {
     void aPassedVoteForANewWorldTakesEveryPcBackToTheMapStepWithItsPicks() throws Exception {
         confirmMap();
         host.pick(pick("Ann", 10, 10));
-        bob.pick(pick("Bob", 20, 10));
-        until("Bob's pick on his PC", () -> bob.factions().ownPick() != null);
+        until("the host's pick on Bob's PC", () -> names(bob).equals(List.of("Ann")));
         int buildBefore = host.step().buildId();
 
         bob.callRestart(Message.RestartCall.NEW_WORLD);
@@ -1154,8 +1107,7 @@ class LoopbackSetupTest {
                 && host.step().buildId() > buildBefore && host.step().canGenerate());
         assertEquals("Ann", host.keptPick().name());
         assertFalse(host.keptPick().hasLocation());
-        assertEquals("Bob", bob.keptPick().name());
-        assertFalse(bob.keptPick().hasLocation());
+        assertNull(bob.keptPick(), "a joiner picked nothing");
         assertNull(cid.keptPick(), "Cid had picked nothing");
 
         host.generate(A);

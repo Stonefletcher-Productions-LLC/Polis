@@ -36,7 +36,7 @@ class ProtocolTest {
             new Message.Welcome(3, new LobbySettings("hard", 16)),
             new Message.Welcome(5, new LobbySettings("hard", 16)),
             new Message.Welcome(6, new LobbySettings("hard", 16).withTitles(polis.setup.TitlesMode.HOST)),
-            new Message.Welcome(7, new LobbySettings("hard", 4, polis.setup.TitlesMode.NONE, true)),
+            new Message.Welcome(7, new LobbySettings("hard", 4, polis.setup.TitlesMode.NONE)),
             new Message.Welcome(8, new LobbySettings("hard", 4).withFromSave("Jamtopia, save 3")),
             new Message.Roster(List.of(new LobbyPlayer(0, "Ann", true), new LobbyPlayer(5, "Bøb", false))),
             new Message.Refused(Refusal.FULL),

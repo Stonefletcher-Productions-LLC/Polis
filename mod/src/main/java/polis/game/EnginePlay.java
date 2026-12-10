@@ -50,23 +50,15 @@ public final class EnginePlay implements EnginePort {
     private final BattleSaves battles = new BattleSaves();
     /** The size of the last battle save this PC sent or loaded, for the playtest log. */
     private int battleBytes;
-    /** A battle resync's file, until its load has read it. */
-    private Path battleResyncFile;
     /** Whole-game loads in the session, for the shared pause to settle after each (SOS-229). */
     private int loads;
-    /**
-     * Co-op (spec §5 Co-op): every PC runs the same city, so there is no own-city mode, no city reports and no hold
-     * before a battle, and a resync reloads the whole game.
-     */
-    private final boolean coop;
-    /** A co-op resync's file, until its load has read it. */
+    /** A resync's file, until its load has read it. */
     private Path coopResyncFile;
     /** The game started on this PC ({@link #start}): before it, a load keeps the engine at step 0. */
     private boolean started;
 
-    /** The engine calls of a game in own-city mode, or in co-op ({@code coop}). */
-    public EnginePlay(boolean coop) {
-        this.coop = coop;
+    /** The engine calls of a co-op game: every PC runs the same city, so a resync reloads the whole game. */
+    public EnginePlay() {
     }
 
     /**
@@ -80,8 +72,6 @@ public final class EnginePlay implements EnginePort {
         GAME.SPEED.speedSet(AGREED_START);
         Engine.followAgreedSpeed();
         pace(host, peerPcs);
-        if (!coop)
-            Engine.battleHold(true); // the campaign is saved before every battle (spec §11, SOS-67)
         started = true;
         Engine.runFreely();
     }
@@ -291,11 +281,6 @@ public final class EnginePlay implements EnginePort {
      */
     public void resumeAfterLoad() {
         loads++;
-        if (battleResyncFile != null) {
-            delete(battleResyncFile);
-            battleResyncFile = null;
-            applyHolds(); // the load held the engine at its step
-        }
         if (coopResyncFile != null) {
             delete(coopResyncFile);
             coopResyncFile = null;
@@ -370,8 +355,8 @@ public final class EnginePlay implements EnginePort {
     public WorldResync worldResyncSave() {
         Path file = tempFile();
         try {
-            // co-op: the whole game, the city every PC runs too (SOSDET resyncSave; worldResyncSave needs own cities)
-            byte[] state = coop ? Engine.resyncSave(file) : Engine.battle() != null ? Engine.battleResyncSave(file) : Engine.worldResyncSave(file);
+            // the whole game, the city every PC runs too (SOSDET resyncSave)
+            byte[] state = Engine.resyncSave(file);
             return new WorldResync(Engine.step(), state, Files.readAllBytes(file));
         } catch (IOException e) {
             throw new UncheckedIOException("Polis: reading the world resync save " + file, e);
@@ -388,24 +373,15 @@ public final class EnginePlay implements EnginePort {
         Path file = tempFile();
         try {
             Files.write(file, r.save());
-            if (coop) {
-                coopResyncFile = file; // the load reads it later, with the next frames: the file goes after it
-                // a join's hold ends with this load: the engine holds at the step until the load is done, and
-                // resumeAfterLoad lets it on; letting it go here would run it past the step before the load
-                holds.remove(Hold.JOIN);
-                Engine.resyncLoad(file, r.state(), NO_VIEW); // a whole game's load
-                return; // the load holds the engine at its step; resumeAfterLoad lets it on
-            }
-            if (Engine.battle() != null) {
-                Engine.battleResyncLoad(file, r.state());
-                battleResyncFile = file; // that load comes with the next frame: the file goes after it
-            } else {
-                Engine.worldResyncLoad(file, r.state());
-            }
+            coopResyncFile = file; // the load reads it later, with the next frames: the file goes after it
+            // a join's hold ends with this load: the engine holds at the step until the load is done, and
+            // resumeAfterLoad lets it on; letting it go here would run it past the step before the load
+            holds.remove(Hold.JOIN);
+            Engine.resyncLoad(file, r.state(), NO_VIEW); // a whole game's load
         } catch (IOException e) {
             throw new UncheckedIOException("Polis: writing the world resync save " + file, e);
         } finally {
-            if (battleResyncFile != file && coopResyncFile != file)
+            if (coopResyncFile != file)
                 delete(file);
         }
         applyHolds(); // the load held the engine at its step: back to what the mod's holds say

@@ -14,7 +14,6 @@ import polis.game.WorldSetupAdapter;
 import polis.lobby.LobbyPlayer;
 import polis.net.Message;
 import polis.session.SetupSession;
-import polis.setup.FactionPick;
 import polis.setup.FactionStep;
 
 /**
@@ -38,7 +37,7 @@ public final class MpWorldLoad implements CORE_STATE.Constructor {
 
 	@Override
 	public CORE_STATE getState() {
-		EnginePlay engine = new EnginePlay(setup.coop());
+		EnginePlay engine = new EnginePlay();
 		MpLog log = MpLog.open(setup, engine);
 		try {
 			return load(engine, log);
@@ -65,7 +64,7 @@ public final class MpWorldLoad implements CORE_STATE.Constructor {
 		// every PC names the same start: the host's world, or the co-op save
 		long startId = late != null ? late.startId() : WorldSetupAdapter.startId(save);
 		Path file = game.saveFile(save);
-		game.beginSession(setup.isHost(), f.slotOf(setup.localPlayerId()), startId, seed, setup.coop());
+		game.beginSession(setup.isHost(), f.slotOf(setup.localPlayerId()), startId, seed);
 		CORE_STATE view;
 		try {
 			view = new GameLoader(file).getState();
@@ -74,17 +73,10 @@ public final class MpWorldLoad implements CORE_STATE.Constructor {
 		}
 		boolean rejoin = false;
 		boolean newcomer = false;
-		game.humans(slots(), seed, setup.coop());
-		if (setup.coop()) {
-			// co-op (spec §5 Co-op): one city, the host's; only the host lands, and its game reaches every PC (MpCoopStart).
-			// From a save the city stands: nobody lands
-			if (setup.isHost() && !setup.fromSave())
-				game.openLanding();
-		} else if (!setup.isHost()) {
-			FactionPick own = ownPick(f);
-			game.ownCity(own.x(), own.y());
-		}
-		if (!setup.coop())
+		game.humans(slots(), seed);
+		// co-op (spec §5 Co-op): one city, the host's; only the host lands, and its game reaches every PC (MpCoopStart).
+		// From a save the city stands: nobody lands
+		if (setup.isHost() && !setup.fromSave())
 			game.openLanding();
 		if (rejoin) {
 			throw new IllegalStateException("Polis: a rejoin's restart is gone");
@@ -113,9 +105,7 @@ public final class MpWorldLoad implements CORE_STATE.Constructor {
 		return view;
 	}
 
-	/**
-	 * This PC's picks as the host locked them: its table, sent before the slots.
-	 */
+	/** This PC's picks as the host locked them: its table, sent before the slots. */
 	private int[] slots() {
 		List<LobbyPlayer> players = setup.players();
 		int[] slots = new int[players.size()];
@@ -125,13 +115,5 @@ public final class MpWorldLoad implements CORE_STATE.Constructor {
 				throw new IllegalStateException("Polis: " + players.get(i).name() + " has no slot in the world");
 		}
 		return slots;
-	}
-
-	/** This PC's picks as the host locked them: its table, sent before the slots. */
-	private FactionPick ownPick(FactionStep f) {
-		for (FactionStep.PlayerPick p : f.table())
-			if (p.playerId() == setup.localPlayerId() && p.pick().hasLocation())
-				return p.pick();
-		throw new IllegalStateException("Polis: the host's table has no location for this PC");
 	}
 }
