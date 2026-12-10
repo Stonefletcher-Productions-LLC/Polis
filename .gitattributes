@@ -5,3 +5,6 @@
 # Scripts keep their platform's line endings
 *.bat text eol=crlf
 gradlew text eol=lf
+
+# The Workshop updater sends this UTF-8 body verbatim.
+docs/workshop/polis-description.txt text eol=lf
