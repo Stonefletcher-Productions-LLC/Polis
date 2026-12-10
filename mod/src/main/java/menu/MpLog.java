@@ -33,7 +33,6 @@ import polis.log.SessionCopy;
 import polis.log.SessionLog;
 import polis.log.SameLine;
 import polis.net.Protocol;
-import polis.session.Chat;
 import polis.session.EngineLink;
 import polis.session.Loading;
 import polis.session.Pauses;
@@ -528,26 +527,12 @@ final class MpLog {
 		return w == null ? "" : ", during " + w.kind() + " " + w.key();
 	}
 
-	private int chatLines;
-
 	/** Why the agreed speed is below the host player's, each time the reason changes (SOS-94). */
 	private void speedNotice() {
 		String n = engine.speedNotice();
 		if (n != null && !n.equals(speedNotice))
 			line("speed: " + n.replace("SOSDET: ", "") + " (step " + engine.step() + ")");
 		speedNotice = n;
-	}
-
-	/** How many chat lines arrived since the last status line, and every notification, never what players say (spec §12): a log travels to other people. */
-	private void chatCount() {
-		int added = setup.chat().added();
-		if (added != chatLines)
-			line("chat: " + (added - chatLines) + " new lines");
-		Chat chat = setup.chat();
-		for (int i = Math.max(0, chat.size() - (added - chatLines)); i < chat.size(); i++)
-			if (chat.line(i).playerId() == Chat.NOTICE)
-				line("notification: " + chat.line(i).text());
-		chatLines = added;
 	}
 
 	private void players() {
@@ -607,7 +592,7 @@ final class MpLog {
 
 	/** The status at step {@code at}: the hash compares across the PCs' logs; the rest is since the last status. */
 	private void status(long at) {
-		chatCount();
+		both.logChat(setup.chat(), this::line);
 		long now = System.nanoTime();
 		double seconds = (now - statusNanos) / 1e9;
 		Stats s = engine.stats();
