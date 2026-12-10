@@ -1,6 +1,15 @@
 # Polis — brand sheet
 
-Working decisions for the shared-city mod. One page, so every surface says the same thing.
+Working decisions for Polis — the multiplayer framework, and first the shared-city mod. One page, so every surface says the same thing.
+
+## What Polis is
+
+Polis is the framework: a deterministic engine and a multiplayer layer for Songs of Syx. The engine,
+**SOSDET**, ships inside the mod — merged at build time — so players get one item, one jar, one
+version and one game-files code ([ADR 0017](../decisions/0017-single-jar-framework.md)). Mods for
+multiplayer are built on top of Polis later; the shared-city co-op game is the first of them. It
+keeps the engine's own repository and MIT licence, and the engine stays a general engine other mods
+may build against.
 
 ## Name
 
@@ -22,7 +31,7 @@ Availability checked:
 | Workshop item title | `SoS: Polis — A Lockstep Multiplayer Mod` |
 | GitHub repository | `Polis` |
 | Launcher mod name (`_Info.txt`) | `Polis` |
-| Engine | `SOSDET` (unchanged; shared by other mods) |
+| Engine | `SOSDET` (unchanged; shared by other mods, and shipped inside the mod) |
 | Short form in UI | `POLIS` |
 
 The em dash is the house style; a hyphen reads as a range.
@@ -76,16 +85,18 @@ serif in product surfaces; sans is for this document's tables only.
   `https://github.com/Stonefletcher-Productions-LLC/Songs-of-Syx-Deterministic-Engine`.
 - A "For modders" section repeats it near the bottom, with the MIT licence, the note that the
   game's own source lines stay Gamatron AB's, and that the project is not affiliated with them.
-- The engine item is set as a required item of the mod item.
-- Every published build can be traced: both items' jars are built from a tagged commit.
+- **One item.** The engine ships inside the mod: there is no second Workshop item and no required
+  item, and the description says so, so nobody goes looking for an engine to enable first.
+- Every published build can be traced: the jar's `Engine-Commit` and `Mod-Commit` lines name the
+  tagged commits it was built from.
 
-## Internal names still to change (later, with a migration)
+## Internal names (changed 2026-12-10, commit `eccdf80`)
 
-- Mod folder `SOSGSGMP` → `Polis`
-- Java package `sosgsgmp.*` → `polis.*`
-- Data folder `%APPDATA%\songsofsyx\sosgsgmp` → `polis`
-- Campaign/record/log paths and the workshop item folder name
-- Lobby/version strings that print the old name
+- Mod folder and launcher name: `Polis`; the script jar is `V71\script\Polis.jar`.
+- Java package `polis.*`; the old `sosgsgmp.*` package is gone.
+- Data folder `%APPDATA%\songsofsyx\polis`, with the old `sosgsgmp` folder moved once at the main
+  menu; campaign, record and log paths follow it, and `layout.txt` records the move.
 
-Display strings can change now; the internal rename needs a one-time move of the data folder and
-a fresh same-files code on every PC.
+Display strings and internal names now agree. Anything left over is an older install's files, which
+the one-time move handles; a fresh same-files code came with the rename, so every PC must update
+together.

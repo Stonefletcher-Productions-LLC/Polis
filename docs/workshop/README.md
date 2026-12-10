@@ -1,46 +1,44 @@
 # Polis Workshop package
 
-Two Workshop items for Songs of Syx V71, build 71.44 (Steam app **1162750**).
+One Workshop item for Songs of Syx V71, build 71.44 (Steam app **1162750**).
 
 **Status:** the item text describes the co-op-only release. The repository's split is still landing ([split plan](../plan/polis-split.md)); do not publish until the split is in the build, or the description will promise a game the build does not yet deliver. The mod folder is now `build\mod\Polis` and the data folder is `polis`, with the old `sosgsgmp` folder moved once at the main menu.
 
 | Item | Workshop title | Content folder | Published file id |
 | --- | --- | --- | --- |
-| Engine | SOSDET — Deterministic Engine for Songs of Syx | `Songs-of-Syx-Deterministic-Engine\build\mod\SOSDET` | `PUBLISHEDFILEID_ENGINE` |
 | Mod | SoS: Polis — A Lockstep Multiplayer Mod | `SOSGSGMP\build\mod\Polis` | `PUBLISHEDFILEID_POLIS` |
 
-The ids are placeholders until the first upload. SteamCMD writes the real ids into the two `.vdf` files; copy them into this table.
+The id is a placeholder until the first upload. SteamCMD writes the real id into `workshop_build.mod.vdf`; copy it into this table.
 
-## Which is which
+## One item, one jar
 
-**SOSDET** is the deterministic engine. It has no network code, no menu and no visible feature by itself. It makes the same save, seed and commands produce the same game on every PC.
+**Polis** is the mod, and it carries the deterministic engine inside it. SOSDET's classes and patched game classes are merged into the Polis jar at build time ([ADR 0017](../decisions/0017-single-jar-framework.md)), so a player subscribes once, enables one entry in the launcher, and holds one version. The jar has one `_Info.txt`, one version and one game-files code, which is what stops the mismatched engine and mod pair the 9 December playtest ran.
 
-**Polis** is the co-op mod. It sends the players' commands, runs the lobby, and gives two to eight players one shared settlement, tick for tick. It needs SOSDET; SOSDET does not need it.
+The engine keeps its own repository, its own build and its own MIT licence. Polis still compiles against the engine jar; the merge is a packaging step. Other mods may still build against the engine on its own — Polis is the framework, and mods for multiplayer are built on top of it later.
 
-The game loads each Workshop item as one mod folder, so they cannot be one item. The launcher must list SOSDET above Polis.
+Two engine copies must never be on the class path: if the launcher's mod list holds a separate SOSDET item as well as Polis, the game refuses to start multiplayer and says so.
 
-## Order of publishing
+## Publishing
 
-1. Upload the engine item first (`workshop_build.engine.vdf`). Its id must exist before the mod can require it.
-2. Upload the mod item (`workshop_build.mod.vdf`).
-3. On the Polis item page, set the SOSDET item as a **required item**. This is not a VDF field.
-4. Test the pair from two PCs, unlisted. Subscribe on the second PC from the item links, compare the lobby's game-files code and the play logs.
-5. Set both items public, engine first if you want the mod's required item to resolve for a new subscriber immediately.
+1. Upload the mod item (`workshop_build.mod.vdf`) — the engine is inside it.
+2. On the Polis item page, set no required items: there is no second item to require.
+3. Test on two PCs, unlisted. Subscribe on the second PC from the item link, compare the lobby's game-files code and the play logs, and run a save, a quit and a resumed campaign.
+4. Set the item public.
 
-Keep both items on the same version. A subscriber who updates one but not the other is refused by the lobby, which is the intended behaviour.
+An engine change means republishing Polis; every release is a framework release.
 
 ## Ownership
 
 Published by **Stonefletcher Productions**.
 
-The engine item is ours as well, not a re-upload of FighterX2500's item. Our engine fork carries the shared-city hash and the co-op pacing work that upstream does not have, and Polis needs that fork. The upstream project is credited on the item page, and its MIT copyright notice is kept. Songs of Syx and the game's own source lines remain Gamatron AB's, under its modding licence. Neither item is affiliated with Gamatron AB.
+The engine inside the mod is our fork, not a re-upload of FighterX2500's item. It carries the shared-city hash and the co-op pacing work that upstream does not have, and Polis needs that fork. The upstream project is credited on the item page, and its MIT copyright notice is kept. Songs of Syx and the game's own source lines remain Gamatron AB's, under its modding licence. The item is not affiliated with Gamatron AB.
 
 ## Files here
 
 | File | Use |
 | --- | --- |
-| `polis-item.txt` | Title, short description and long description for the mod item |
-| `engine-item.txt` | The same for the engine item |
-| `workshop_build.mod.vdf` | SteamCMD template for the mod |
-| `workshop_build.engine.vdf` | SteamCMD template for the engine |
+| `polis-item.txt` | Title, short description and long description for the item |
+| `workshop_build.mod.vdf` | SteamCMD template for the item |
 | `UPLOAD.md` | Runbook: build, upload, item-page settings, verification and rollback |
+| `engine-item.txt` | **Retired for players.** The old standalone SOSDET item text, kept for modders |
+| `workshop_build.engine.vdf` | **Retired for players.** The old standalone SOSDET upload template, kept for modders |

@@ -1,4 +1,12 @@
 // Steam Workshop build file for SOSDET, the deterministic engine.
+//
+// RETIRED FOR PLAYERS (ADR 0017, 2026-12-10). The engine now ships inside
+// Polis: one item, one enable, one version. Do not upload this as a player
+// item; two engine copies on the class path make the game refuse multiplayer.
+// It is kept for a modder publishing an engine build of their own, and as the
+// record of how the standalone item was built. Such a page must say that the
+// item must not be enabled with Polis.
+//
 // App 1162750 is Songs of Syx. Run it from steamcmd:
 //   steamcmd.exe +login <account> +workshop_build_item "<this file>" +quit
 //

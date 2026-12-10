@@ -47,19 +47,25 @@ Polis drives the game's own settlement, UI and V71 build. It adds a lobby and a 
 </tr>
 </table>
 
+## The framework
+
+Polis is more than this one game. It is our framework for Songs of Syx multiplayer: a deterministic engine and a multiplayer layer. The engine, **SOSDET**, is merged into the mod at build time, so a player subscribes and enables one item and both halves are always in step. On that base we build mods for multiplayer later — this co-op game is the first of them.
+
+The engine keeps its own repository and its own licence, and other mods may still build against it; the merge is a packaging step, not a shared source tree ([ADR 0017](docs/decisions/0017-single-jar-framework.md)). What a player sees is one jar, one version and one game-files code.
+
 ## What you need
 
 | | |
 | --- | --- |
 | **Game** | Songs of Syx V71, **build 71.44**, through Steam |
-| **Mods** | Both mods: **Polis** and the engine, **SOSDET**. The mod list must show SOSDET first |
-| **Versions** | The same build of both mods on every PC. The lobby shows a game-files code and refuses a PC whose game or mod files differ |
+| **Mod** | One mod: **Polis**. The engine ships inside it, so there is nothing else to enable |
+| **Versions** | The same build of Polis on every PC. The lobby shows a game-files code and refuses a PC whose game or mod files differ |
 | **System** | Windows, Linux (the Steam Deck too) or macOS, all through Steam |
 | **Players** | Two to eight |
 
 ## Start a game
 
-1. **Match your installs.** Enable SOSDET, then Polis, in the launcher on every PC, with the same builds. One PC with different game or mod files is refused, and the lobby says which files differ.
+1. **Match your installs.** Subscribe to Polis and enable it in the launcher on every PC, with the same build. One PC with different game or mod files is refused, and the lobby says which files differ.
 2. **Host.** Choose **Multiplayer → Create Lobby**, pick **Co-op** in the world row, then start a new city or load a saved co-op campaign. The host places the landing party; the joining PCs never land one.
 3. **Join.** Friends choose **Join**, through Steam or by the host's address, or accept the host's Steam invite anywhere in the main menu.
 4. **Play.** In game, **Esc → Multiplayer** holds the invites, the game-files code, the pause, the host's speed and quick save.
@@ -101,14 +107,16 @@ A player can ask to join a running city, including one who left or dropped earli
 | [Polis brand sheet](docs/brand/polis.md) | Title forms, tagline, palette and voice |
 | [The split plan](docs/plan/polis-split.md) | How this fork becomes co-op only |
 | [ADR 0013: Co-op, one shared city](docs/decisions/0013-coop-shared-city.md) | Why one city, and how the session runs it |
-| [Workshop release](docs/workshop/UPLOAD.md) | The two items, the upload and how to verify them |
-| [Our SOSDET fork](https://github.com/Stonefletcher-Productions-LLC/Songs-of-Syx-Deterministic-Engine) | The engine Polis builds and ships against |
+| [ADR 0017: One jar holds the engine and the framework](docs/decisions/0017-single-jar-framework.md) | Why the engine ships inside Polis, and what players and modders each get |
+| [Design: connection screens](docs/mockups/sos-connection-a-b.html) | Menu mockups in the game's own style, drawn under the working name Concord ([session wizard and in-game panel](docs/mockups/sos-connection-c-panel.html)) |
+| [Workshop release](docs/workshop/UPLOAD.md) | The item, the upload and how to verify it |
+| [Our SOSDET fork](https://github.com/Stonefletcher-Productions-LLC/Songs-of-Syx-Deterministic-Engine) | The engine Polis builds and ships inside itself |
 
 ## Credits
 
 Polis is a fork of **[SOS GSG MP](https://github.com/FighterX2500/SOSGSGMP) by FighterX2500**, who built the multiplayer mod this one is cut down from. Our thanks to him for the original work and for making it available to build on.
 
-The simulation runs through **SOSDET**, the deterministic engine by FighterX2500, shipped as a second mod. We fork it to carry the co-op work upstream does not have (the shared-city hash and the co-op pacing): [our SOSDET fork](https://github.com/Stonefletcher-Productions-LLC/Songs-of-Syx-Deterministic-Engine). The co-op approach follows **Tim Robinson's Syx Multiplayer**, itself a port of **RimWorld Multiplayer**.
+The simulation runs through **SOSDET**, the deterministic engine by FighterX2500, shipped inside Polis. We fork it to carry the co-op work upstream does not have (the shared-city hash and the co-op pacing): [our SOSDET fork](https://github.com/Stonefletcher-Productions-LLC/Songs-of-Syx-Deterministic-Engine). The co-op approach follows **Tim Robinson's Syx Multiplayer**, itself a port of **RimWorld Multiplayer**.
 
 Our own code is under the **MIT licence** ([LICENSE](LICENSE)). The game's source lines in `mod/patches/` remain the game developer's. Songs of Syx is by **Gamatron AB**; its sources are used under the game's modding licence. Polis is an unofficial mod, not affiliated with Gamatron AB, and is free.
 

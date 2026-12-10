@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Connection layouts — Songs of Syx style</title>
+<style>
+  :root{
+    --gold:#d9b76b; --gold-bright:#f4d795; --gold-dim:#a98f57;
+    --body:#c6b487; --faint:#8d7c55; --line:#7a6237; --line-soft:rgba(122,98,55,.55);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:#050403;color:var(--body);
+    font-family:Georgia,"Palatino Linotype","Book Antiqua",serif}
+  .wrap{width:1180px;margin:0 auto;padding:28px 0 40px}
+  .doc-head{margin:0 2px 6px}
+  .doc-head .tag{font-size:10px;letter-spacing:3px;color:var(--gold-dim);text-transform:uppercase;font-family:"Bahnschrift","Segoe UI",sans-serif}
+  .doc-head h1{margin:6px 0 4px;font-size:26px;font-weight:400;letter-spacing:.5px;color:#e7d3a4}
+  .doc-head p{margin:0;font-size:13px;color:#9a8a63}
+  .label{display:flex;align-items:center;gap:10px;margin:22px 2px 7px;
+    font-size:10.5px;letter-spacing:2.6px;text-transform:uppercase;color:#7c6c48;font-family:"Bahnschrift","Segoe UI",sans-serif}
+  .label b{color:var(--gold);font-weight:600}
+  .label i{flex:1;height:1px;background:linear-gradient(90deg,#4a3d24,transparent)}
+
+  .screen{position:relative;width:1180px;height:664px;overflow:hidden;border-radius:2px;
+    background:#070604;border:1px solid #2a2316}
+  .backdrop{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;
+    filter:sepia(.8) saturate(1.35) brightness(.74) contrast(1.04)}
+  .screen::before{content:"";position:absolute;inset:0;z-index:1;
+    background:
+      radial-gradient(80% 70% at 50% 45%, rgba(4,4,3,.56) 0%, rgba(4,4,3,.84) 62%, rgba(2,2,2,.95) 100%),
+      linear-gradient(180deg, rgba(3,3,2,.86), rgba(3,3,2,.34) 22%, rgba(3,3,2,.4) 78%, rgba(2,2,1,.94))}
+  .inside{position:absolute;inset:0;padding:16px 34px 14px;display:flex;flex-direction:column;z-index:2}
+
+  .top{display:flex;align-items:center;justify-content:center;position:relative;height:46px}
+  .top .back{position:absolute;right:0;top:2px;font-size:19px;color:var(--gold);letter-spacing:1px}
+  .top .back span{opacity:.8}
+  .title{display:flex;align-items:center;gap:14px;font-size:22px;letter-spacing:11px;color:var(--gold-bright);
+    text-shadow:0 2px 0 rgba(0,0,0,.8), 0 0 22px rgba(217,183,107,.22)}
+  .title .f{font-size:11px;letter-spacing:0;color:var(--gold);opacity:.9}
+  .rule{position:relative;height:1px;background:linear-gradient(90deg,transparent,var(--line) 12%,var(--line) 88%,transparent);
+    margin:2px 0 0}
+  .rule::before,.rule::after{content:"❖";position:absolute;top:-7px;font-size:9px;color:var(--line);background:#0a0906;padding:0 4px}
+  .rule::before{left:-4px}.rule::after{right:-4px}
+  .subrule{height:1px;background:linear-gradient(90deg,transparent,rgba(122,98,55,.35) 20%,rgba(122,98,55,.35) 80%,transparent);margin-top:3px}
+
+  .body{flex:1;min-height:0;padding-top:12px}
+  h4{margin:0 0 2px;font-size:11.5px;letter-spacing:3.2px;color:var(--gold);font-weight:400;text-transform:uppercase}
+  .note{font-size:11.5px;color:var(--faint);margin:0 0 10px;line-height:1.5}
+  .field{display:grid;grid-template-columns:92px 1fr;align-items:center;gap:10px;margin-bottom:8px}
+  .field label{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--gold-dim);font-family:"Bahnschrift","Segoe UI",sans-serif}
+  .input{height:26px;border:1px solid #6f5a33;background:rgba(0,0,0,.42);display:flex;align-items:center;
+    padding:0 9px;font-size:12.5px;color:#e8d5a4;box-shadow:inset 0 1px 6px rgba(0,0,0,.6)}
+  .input .ph{color:#7e6d47}
+  .inline{display:flex;gap:8px}.inline>.input{flex:1}
+  .btn{display:inline-flex;align-items:center;justify-content:center;height:29px;padding:0 16px;
+    border:1px solid #8a6f3d;background:linear-gradient(180deg,rgba(64,51,26,.35),rgba(10,9,6,.25));
+    color:var(--gold-bright);font-size:11px;letter-spacing:2.4px;text-transform:uppercase;font-weight:400;
+    font-family:Georgia,serif;user-select:none;white-space:nowrap}
+  .btn.primary{border-color:var(--gold);box-shadow:inset 0 0 14px rgba(217,183,107,.14)}
+  .btn.small{height:22px;padding:0 9px;font-size:9px;letter-spacing:1.8px}
+  .btn.wide{width:100%}
+  .check{display:flex;align-items:center;gap:8px;font-size:11.5px;color:#b8a276;margin:2px 0 0}
+  .box{width:12px;height:12px;border:1px solid #7a6237;background:rgba(0,0,0,.4);position:relative}
+  .box.on::after{content:"❖";position:absolute;inset:-4px 0 0 0;text-align:center;font-size:10px;color:var(--gold-bright)}
+
+  .plate{display:flex;align-items:center;gap:14px;border:1px solid var(--line-soft);
+    background:linear-gradient(180deg,rgba(40,32,16,.4),rgba(8,7,4,.5));padding:10px 14px;margin-bottom:12px}
+  .thumb{width:104px;height:58px;flex:0 0 104px;border:1px solid #6f5a33;overflow:hidden;background:#0a0906}
+  .thumb img{width:100%;height:100%;object-fit:cover;filter:sepia(.7) brightness(.85)}
+  .plate .name{font-size:17px;letter-spacing:2.5px;color:var(--gold-bright)}
+  .plate .meta{font-size:11px;color:var(--faint);margin-top:3px;letter-spacing:.4px}
+  .plate .right{margin-left:auto}
+  .cols{display:grid;grid-template-columns:1fr 1px 1fr;gap:22px;align-items:stretch}
+  .vrule{background:linear-gradient(180deg,transparent,var(--line-soft),transparent)}
+
+  .frow{display:flex;align-items:center;gap:10px;padding:5px 0;border-bottom:1px solid rgba(122,98,55,.22);font-size:12.5px}
+  .frow:last-child{border-bottom:0}
+  .frow .who{color:#e2c78e}
+  .frow .meta{color:var(--faint);font-size:10.5px}
+  .frow .btn{margin-left:auto}
+  .code{display:flex;gap:5px}
+  .cell{width:25px;height:30px;border:1px solid #7a6237;background:rgba(0,0,0,.45);
+    display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--gold-bright);letter-spacing:0}
+  .foot{margin-top:auto;padding-top:8px;border-top:1px solid rgba(122,98,55,.35);
+    display:flex;align-items:center;gap:14px;font-size:10.5px;color:#7e6d47}
+  .foot .right{margin-left:auto}
+  .quill{color:var(--gold-dim)}
+
+  .notes{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:20px}
+  .note-box{border:1px solid #2a2316;padding:12px 14px;background:rgba(20,16,9,.5)}
+  .note-box h5{margin:0 0 6px;font-size:10px;letter-spacing:2.4px;text-transform:uppercase;color:var(--gold-dim);font-weight:400}
+  .note-box p,.note-box li{font-size:11.5px;color:#a99a72;line-height:1.55;margin:0}
+  .note-box ul{margin:0;padding-left:15px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="doc-head">
+    <div class="tag">Stonefletcher · mockup</div>
+    <h1>Connection screen — two directions, in the game’s own style</h1>
+    <p>Real Songs of Syx menu backdrop and gold linework. “Concord” is a sample name only.</p>
+  </div>
+
+  <!-- A -->
+  <div class="label"><b>A</b> Session plate, then host and join side by side <i></i></div>
+  <div class="screen">
+    <img class="backdrop" src="E:\Other_DevWork\SoSMP\Polis-docs\docs\mockups\assets\menu-frieze.jpg" alt="">
+    <div class="inside">
+      <div class="top">
+        <div class="title"><span class="f">❖</span> MULTIPLAYER <span class="f">❖</span></div>
+        <div class="back"><span>‹</span> BACK</div>
+      </div>
+      <div class="rule"></div>
+      <div class="subrule"></div>
+
+      <div class="body">
+        <div class="plate">
+          <div class="thumb"><img src="E:\Other_DevWork\SoSMP\Polis-docs\docs\mockups\assets\menu-frieze.jpg" alt=""></div>
+          <div>
+            <div class="name">MP-HAVENBROOK</div>
+            <div class="meta">Day 214 · 12:41 · 2 players · 3 regions · treasury 12,840</div>
+          </div>
+          <div class="right"><button class="btn small">Change save</button></div>
+        </div>
+
+        <div class="cols">
+          <div>
+            <h4>Host a game</h4>
+            <div class="note">Open this city to your friends. They run it with you, tick for tick.</div>
+            <div class="field"><label>Your name</label><div class="input">Alex</div></div>
+            <div class="field"><label>Password</label><div class="input"><span class="ph">optional</span></div></div>
+            <div class="field"><label>Max players</label><div class="input">8</div></div>
+            <div class="check"><span class="box on"></span> Pause the city while someone joins</div>
+            <div style="height:10px"></div>
+            <button class="btn primary wide">Host this save</button>
+          </div>
+          <div class="vrule"></div>
+          <div>
+            <h4>Join a game</h4>
+            <div class="note">Friends hosting now</div>
+            <div class="frow"><span class="who">Alex</span><span class="meta">Havenbrook · 2 players</span><button class="btn small">Join</button></div>
+            <div class="frow"><span class="who">Tom</span><span class="meta">Bramblehold · 3 players</span><button class="btn small">Join</button></div>
+            <div style="height:10px"></div>
+            <div class="field"><label>Address</label><div class="input">26.14.8.99 : 27183</div></div>
+            <div class="field"><label>Invite code</label>
+              <div class="inline"><div class="code"><span class="cell">Q</span><span class="cell">K</span><span class="cell">4</span><span class="cell">9</span><span class="cell">W</span><span class="cell">2</span></div>
+                <button class="btn small">Paste</button></div>
+            </div>
+            <div class="field"><label>Your name</label><div class="input">Rockette</div></div>
+            <button class="btn wide">Join game</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="foot">
+        <span class="quill">Every player runs the same city · only your clicks travel · applied tick for tick</span>
+        <span class="right">CONCORD 0.6.0</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- B -->
+  <div class="label"><b>B</b> One board: code first, friends under it <i></i></div>
+  <div class="screen">
+    <img class="backdrop" src="E:\Other_DevWork\SoSMP\Polis-docs\docs\mockups\assets\menu-frieze.jpg" alt="">
+    <div class="inside">
+      <div class="top">
+        <div class="title"><span class="f">❖</span> MULTIPLAYER <span class="f">❖</span></div>
+        <div class="back"><span>‹</span> BACK</div>
+      </div>
+      <div class="rule"></div>
+      <div class="subrule"></div>
+
+      <div class="body" style="display:flex;flex-direction:column;align-items:center">
+        <div style="width:560px;margin-top:26px">
+          <div class="note" style="text-align:center;margin-bottom:16px">One invitation, one code. Your friend reads it to you, you paste it here.</div>
+          <div class="field"><label>Your name</label><div class="input">Rockette</div></div>
+          <div class="field" style="grid-template-columns:92px 1fr"><label>Invite code</label>
+            <div class="inline"><div class="code" style="gap:8px"><span class="cell" style="width:34px;height:40px;font-size:19px">Q</span><span class="cell" style="width:34px;height:40px;font-size:19px">K</span><span class="cell" style="width:34px;height:40px;font-size:19px">4</span><span class="cell" style="width:34px;height:40px;font-size:19px">9</span><span class="cell" style="width:34px;height:40px;font-size:19px">W</span><span class="cell" style="width:34px;height:40px;font-size:19px">2</span></div>
+              <button class="btn small" style="height:40px">Paste</button></div>
+          </div>
+          <button class="btn primary wide" style="height:36px;margin-top:6px">Join game</button>
+        </div>
+
+        <div style="width:560px;margin-top:22px">
+          <div class="rule" style="margin-bottom:12px"></div>
+          <h4 style="text-align:center;margin-bottom:6px">Friends hosting a game</h4>
+          <div class="frow"><span class="who">Alex</span><span class="meta">Havenbrook · day 214 · 2 players</span><button class="btn small">Join</button></div>
+          <div class="frow"><span class="who">Tom</span><span class="meta">Bramblehold · day 96 · 3 players</span><button class="btn small">Join</button></div>
+        </div>
+
+        <div style="width:560px;margin-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <button class="btn">Host a game</button>
+          <button class="btn">Join by address</button>
+        </div>
+      </div>
+
+      <div class="foot">
+        <span class="quill">Every player runs the same city · only your clicks travel · applied tick for tick</span>
+        <span class="right">CONCORD 0.6.0</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <div class="note-box">
+      <h5>Why A is not Zach’s screen</h5>
+      <p>His menu is one join form with the host path behind it. A puts the <b>chosen save</b> on screen first — a plate with the city’s name, day and players — then offers host and join as equal halves, with friends listed inline rather than on a separate screen.</p>
+    </div>
+    <div class="note-box">
+      <h5>Why B is not Zach’s screen</h5>
+      <p>A single board in reading order: name, code, join, then the lobby list, then the two ways to host. No form fields for ports or max players on the surface — those live behind <b>Host a game</b>, on the session step.</p>
+    </div>
+  </div>
+</div>
+</body>
+</html>
