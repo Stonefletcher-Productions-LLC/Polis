@@ -9,9 +9,9 @@ Long description
 
 Polis turns [i]Songs of Syx[/i] into a co-op game. Two to eight players found and run one settlement together, and every player sees and commands the same city. Nothing is streamed from a host: each PC runs the whole game, and the players' clicks are the only thing that travels between them.
 
-Polis is a fork of SoS GSG MP, cut down to the shared-city game. It needs SOSDET, the deterministic engine. They are separate items because the game loads each Workshop item as one mod folder.
+Polis is a fork of SoS GSG MP, cut down to the shared-city game. It carries its own deterministic engine, SOSDET, inside the same item: subscribe to Polis, enable Polis, and the engine and the multiplayer layer are always the same build.
 
-[b]Open source.[/b] Polis is open source under the MIT licence: [url=https://github.com/Stonefletcher-Productions-LLC/Polis]github.com/Stonefletcher-Productions-LLC/Polis[/url]. The engine fork is open source too: [url=https://github.com/Stonefletcher-Productions-LLC/Songs-of-Syx-Deterministic-Engine]github.com/Stonefletcher-Productions-LLC/Songs-of-Syx-Deterministic-Engine[/url].
+[b]Open source.[/b] Polis is open source under the MIT licence: [url=https://github.com/Stonefletcher-Productions-LLC/Polis]github.com/Stonefletcher-Productions-LLC/Polis[/url]. The engine inside it is open source too, and keeps its own repository: [url=https://github.com/Stonefletcher-Productions-LLC/Songs-of-Syx-Deterministic-Engine]github.com/Stonefletcher-Productions-LLC/Songs-of-Syx-Deterministic-Engine[/url].
 
 [h1]Deterministic lockstep, plainly[/h1]
 
@@ -34,8 +34,8 @@ Each PC hashes the city and the world every 30 steps. If the hashes differ, play
 
 [list]
 [*][b]Songs of Syx V71, build 71.44[/b], on Steam, on Windows, Linux (the Steam Deck too) or macOS. Other builds are not supported.
-[*][b]Both Workshop items:[/b] SOSDET and Polis. Enable SOSDET first in the launcher, then Polis.
-[*][b]The same version of both mods on every PC[/b], in the same load order. The lobby refuses a PC whose game files or mods differ, and says what differs.
+[*][b]This item, and nothing else.[/b] SOSDET, the deterministic engine, ships inside Polis. Subscribe once and enable one mod in the launcher.
+[*][b]The same version of Polis on every PC.[/b] The lobby refuses a PC whose game files or mods differ, and says what differs.
 [*][b]Two to eight players.[/b] The lobby allows up to 16; three players have played a full session.
 [/list]
 
@@ -44,7 +44,7 @@ On a Mac with Apple Silicon the game runs under Rosetta and Steam uses Valve's r
 [h1]How to play[/h1]
 
 [list]
-[*]Subscribe to both items. In the launcher's mod list, enable SOSDET above Polis, then start the game.
+[*]Subscribe to Polis and enable it in the launcher, then start the game.
 [*][b]Host:[/b] choose Multiplayer on the main menu, then create lobby. Choose the difficulty and the map options, then create Steam lobby, or create (Direct IP) for an IP game. Only the host picks a race and faction and places the landing party; the other players wait on a setup screen.
 [*][b]Join:[/b] choose Multiplayer, then join through Steam (friends and invites work) or join by IP. The host accepts. Every player then plays the one city.
 [*][b]In game:[/b] Esc opens the multiplayer column. The host's Save Campaign saves for everyone; Leave the game leaves without saving. The host's Quit or Exit saves the campaign on every PC and ends the session.
@@ -71,7 +71,7 @@ On a Mac with Apple Silicon the game runs under Rosetta and Steam uses Valve's r
 [*][b]Other mods[/b] are allowed only when every player has the same ones, and are untested. They can cause crashes and desyncs.
 [*][b]A desync inside a battle[/b] cannot be resynced yet.
 [*][b]Speed:[/b] the slowest PC caps the game, and a very large late-game city may not hold a high speed.
-[*][b]Saves and updates:[/b] keep both mods on the same version. Finish a campaign on the build it started with; saves are not promised to load after an update.
+[*][b]Saves and updates:[/b] keep every PC on the same version of Polis. Finish a campaign on the build it started with; saves are not promised to load after an update.
 [/list]
 
 [h1]Reporting a problem[/h1]
@@ -92,6 +92,8 @@ A joining PC sends its logs, crash files and saves to the host by default, and a
 [h1]For modders[/h1]
 
 Polis is open source under the MIT licence. The mod is at [url=https://github.com/Stonefletcher-Productions-LLC/Polis]github.com/Stonefletcher-Productions-LLC/Polis[/url], and the engine fork it runs on is at [url=https://github.com/Stonefletcher-Productions-LLC/Songs-of-Syx-Deterministic-Engine]github.com/Stonefletcher-Productions-LLC/Songs-of-Syx-Deterministic-Engine[/url]. The game's own source lines in the patches remain Gamatron AB's, under its modding licence. The project is not affiliated with Gamatron AB.
+
+The two repositories stay separate: Polis compiles against the engine jar, and the build merges the engine into the one shipped jar, failing if either side brings a class the other already replaces. Other mods may still build against the engine on its own. Polis is the framework — the engine and the multiplayer layer — and mods for multiplayer are built on top of it.
 
 [h1]Credits[/h1]
 

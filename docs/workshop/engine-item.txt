@@ -1,3 +1,15 @@
+RETIRED FOR PLAYERS — kept for modders. (This block is not part of the page text below it.)
+
+Since ADR 0017 (2026-12-10) the engine ships inside Polis: one item, one enable,
+one version. Players must not subscribe to a separate SOSDET item, because two
+engine copies on the class path make the game refuse multiplayer with a message.
+
+The text below is the old standalone SOSDET item text, unchanged, for a modder
+who publishes an engine build of their own, or for a reference page. A publisher
+who does use it must say on the page that it must not be enabled with Polis.
+
+---
+
 Title
 SOSDET — Deterministic Engine for Songs of Syx
 
