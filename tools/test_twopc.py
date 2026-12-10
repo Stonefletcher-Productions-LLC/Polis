@@ -20,7 +20,7 @@ class ModStagingTest(unittest.TestCase):
             (player / "saves" / "profile").mkdir(parents=True)
             (player / "settings").mkdir()
             settings = ('SCREEN_MODE: 0,\nWINDOW_WIDTH: 20,\nWIDOW_HEIGHT: 20,\nWIN_AUTO_ICONIFY: 1,\n'
-                        'MODS: ["SOSDET","SOSGSGMP","Example"],\n')
+                        'WINDOW_FULL_FULL: 0,\nWINDOW_FLOAT: 1,\nMODS: ["SOSDET","SOSGSGMP","Example"],\n')
             launcher = player / "settings" / "LauncherSettings.txt"
             launcher.write_text(settings, encoding="utf-8")
             package = root / "branch" / "build" / "mod" / "Polis"
@@ -38,6 +38,9 @@ class ModStagingTest(unittest.TestCase):
                 self.assertIn('MODS: [\n\t"Polis",\n]', active.read_text(encoding="utf-8"))
                 for name in ("Example", "SOSDET", "SOSGSGMP"):
                     (mods / name).mkdir()
+                for flag in ("SCREEN_MODE: 2,", "WINDOW_FULL_FULL: 1,", "WINDOW_FLOAT: 0,",
+                             "WIN_AUTO_ICONIFY: 0,"):
+                    self.assertIn(flag, active.read_text(encoding="utf-8"))
                 active.write_text(settings, encoding="utf-8")
                 save = instance / "saves" / "saves" / "city.save"
                 save.write_bytes(b"campaign")
@@ -47,5 +50,11 @@ class ModStagingTest(unittest.TestCase):
                 self.assertEqual(["Example", "Polis"], sorted(p.name for p in mods.iterdir()))
                 self.assertEqual(b"updated build", (mods / "Polis" / "Polis.jar").read_bytes())
                 self.assertIn('MODS: [\n\t"Polis",\n\t"Example",\n]', active.read_text(encoding="utf-8"))
+                resumed = active.read_text(encoding="utf-8")
+                self.assertIn("SCREEN_MODE: 2,", resumed)
+                self.assertIn("WINDOW_FULL_FULL: 1,", resumed)
+                self.assertIn("WINDOW_FLOAT: 0,", resumed)
+                self.assertIn("WINDOW_WIDTH: 20,", resumed)
+                self.assertIn("WIDOW_HEIGHT: 20,", resumed)
                 self.assertEqual(b"campaign", save.read_bytes())
                 self.assertEqual(settings, launcher.read_text(encoding="utf-8"))
