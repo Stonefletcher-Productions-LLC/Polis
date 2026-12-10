@@ -1,6 +1,6 @@
 # Handoff: where things stand
 
-Updated 2026-12-10: after the co-op-only split. This file is the one place for the project's status: what works, what's next, known issues, how to test, and the milestones (section 8). The rules are in `docs/spec.md`, the design in `docs/architecture.md` and the ADRs. Finished plans, spikes and batch notes are in `docs/archive/`: history, not kept up to date.
+Updated 2026-12-10: after the co-op-only split and the 71.94 port. This file is the one place for the project's status: what works, what's next, known issues, how to test, and the milestones (section 8). The rules are in `docs/spec.md`, the design in `docs/architecture.md` and the ADRs. Finished plans, spikes and batch notes are in `docs/archive/`: history, not kept up to date.
 
 ## 1. Read first
 
@@ -10,11 +10,17 @@ Updated 2026-12-10: after the co-op-only split. This file is the one place for t
 
 ## 2. Where things stand
 
-**Repository:** one project, `Stonefletcher-Productions-LLC/Polis`: the mod at the root, the deterministic engine as the `engine/` subproject ([ADR 0018](../decisions/0018-polis-is-one-repository.md)). The build ships both in one jar ([ADR 0017](../decisions/0017-single-jar-framework.md)). The game is `<game>`, found through `SOS_GAME_DIR`: V71 build 71.44.
+**Repository:** one project, `Stonefletcher-Productions-LLC/Polis`: the mod at the root, the deterministic engine as the `engine/` subproject ([ADR 0018](../decisions/0018-polis-is-one-repository.md)). The build ships both in one jar ([ADR 0017](../decisions/0017-single-jar-framework.md)). The game is `<game>`, found through `SOS_GAME_DIR`: V71 build 71.94 for this build. [Build setup](build-setup.md#1-game) identifies the matching Steam source archive.
 
-**Versions:** network protocol 43 (`Protocol.VERSION`), campaign record format 8 (`CampaignRecord.FORMAT`), data layout 3 (`DataLayout.VERSION`). The mod has 363 tests; the engine 517.
+**Versions:** network protocol 43 (`Protocol.VERSION`), campaign record format 8 (`CampaignRecord.FORMAT`), data layout 3 (`DataLayout.VERSION`).
 
-**Beta verification, 2026-12-10.** The [beta ZIP and standalone jar](https://github.com/Stonefletcher-Productions-LLC/Polis/releases/tag/v1.0.0-beta.1) contain the same `Polis.jar` (SHA-256 `9d3af2e67cb1508e62bc7dd59a085d72ba6f3b6fd38ff9dc7775e3ec539fbee4`). All 2,162 class files matched the local build. Both Java suites passed. Two-PC acceptance of this release, including guest panel response, is still open.
+**71.94 build.** Temurin JDK 21.0.13.1 compiled the mod and engine against the pinned Steam jar and the version-matched source archive. `gradlew.bat compileJava compileTestJava --console=plain`, `gradlew.bat test --console=plain` and `gradlew.bat clean build --console=plain` passed. The clean build ran 364 mod and 519 engine tests, with zero failures or skips. `build/mod/Polis/V71/script/Polis.jar` has 2,170 classes, includes both packages and has no duplicate entry paths. Both manifest commit fields name `bd8f88d`.
+
+**71.94 determinism.** `python rig/suite.py --short` passed again after the clean build. Three local copies matched through 3,000 steps in field-short (11 golden hashes) and 6,000 in assault-short (21 golden hashes, including step 300). Ownworld-short matched through 6,000 steps, including the world resync. The full suite exited 1. Field, assault and mapbattle require matching recordings because the long references use AI format 4 and the engine uses 8. Full ownworld could not start because the Mogus save was unavailable.
+
+**Packaged loopback smoke.** Using `tools/twopc.py --here --coop` with the built package, two local instances opened River Kings (2,739 people), took campaign save 1 at the same world step (391), and matched their step-600 hash. A second run resumed that save, corrupted the joiner at step 350, reported the split at step 360, held both instances at 397 and matched the hash at step 600 after resync. Both runs exited 0 and each checked one common hash. The save section was present in both campaign files and had no queued inputs.
+
+**Published pre-port beta verification, 2026-12-10.** The [beta ZIP and standalone jar](https://github.com/Stonefletcher-Productions-LLC/Polis/releases/tag/v1.0.0-beta.1) contain the same `Polis.jar` (SHA-256 `9d3af2e67cb1508e62bc7dd59a085d72ba6f3b6fd38ff9dc7775e3ec539fbee4`). All 2,162 class files matched the local build. Both Java suites passed. Two-PC acceptance of this release, including guest panel response, is still open.
 
 **What the mod is:** co-op only, one shared city ([ADR 0016](../decisions/0016-polis-is-coop-only.md)). Two to eight friends run one settlement together on one world; every PC runs the same city and world in lockstep, and only the players' clicks travel between them.
 
@@ -38,21 +44,22 @@ Updated 2026-12-10: after the co-op-only split. This file is the one place for t
 1. **Playtests:** a two-PC session on a new city and on one of a game's saves, a join while running, a leave and a drop, a desync's resync, a campaign save and a resume; the owner's checks of the screens' text and layout.
 2. **Long tests:** the 2-hour world-and-city check, the 30-minute battle with 2,000 units per side, the 10,000-person city at 1×, and a playtest at a real 300 ms ping (emulated conditions passed: spec §16).
 3. **Steam tests:** a full session between a Mac and another PC over Valve's relays; a join through Steam while the game runs.
-4. **Speed floor:** the engine's floor is 0.25× (`Pacer.MIN_SPEED`) against spec §4's 0.5×; decide whether the mod hides 0.25× or the engine raises its floor.
-5. **Release:** publishing on the Steam Workshop (SOS-18) and the test plan (SOS-19). The Workshop item stays unlisted until the build is final (brand sheet, `docs/workshop/UPLOAD.md` §6a).
+4. **Owner decisions:** resolve the 0.25× code versus 0.5× spec speed floor, the 2–8 versus 2–16 player limit, and whether 71.94 becomes the only supported game version.
+5. **Release:** publishing on the Steam Workshop (SOS-18). The [acceptance matrix](acceptance-matrix.md) tracks SOS-19. The Workshop item stays unlisted until the build is final (brand sheet, `docs/workshop/UPLOAD.md` §6a).
 6. **Engine cleanup, later:** the engine keeps the API the mod stopped calling (spec §6 of the split plan lists it): own-city mode, city reports, viewing, player-on-player assaults, stationing, local battles, deals and tariffs, `worldResyncSave`. A later engine change may drop them.
-7. **Open cards:** SOS-244 (the host's log repeats the last session's chat notices after a join; log only), SOS-245 (an invite accepted while the game isn't running doesn't join: `+connect_lobby`), and the older engine items in SOSDET's `docs/plan/HANDOFF.md`.
+7. **Open cards:** SOS-245, the cold Steam invite via `+connect_lobby`, still needs a Steam playtest. The [engine handoff](../../engine/docs/plan/HANDOFF.md) lists engine follow-ups.
 
 ## 4. Known issues
 
-- **9 December co-op playtest.** At steps 141450 and 280050 on the pre-split build, the only reported differences were wood and clothing stock tallies. Both resyncs completed. During the same session two host frames took 12.455 s and 10.380 s while the guest waited 11.8 s and 10.0 s. The logs have no timestamps for a guest click and the corresponding panel opening. Recheck panel response separately from shared build orders in the two-PC beta session. The release checklist is in [Workshop verification](../workshop/UPLOAD.md#6-verify-with-two-pcs).
+- **9 December co-op playtest.** At steps 141450 and 280050 on the pre-split build, the only reported differences were wood and clothing stock tallies. Both resyncs completed. During the same session two host frames took 12.455 s and 10.380 s while the guest waited 11.8 s and 10.0 s. The logs have no timestamps for a guest click and the corresponding panel opening. No spontaneous stock mismatch or 10–12 s frame appeared in the short local runs. The forced loopback resync did produce 9.24 and 9.37 s frames while loading and a 10.2 s host hold at step 397. Capture both recorder streams at the first spontaneous mismatch, including faction, resource and before/after values, and the last commands and transfers. For stalls add host step, save, load, render and GC timing and the guest hold reason. Timestamp guest pan, panel-open and shared-order input and effects separately. The release checklist is in [Workshop verification](../workshop/UPLOAD.md#6-verify-with-two-pcs).
 - **The sally's battle is generated inside the step:** about 11.7 s on the host that every PC waits for (batch 8's B8F; no card).
 - **Steam:** an `Assert( !IsLocked() )` dump now and then on the host as a PC joins (18 between 2026-11-16 and 2026-11-22); nothing seen breaks.
 - **High speeds:** SOS-90 keeps the lockstep windows at half a second of real time at every speed. Two PCs over Radmin held 25x at 400 steps/s, with about 1,000 steps/s to spare, in the runs of 2026-10-31. 250×, and 25× in a late-game city, run only as fast as the slowest PC.
 - **One desync with no cause found:** step 133,230 of the L2 run, in the NPC stocks section; the run's resync cleared it at once. A desync report now names each NPC's stocks, so the next one names the NPC and the value.
-- **City↔world items at a save:** anything crossing in the last ~0.5 s before a campaign save is lost on resume; a battle's return has the same gap.
+- **SOS-244:** chat log progress now lives with the session log. `ChatTest` verifies that rebuilding the game logger gives each notice one log entry and keeps private chat text out.
+- **City-to-world inputs at a save:** the co-op save now carries queued inputs in both pending reports and the city’s unstamped queue. The first world report after load applies them in order. `PendingInputsTest` verifies the round-trip, excludes already applied inputs and checks the live queue stays intact. A campaign save and a battle return with a real in-flight transfer still need an in-game check.
 - **A join during an assault** waits for the assault to end; not measured yet in a large city (spec §16).
-- **Engine open items:** the engine's own `docs/plan/HANDOFF.md`.
+- **Engine open items:** see the [engine handoff](../../engine/docs/plan/HANDOFF.md).
 
 ## 5. Playtesting with logs
 
@@ -109,7 +116,7 @@ What was built and when, and where v1 stands. Section numbers in these tables ar
 | Sieges of the shared capital (section 9) | Built | Left: a playtest of the sally and of an NPC assault, and how long a join during an assault waits |
 | Joining, leaving and dropping (sections 5, 11) | Built | Left: a playtest of a join, a leave and a drop while the city runs, over IP and Steam |
 | Chat, notifications, pause (sections 4, 12) | Built | Left: a playtest of the loading windows and the shared pause in a battle |
-| Release: performance and distribution (sections 13, 14) | Not done | Left: the 10,000-person city at 1×, publishing on the Steam Workshop (SOS-18), the test plan (SOS-19) |
+| Release: performance and distribution (sections 13, 14) | Not done | Left: the 10,000-person city at 1×, publishing on the Steam Workshop (SOS-18) after the [acceptance gates](acceptance-matrix.md) pass |
 
 ### Estimate for v1
 
