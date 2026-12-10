@@ -10,8 +10,8 @@ Work from `E:\Other_DevWork\SoSMP\SOSGSGMP\docs\workshop\`. `workshop_build.mod.
 - [ ] The mod builds to `E:\Other_DevWork\SoSMP\SOSGSGMP\build\mod\Polis` (`_Info.txt`, `V71\script\Polis.jar`). That jar holds both halves.
 - [ ] The build's conflict check passed: no entry appears in both the engine jar and the mod's own classes with different bytes, and neither side brings a game class the other replaces.
 - [ ] The mod is the co-op-only build. The old separate-city lobby choice is gone before this item is published.
-- [ ] `docs\assets\polis-workshop.jpg` exists. Steam needs a real preview file; `docs\assets\polis-hero.jpg` exists as source art, so make the square image from it.
-- [ ] The description carries the open-source line and the one repository link, `https://github.com/Stonefletcher-Productions-LLC/Polis`, with the engine named as the `engine/` subproject.
+- [ ] `docs\assets\polis-workshop.jpg` exists and matches the approved preview.
+- [ ] The description opens with the contributor invitation and repository link, followed by where to find the contribution guide and project docs.
 - [ ] There is **no** upstream SOSDET item to require. Leave the item page's required items empty.
 - [ ] You know which Steam account owns the item. It should be the account that will keep it; a Workshop item is tied to the account that created it.
 
@@ -90,15 +90,50 @@ On the item page (Steam may take a minute to show a new item). If Steam says the
 
 ### 5a. Setting the title and description from this PC
 
-SteamCMD creates the item and uploads its content, but it cannot set the item's title or description. Two ways:
+The checked-in content VDF omits the title and description. For text-only changes, the owner can use **Edit title & description** on the item page and save the title from `polis-item.txt` and the long description from `polis-description.txt`. Keep the item unlisted.
 
-1. **Paste, on the item page.** `polis-item.txt` has the title, the short description and the long description in the order the page asks for.
-2. **Through the Steamworks API, with the Steam client running as the item's owner.** A small Java program compiled against the game's own `SongsOfSyx.jar` (which contains steamworks4j and the native libraries) opens the item, sets the title and the description from `docs/workshop/polis-description.txt`, and submits. It needs:
+Valve also documents a [SteamCMD metadata-only update](https://partner.steamgames.com/doc/features/workshop/implementation#SteamCmd). After approval, run this PowerShell block from the repository root as one command. It uses the same `workshop_build_item` flow with only the existing app ID, item ID, title and description. SteamCMD prompts for sign-in as needed.
+
+```powershell
+& {
+    $folder = (Resolve-Path 'docs/workshop').Path
+    $template = Get-Content -LiteralPath (Join-Path $folder 'workshop_build.mod.vdf') -Raw
+    $appId = [regex]::Match($template, '(?m)^\s*"appid"\s+"(\d+)"').Groups[1].Value
+    $itemId = [regex]::Match($template, '(?m)^\s*"publishedfileid"\s+"([1-9]\d*)"').Groups[1].Value
+    $title = (Get-Content -LiteralPath (Join-Path $folder 'polis-item.txt') -Encoding UTF8 -TotalCount 2)[1]
+    $description = (Get-Content -LiteralPath (Join-Path $folder 'polis-description.txt') -Encoding UTF8 -Raw).TrimEnd()
+    if (!$appId -or !$itemId -or !$title -or !$description -or $description.Length -gt 8000 -or
+        $title -match '["\\]' -or $description -match '["\\]') {
+        throw 'Check the Workshop IDs, title and description before generating the VDF.'
+    }
+    $vdf = Join-Path $folder ("polis-metadata-{0}.vdf" -f [guid]::NewGuid())
+    try {
+        $metadata = @"
+"workshopitem"
+{
+    "appid" "$appId"
+    "publishedfileid" "$itemId"
+    "title" "$title"
+    "description" "$description"
+}
+"@
+        [IO.File]::WriteAllText($vdf, $metadata, [Text.UTF8Encoding]::new($false))
+        & 'F:\SteamCMD\steamcmd.exe' +login '<owner-account>' +workshop_build_item $vdf +quit
+        if ($LASTEXITCODE -ne 0) { throw "SteamCMD exited with code $LASTEXITCODE." }
+    } finally {
+        if (Test-Path -LiteralPath $vdf) { Remove-Item -LiteralPath $vdf }
+    }
+}
+```
+
+Replace `<owner-account>` with the item's owning Steam account and adjust the SteamCMD executable path if needed. Check SteamCMD's result, then reload the item and confirm the title, formatting and visibility. The command's exit code alone does not confirm a successful update.
+
+The existing **Steamworks API** route uses a small Java program compiled against the game's own `SongsOfSyx.jar` (which contains steamworks4j and the native libraries). It opens the item, sets the title and description, and submits. It needs:
 
    - the working directory set to the game folder, so the game's `steam_appid.txt` (`1162750`) is found;
    - the Steam client logged in as the account that owns the item (the same account SteamCMD uploaded with);
    - the item id from `workshop_build.mod.vdf` (**3853740725**);
-   - the description file read as UTF-8, kept under Steam's **8000-character** limit (the current text is about 7,900);
+   - the description file read as UTF-8, kept under Steam's **8000-character** limit;
    - no visibility change: the program sets the title and the description only, and the item stays unlisted.
 
    The submission is complete when `onSubmitItemUpdate` returns `OK`; a successful `setItemDescription` return value is not proof. Verify by reading the item details back (`createQueryUGCDetailsRequest` and `getQueryUGCResult`) or by reloading the page while signed in as the owner. The jar's manifest lines `Engine-Commit` and `Mod-Commit` are what make a report traceable to the uploaded build.

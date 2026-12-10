@@ -1,14 +1,22 @@
 # Polis Workshop package
 
-One Workshop item for Songs of Syx V71, build 71.44 (Steam app **1162750**).
+One Workshop item for Songs of Syx V71, build 71.94 (Steam app **1162750**).
 
 **Status:** the item text describes the co-op-only release. The co-op split is in [the GitHub beta](https://github.com/Stonefletcher-Productions-LLC/Polis/releases/tag/v1.0.0-beta.1). The Workshop item is unlisted pending the two-PC checks below. The mod folder is now `build\mod\Polis` and the data folder is `polis`, with the old `sosgsgmp` folder moved once at the main menu.
 
 | Item | Workshop title | Content folder | Published file id |
 | --- | --- | --- | --- |
-| Mod | SoS: Polis — A Lockstep Multiplayer Mod | `build\mod\Polis` | [`3853740725`](https://steamcommunity.com/sharedfiles/filedetails/?id=3853740725) (unlisted) |
+| Mod | Polis - Co-op Multiplayer for Songs of Syx [0.71.94] (proposed) | `build\mod\Polis` | [`3853740725`](https://steamcommunity.com/sharedfiles/filedetails/?id=3853740725) (recorded as unlisted) |
 
-The first upload ran on 2026-12-10 00:56; SteamCMD wrote the id into `workshop_build.mod.vdf`. Its title, description and content were set and replaced the same night through the Steamworks API (the first attempt was rejected with `InvalidParam` because the text was 8,016 characters; Steam's limit is 8,000). The item now carries the co-op-only build (protocol 43, record format 8, engine included, Mod-Commit 0464924, 4.313 MB) and is **unlisted** until the gate in `UPLOAD.md` §6a is met. GitHub carries the same build as the pre-release v1.0.0-beta.1.
+The first upload ran on 2026-12-10 at 00:56. SteamCMD wrote the ID into `workshop_build.mod.vdf`. The co-op-only build and page metadata were later updated through Steamworks. The page copy now names 0.71.94. The release gate in [UPLOAD.md §6a](UPLOAD.md#6a-hold-public-until-the-rework-is-complete) keeps the item unlisted.
+
+## Page review, 2026-12-10
+
+- The [item page](https://steamcommunity.com/sharedfiles/filedetails/?id=3853740725) returned HTTP 200 signed out. It showed the title `[0.71.94] SoS: Polis — A Lockstep Multiplayer Mod` and the previous description, including 2–8 players and an open-source link below the introduction. No tags, additional screenshots or required items were displayed. A removal banner was present in the HTML with `display: none`. Direct-link access is consistent with the VDF's unlisted setting (3), but the signed-out page does not expose the exact setting.
+- The 1280×720 Steam preview matched `docs/assets/polis-workshop.jpg` byte for byte. Keep it. Add current-build screenshots of two named player cursors in the shared settlement, the shared world map, and an NPC battle if available. There are no current gallery screenshots to replace.
+- Keep the tag list empty for now. The [Songs of Syx catalog](https://steamcommunity.com/workshop/browse?appid=1162750&l=english&section=home) has no multiplayer filter. If a category is needed for discovery, the closest existing choice is **Tweaks and Balance → Overhauls**. The proposed title spells out co-op multiplayer and preserves the exact build number.
+- The [origin repository](https://github.com/Stonefletcher-Productions-LLC/Polis) returned HTTP 200 without authentication. Steam renders its Workshop links through `steamcommunity.com/linkfilter/`. The [Steam formatting guide](https://steamcommunity.com/comment/Recommendation/formattinghelp) documents `[url=...]`, and [Steam Support](https://help.steampowered.com/en/faqs/view/628C-E332-BD8C-4D36) describes when community links may be hidden.
+- The draft uses 2–16 total players, matching [the lobby limits](../../mod/src/main/java/polis/lobby/LobbySettings.java), the lobby admission checks and [spec §3](../spec.md#3-players-and-platform). The root README still says 2–8. The prior Steam playtest claim does not establish two-PC acceptance for 0.71.94. The current draft keeps that validation pending.
 
 ## One item, one jar
 
