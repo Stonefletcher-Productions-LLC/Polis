@@ -10,6 +10,7 @@ import snake2d.util.color.COLOR;
 import snake2d.util.gui.clickable.CLICKABLE;
 import snake2d.util.sprite.text.Font;
 import snake2d.util.sprite.text.Str;
+import polis.game.CoopChrome;
 import polis.session.Chat;
 import util.colors.GCOLOR;
 
@@ -70,7 +71,7 @@ final class MpChatField extends CLICKABLE.ClickableAbs {
 			if (focused)
 				font.render(r, "|", x + font.width(text, start, text.length(), 1.0) + 2, y);
 		}
-		GCOLOR.UI().border().renderFrame(r, body, 0, 2);
+		(focused || isHovered ? CoopChrome.GOLD : CoopChrome.RULE).renderFrame(r, body, 0, 2);
 	}
 
 	/** Where the text's end that fits in {@code width} starts. */

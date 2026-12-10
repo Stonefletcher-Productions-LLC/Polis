@@ -8,6 +8,7 @@ import init.constant.C;
 import init.race.RACES;
 import init.race.Race;
 import init.sprite.UI.UI;
+import polis.game.CoopChrome;
 import menu.MpAutopilot;
 import menu.MpCursors;
 import menu.MpSetupLeave;
@@ -274,7 +275,9 @@ final class MpFactions implements MpFactionScreens {
 	public void showCentred(GuiSection content, CharSequence title) {
 		g.reset();
 		onLocation = false;
-		g.dummy.add(content, title);
+		content.body().centerIn(C.DIM());
+		CoopChrome.frame(content, title);
+		g.dummy.add(content, null, false);
 	}
 
 	@Override

@@ -11,6 +11,7 @@ import polis.session.Chat;
 import polis.session.SetupSession;
 import util.gui.misc.GBox;
 import util.gui.panel.GPanel;
+import polis.game.CoopChrome;
 import view.interrupter.Interrupter;
 import view.main.VIEW;
 
@@ -56,8 +57,7 @@ public final class MpChat extends Interrupter implements MpPanelButton.Panel {
 		this.setupCollapsed = setupCollapsed;
 		box = new MpChatBox(WIDTH, ROWS, setup::say);
 		box.show(chat);
-		panel = new GPanel(box.body().width(), box.body().height());
-		panel.setTitle("Chat");
+		panel = CoopChrome.panel(box.body().width(), box.body().height(), "Chat");
 		panel.setCloseAction(this::toggle); // the X in the corner, as vanilla's windows have (SOS-201)
 		panel.inner().set(box);
 		section.add(panel);

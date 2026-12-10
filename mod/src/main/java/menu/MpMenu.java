@@ -20,6 +20,7 @@ import snake2d.util.gui.renderable.RENDEROBJ;
 import snake2d.util.misc.ACTION;
 import snake2d.util.sprite.SPRITE;
 import polis.campaign.DataLayout;
+import polis.game.CoopChrome;
 import polis.game.DataFolders;
 import polis.game.LauncherSettings;
 import polis.lobby.Builds;
@@ -243,7 +244,7 @@ final class MpMenu {
 		row.add(new RENDEROBJ.RenderImp(220, field.body().height()) {
 			@Override
 			public void render(SPRITE_RENDERER r, float ds) {
-				COLORS.label.bind();
+				CoopChrome.PARCHMENT.bind();
 				text.renderCY(r, body.x1(), body.cY());
 				COLOR.unbind();
 			}
@@ -255,14 +256,14 @@ final class MpMenu {
 	/** A line of small label-coloured text. */
 	static RENDEROBJ note(CharSequence text) {
 		RENDEROBJ.Sprite n = new RENDEROBJ.Sprite(GUI.getSmallText(text));
-		n.setColor(COLORS.label);
+		n.setColor(CoopChrome.PARCHMENT);
 		return n;
 	}
 
 	/** A heading over a group of rows, in the menu's gold. */
 	static RENDEROBJ heading(CharSequence text) {
 		RENDEROBJ.Sprite h = new RENDEROBJ.Sprite(UI.FONT().H2.getText(text));
-		h.setColor(COLORS.label);
+		h.setColor(CoopChrome.PARCHMENT);
 		return h;
 	}
 
@@ -272,7 +273,7 @@ final class MpMenu {
 
 			@Override
 			public void render(SPRITE_RENDERER r, float ds) {
-				COLORS.label.bind();
+				CoopChrome.PARCHMENT.bind();
 				UI.FONT().M.render(r, text, body.x1(), body.y1(), body.width(), 1.0);
 				COLOR.unbind();
 			}
@@ -285,7 +286,7 @@ final class MpMenu {
 
 			@Override
 			public void render(SPRITE_RENDERER r, float ds) {
-				COLORS.label.render(r, body.x1(), body.x2(), body.y1(), body.y2());
+				CoopChrome.RULE.render(r, body.x1(), body.x2(), body.y1(), body.y2());
 			}
 		};
 	}

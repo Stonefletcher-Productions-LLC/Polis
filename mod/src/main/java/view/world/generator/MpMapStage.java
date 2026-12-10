@@ -5,6 +5,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
 import init.constant.C;
 import init.sprite.UI.UI;
+import polis.game.CoopChrome;
 import game.GAME;
 import menu.MpAutopilot;
 import menu.MpLoading;
@@ -98,9 +99,10 @@ public final class MpMapStage {
 		// Spec §5 Titles: vanilla's titles stage never shows; the factions step has its own (MpFactionStage.titles).
 		g.hasSelectedTitles = true;
 		MpMapStage stage = new MpMapStage(g, setup, mapTypes, rebuild);
-		g.dummy.add(stage.panel, "map");
-		// Intr centres the panel; move it to the left so the map stays in view.
-		stage.panel.body().moveX1(16);
+		stage.panel.body().centerIn(C.DIM());
+		CoopChrome.frame(stage.panel, "Co-op terrain");
+		stage.panel.body().moveX1(16); // leave the world map in view
+		g.dummy.add(stage.panel, null, false);
 		menu.MpChat.showInWorldSetup(setup);
 		if (!setup.isHost())
 			g.minimap.show();

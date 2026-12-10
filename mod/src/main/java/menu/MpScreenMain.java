@@ -12,7 +12,7 @@ final class MpScreenMain extends GUI.Shadower implements SC {
 	private static final int TEXT_WIDTH = 720;
 
 	MpScreenMain(MpMenu mp) {
-		MenuScreen screen = new MenuScreen("Polis", GUI.labelColor) {
+		MpMenuScreen screen = new MpMenuScreen("Multiplayer") {
 			@Override
 			protected void back() {
 				mp.menu.switchScreen(mp.menu.main);
@@ -29,32 +29,33 @@ final class MpScreenMain extends GUI.Shadower implements SC {
 		tagline.body().moveCX(blurb.body().cX()); // centred over the lines below it
 
 		col.addDown(18, MpMenu.rule(TEXT_WIDTH));
-		col.addDown(22, buttons(mp));
+		col.addDown(22, choices(mp));
 		col.addDown(28, MpMenu.note("Load Saved Lobby resumes a campaign the host saved from the multiplayer panel."));
 
 		col.body().centerIn(MenuScreen.inner);
 		add(col);
 	}
 
-	/** The screen's four ways in (spec §5, lobby step 1), in the order the lobby steps take them. */
-	private static GuiSection buttons(MpMenu mp) {
-		GuiSection col = new GuiSection();
-		CLICKABLE b = GUI.getNavButt("create lobby");
-		b.clickActionSet(() -> mp.menu.switchScreen(mp.create));
-		col.addDown(0, b);
+	private static GuiSection choices(MpMenu mp) {
+		GuiSection host = new GuiSection();
+		host.add(MpMenu.heading("host a city"));
+		host.addDown(12, choice("create lobby", () -> mp.menu.switchScreen(mp.create)));
+		host.addDown(8, choice("load saved lobby", mp::openResume));
 
-		b = GUI.getNavButt("load saved lobby");
-		b.clickActionSet(mp::openResume);
-		col.addDown(8, b);
+		GuiSection join = new GuiSection();
+		join.add(MpMenu.heading("join a city"));
+		join.addDown(12, choice("join through Steam", mp::openSteamJoin));
+		join.addDown(8, choice("join by IP", () -> mp.menu.switchScreen(mp.join)));
 
-		b = GUI.getNavButt("join by IP");
-		b.clickActionSet(() -> mp.menu.switchScreen(mp.join));
-		col.addDown(8, b);
+		GuiSection choices = new GuiSection(host);
+		choices.add(join, host.body().x1() + TEXT_WIDTH / 2, host.body().y1());
+		return choices;
+	}
 
-		b = GUI.getNavButt("join through Steam");
-		b.clickActionSet(mp::openSteamJoin);
-		col.addDown(8, b);
-		return col;
+	private static CLICKABLE choice(String label, Runnable choose) {
+		CLICKABLE button = new MpMenuScreen.Action(label);
+		button.clickActionSet(choose::run);
+		return button;
 	}
 
 	@Override

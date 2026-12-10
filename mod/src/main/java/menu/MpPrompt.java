@@ -1,7 +1,7 @@
 package menu;
 
 import init.constant.C;
-import snake2d.util.color.COLOR;
+import polis.game.CoopChrome;
 import polis.game.PromptBox;
 import util.gui.misc.GButt;
 import view.main.VIEW;
@@ -19,17 +19,17 @@ final class MpPrompt {
 
 	/** The prompt with no button: a click, Escape or Enter closes it. */
 	static void show(CharSequence text) {
-		VIEW.inters().fullScreen.activate(text, COLOR.WHITE100, PromptBox.fit(text));
+		VIEW.inters().fullScreen.activate(text, CoopChrome.PARCHMENT, PromptBox.fit(text));
 	}
 
 	static void show(CharSequence text, GButt.ButtPanel button) {
-		VIEW.inters().fullScreen.activate(text, COLOR.WHITE100, PromptBox.fit(text), button);
+		VIEW.inters().fullScreen.activate(text, CoopChrome.PARCHMENT, PromptBox.fit(text), button);
 		button.body().moveCX(C.WIDTH() / 2);
 	}
 
 	/** The same with several buttons in one centred row: vanilla spaces them a sixth of the screen apart, off-centre. */
 	static void show(CharSequence text, GButt.ButtPanel... buttons) {
-		VIEW.inters().fullScreen.activate(text, COLOR.WHITE100, PromptBox.fit(text), buttons);
+		VIEW.inters().fullScreen.activate(text, CoopChrome.PARCHMENT, PromptBox.fit(text), buttons);
 		int gap = 16;
 		int width = -gap;
 		for (GButt.ButtPanel b : buttons)
