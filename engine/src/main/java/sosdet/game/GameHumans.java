@@ -82,6 +82,7 @@ public final class GameHumans extends Savable {
     private final GameStations stations = new GameStations();
     private final GameTitles titles = new GameTitles();
     private final GameStationedDivs stationedDivs = new GameStationedDivs();
+    private final GamePendingInputs pendingCityInputs = new GamePendingInputs();
     /** Setup by carving: NPC slots 1 to this - 1 wait for the humans ({@link #reserve}); 0 when none do. */
     private int reservedTo;
     /** Hot-join: the slot a new human takes, out of {@link #freeNpc}'s reach while its city-state is carved; -1: none. */
@@ -110,6 +111,11 @@ public final class GameHumans extends Savable {
         world(stations); // the armies stationed at another human's capital (SOS-233)
         world(titles); // each human's titles' strength (mod spec §5 Titles)
         cityFirst(stationedDivs); // this city's divisions that hold a stationed ally's soldiers (SOS-234)
+        cityFirst(pendingCityInputs);
+    }
+
+    public GamePendingInputs pendingCityInputs() {
+        return pendingCityInputs;
     }
 
     /**

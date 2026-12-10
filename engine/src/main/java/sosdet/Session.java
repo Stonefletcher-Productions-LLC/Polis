@@ -248,6 +248,7 @@ final class Session {
     int reportMaxBytes;
     /** What the city did to the world since its last report, for the next one (B1, B2). */
     final java.util.ArrayList<Input> cityInputs = new java.util.ArrayList<>();
+    boolean restoreCityInputs = true;
     /** The supplies among them, which the city reads as sent until the world applies them. */
     final SentSupplies sentSupplies = new SentSupplies();
     /** Inputs the city's reports carried (ADR 0005 §2). */
@@ -2732,7 +2733,8 @@ final class Session {
             }
         }
         txns.dropQueued();
-        cityInputs.clear(); // the loaded world has the city's state as saved
+        cityInputs.clear();
+        restoreCityInputs = true;
         sentSupplies.clear();
         eventMarks.clear();
         battleConclude = null;

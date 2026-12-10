@@ -99,6 +99,23 @@ public final class GameInputs implements Consumer<CityReport> {
         return new Input(InputKind.SUPPLY, supply, b.array());
     }
 
+    /** Rebuilds the city's read overlays for transfers it already queued before the save. */
+    public void restorePending(Input input) {
+        switch (input.kind) {
+        case SUPPLY:
+            ByteBuffer supply = ByteBuffer.wrap(input.data());
+            sent.sent(input.arg, supply.getInt(), supply.getInt(), supply.getInt(), AD.supplies().all.size(),
+                    WORLD.ENTITIES().armies.max());
+            break;
+        case EVENT_MARK:
+            ByteBuffer mark = ByteBuffer.wrap(input.data());
+            marks.sent(input.arg / EventMarks.KINDS, input.arg % EventMarks.KINDS, mark.getInt(), mark.getInt());
+            break;
+        default:
+            break;
+        }
+    }
+
     /** B4: an invasion's outcome ({@code Hooks.TELL_*}) for the world's invasion listeners. */
     public Input invasionTell(int kind, int lossed, int kills, int ref) {
         ByteBuffer b = ByteBuffer.allocate(12).putInt(lossed).putInt(kills).putInt(ref);

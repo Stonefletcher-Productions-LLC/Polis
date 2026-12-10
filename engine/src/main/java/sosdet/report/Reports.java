@@ -91,6 +91,13 @@ public final class Reports {
         return !pending.isEmpty();
     }
 
+    /** Copies the inputs the world has yet to apply, in report order. */
+    public void copyPendingInputs(java.util.List<Input> out) {
+        for (CityReport report : pending) {
+            out.addAll(report.inputs);
+        }
+    }
+
     /** The world's open changes, for a world resync: every PC continues with the host's. */
     public byte[] ledgerOut() {
         return ledger.toBytes();

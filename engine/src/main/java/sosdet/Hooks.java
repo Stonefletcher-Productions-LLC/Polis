@@ -1216,6 +1216,24 @@ public final class Hooks {
             return;
         }
         s.part = part;
+        if (part == StepParts.CITY && s.restoreCityInputs && !s.ownCity
+                && (s.battle == null || s.battle.awaiting) && s.plans().inGame()) {
+            s.restoreCityInputs = false;
+            java.util.List<sosdet.report.Input> restored = sosdet.game.GameHumans.get().pendingCityInputs().take();
+            for (sosdet.report.Input input : restored) {
+                s.inputs().restorePending(input);
+            }
+            s.cityInputs.addAll(0, restored);
+        }
+    }
+
+    /** Snapshots unapplied co-op inputs without advancing the live session. */
+    public static byte[] pendingCityInputsForSave() {
+        Session s = Engine.session();
+        if (s == null || s.ownCity || s.restoreCityInputs) {
+            return null;
+        }
+        return sosdet.report.PendingInputs.save(s.reports(s.localHuman), s.cityInputs);
     }
 
     /** True in own-city mode (ADR 0005 §1): the hash leaves this PC's city out, the player's credits included. */
