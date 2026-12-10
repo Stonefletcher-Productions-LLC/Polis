@@ -52,6 +52,17 @@ public class CampaignStoreTest {
         assertEquals("Bob=1", r.player().name(), "a value may hold '='");
     }
 
+    @Test
+    void anOlderNinePlayerRecordRemainsReadableButCannotAddAnotherPlayer() {
+        List<Campaign.Player> players = java.util.stream.IntStream.range(0, 9)
+                .mapToObj(i -> new Campaign.Player(i + 1, "Player " + i, i)).toList();
+        Campaign campaign = new Campaign(7, "Old campaign", 777, "normal", players);
+        CampaignRecord record = new CampaignRecord(campaign, 1, CampaignRecord.Kind.SAVE, 5, 0, "a.save", 77, true);
+        CampaignRecord loaded = CampaignRecord.fromText(record.toText());
+        assertEquals(record, loaded);
+        assertThrows(IllegalStateException.class, () -> loaded.campaign().coopJoining(99, "New player", 9));
+    }
+
     /** Spec §11 Saves: a co-op campaign saved by the pre-split build (format 7) still opens. */
     @Test
     void aFormat7CoopRecordLoads() {

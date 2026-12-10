@@ -36,7 +36,7 @@ import snake2d.util.sets.LinkedList;
  */
 public final class GameHumans extends Savable {
 
-    /** Spare Players, so a game holds at most this many humans plus the one in slot 0 (spec: 2 to 16 humans). */
+    /** Spare Players, so a game holds at most this many humans plus the one in slot 0 (engine own-city capacity). */
     public static final int SPARES = 15;
     static final String KEY = "SOSDET_HUMANS";
     /** 2: each slot's retired flag (SOS-66). A version 1 section is read too: none of its humans is retired. */
