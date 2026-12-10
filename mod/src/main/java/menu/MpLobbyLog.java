@@ -44,7 +44,7 @@ final class MpLobbyLog {
 	 * A new file for the lobby {@code session} this PC's player {@code name} opens, with the system line first, and the
 	 * recorder (SOS-248), which records the lobby's network from now on.
 	 */
-	static MpLobbyLog open(LobbySession session, String name, Builds builds) {
+	static MpLobbyLog open(LobbySession session, String name, Builds builds, boolean shareReports) {
 		String role = session.isHost() ? "host-" : "join-";
 		PlayLog log = PlayLog.open(DataFolders.layout().logs(), role + name, Clock.systemDefaultZone());
 		if (log.failure() == null)
@@ -99,7 +99,7 @@ final class MpLobbyLog {
 		} catch (IOException e) {
 			log.line("recorder: off, its file can't be made: " + e);
 		}
-		SessionLog both = new SessionLog(log, recorder, lastSession);
+		SessionLog both = new SessionLog(log, recorder, lastSession, shareReports);
 		session.keepLog(both);
 		return new MpLobbyLog(session, both);
 	}

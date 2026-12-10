@@ -255,6 +255,11 @@ public final class MpAutopilot {
 			}
 			return;
 		}
+		if (!host && !steam && guiPreview >= 0 && first("joinip")) {
+			stageAt = System.nanoTime();
+			mp.menu.switchScreen(mp.join);
+			return;
+		}
 		if (steam) {
 			steamMenu(mp);
 			return;
@@ -422,6 +427,29 @@ public final class MpAutopilot {
 		}
 	}
 
+	boolean previewsReports() {
+		return guiPreview >= 0;
+	}
+
+	/** The startup notice has to draw before the screenshot reads its frame buffer. */
+	void reportNotice(Runnable answer) {
+		if (first("reportnotice")) {
+			stageAt = System.nanoTime();
+		} else if (System.nanoTime() - stageAt >= 2_000_000_000L) {
+			guiShot("reportnotice");
+			answer.run();
+		}
+	}
+
+	void previewIpJoin(Menu menu) {
+		if (host || guiPreview < 0 || !once.containsKey("joinip"))
+			return;
+		if (System.nanoTime() - stageAt >= 2_000_000_000L && first("joinipshot")) {
+			guiShot("joinip");
+			menu.switchScreen(menu.main);
+		}
+	}
+
 	/** A screenshot into the data folder's screenshots, named by time, and an event saying what it shows. */
 	private void guiShot(String what) {
 		CORE.getGraphics().makeScreenShot();
@@ -435,17 +463,30 @@ public final class MpAutopilot {
 	private boolean stageChat(String stage, java.util.function.Consumer<String> say) {
 		if (guiPreview < 0)
 			return false;
-		if (first("stagechat" + stage)) {
-			say.accept("Hello from the " + stage + " screen, " + name);
-			stageAt = System.nanoTime();
-			stageShot = false;
+		ChatPreview preview = chatPreviews.get(stage);
+		if (preview == null) {
+			preview = new ChatPreview();
+			chatPreviews.put(stage, preview);
+			switch (stage) {
+			case "lobby" -> say.accept(host ? "Ready when you are." : "Ready to start.");
+			case "map" -> say.accept(host ? "Let's look for a river." : "Sounds good.");
+			case "hud" -> say.accept(host ? "Let's build a stockpile near the road." : "I'll gather the first supplies.");
+			default -> { }
+			}
 		}
-		double seconds = (System.nanoTime() - stageAt) / 1e9;
-		if (seconds >= 2 && !stageShot) {
-			stageShot = true;
-			CORE.getGraphics().makeScreenShot();
+		double seconds = (System.nanoTime() - preview.started) / 1e9;
+		if (seconds >= 2 && !preview.shot) {
+			preview.shot = true;
+			guiShot(stage);
 		}
 		return seconds < 3;
+	}
+
+	private final Map<String, ChatPreview> chatPreviews = new HashMap<>();
+
+	private static final class ChatPreview {
+		private final long started = System.nanoTime();
+		private boolean shot;
 	}
 
 	/** With a GUI preview, once in the lobby: Leave's prompt for three seconds, with a screenshot; true meanwhile. */
@@ -542,7 +583,7 @@ public final class MpAutopilot {
 		}
 		if (f.ready() && stageChat("ready", setup::say))
 			return;
-		if (host && f.canInitialize() && (guiPreview < 0 || unreadySeen(setup)) && !stageChat("allready", setup::say)
+		if (host && f.canInitialize() && (guiPreview < 0 || coop || unreadySeen(setup)) && !stageChat("allready", setup::say)
 				&& first("initialize")) {
 			event("initializing", "");
 			setup.initialize();
@@ -655,6 +696,8 @@ public final class MpAutopilot {
 		}
 		if (host && speed > 0 && first("speed"))
 			GAME.SPEED.speedSet(speed);
+		if (stageChat("hud", setup::say))
+			return;
 		if (host && guiPreview >= 0 && engine.step() >= guiPreview)
 			preview(engine);
 		if (host && save >= 0 && engine.step() >= save && exit.saveRefusal() == null && first("save")) {

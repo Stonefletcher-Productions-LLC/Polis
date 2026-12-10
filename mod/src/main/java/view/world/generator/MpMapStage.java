@@ -103,7 +103,7 @@ public final class MpMapStage {
 		CoopChrome.frame(stage.panel, "Co-op terrain");
 		stage.panel.body().moveX1(16); // leave the world map in view
 		g.dummy.add(stage.panel, null, false);
-		menu.MpChat.show(setup);
+		menu.MpChat.showInWorldSetup(setup);
 		if (!setup.isHost())
 			g.minimap.show();
 		MpAutopilot autopilot = MpAutopilot.fromEnv();

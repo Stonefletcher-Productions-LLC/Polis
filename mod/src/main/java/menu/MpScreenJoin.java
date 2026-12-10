@@ -11,6 +11,7 @@ import polis.lobby.Lobby;
 import polis.lobby.LobbyPrefs;
 import polis.session.JoinedLobby;
 import util.gui.misc.GText;
+import util.gui.panel.GPanel;
 import view.menu.MenuScreen;
 
 /** Polis: Join by IP: the player's name and the host's address and port (spec §5, lobby step 3). */
@@ -62,7 +63,17 @@ final class MpScreenJoin extends GUI.Shadower implements SC {
 		});
 
 		form.body().centerIn(MenuScreen.inner);
+		GPanel panel = new GPanel(form.body().width() + 16, form.body().height() + 16);
+		panel.inner().centerIn(form);
+		add(panel);
 		add(form);
+	}
+
+	@Override
+	public void render(SPRITE_RENDERER r, float ds) {
+		super.render(r, ds);
+		if (mp.autopilot != null)
+			mp.autopilot.previewIpJoin(mp.menu);
 	}
 
 	private void join() {

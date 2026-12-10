@@ -177,6 +177,8 @@ You can ask to join at any time, including coming back after a drop. The host ac
 
 ## Help
 
+When Polis opens its main menu, it asks whether to share diagnostic logs and campaign saves with the host of a co-op game you join. Tick "Don't show this again" before answering if you want Polis to remember your choice without asking again.
+
 Every PC writes a log of each session. If something goes wrong, close the game and send the newest folder in:
 
 | System | Folder |

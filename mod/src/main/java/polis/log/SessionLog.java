@@ -15,10 +15,11 @@ public final class SessionLog {
     private final PlayLog text;
     private final Recorder recorder;
     private final Path lastSession;
+    private final boolean shareReports;
     private int chatLines;
 
     public SessionLog(PlayLog text, Recorder recorder) {
-        this(text, recorder, null);
+        this(text, recorder, null, false);
     }
 
     /**
@@ -26,15 +27,20 @@ public final class SessionLog {
      * session's game ended without its session's end (a crash, a closed window), or null: its log beside it, and the copy,
      * go to the host with this session's reports (session N3, 2026-11-29).
      */
-    public SessionLog(PlayLog text, Recorder recorder, Path lastSession) {
+    public SessionLog(PlayLog text, Recorder recorder, Path lastSession, boolean shareReports) {
         this.text = text;
         this.recorder = recorder;
         this.lastSession = lastSession;
+        this.shareReports = shareReports;
     }
 
     /** The recorder's copy of the last session, which ended without its session's end, or null. */
     public Path lastSession() {
         return lastSession;
+    }
+
+    public boolean shareReports() {
+        return shareReports;
     }
 
     public PlayLog text() {

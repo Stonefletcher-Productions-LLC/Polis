@@ -42,7 +42,11 @@ final class MpChatField extends CLICKABLE.ClickableAbs {
 	MpChatField(int width, Consumer<String> say) {
 		this.say = say;
 		body.setWidth(width);
-		body.setHeight(font.height() + 12);
+		body.setHeight(height());
+	}
+
+	static int height() {
+		return UI.FONT().M.height() + 12;
 	}
 
 	@Override

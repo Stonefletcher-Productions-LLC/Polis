@@ -12,7 +12,6 @@ import java.util.Set;
 
 import polis.campaign.DataLayout;
 import polis.game.DataFolders;
-import polis.lobby.LobbyPrefs;
 import polis.log.RecorderStream;
 import polis.net.Message;
 import polis.report.CrashCopies;
@@ -81,8 +80,8 @@ final class MpReports {
 			log.line("reports: joining PCs' saves go to " + layout.reports() + ", their logs to " + layout.logs());
 			return;
 		}
-		if (!on()) {
-			log.line("reports: off on this PC (reports=false in its lobby settings)");
+		if (!setup.log().shareReports()) {
+			log.line("reports: sharing is off on this PC");
 			return;
 		}
 		outbox = new ReportOutbox();
@@ -232,15 +231,6 @@ final class MpReports {
 			outbox.add(file, done);
 		} catch (UncheckedIOException | IllegalArgumentException e) {
 			log.line("reports: " + file.getFileName() + " not sent: " + e.getMessage());
-		}
-	}
-
-	/** Whether this PC's lobby settings let it send reports; on when they can't be read. */
-	private boolean on() {
-		try {
-			return LobbyPrefs.load(layout.lobbyPrefsToRead()).reports;
-		} catch (IOException e) {
-			return true;
 		}
 	}
 
