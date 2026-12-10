@@ -9,7 +9,7 @@ import init.trade.TR;
 import init.trade.TRADE_TYPE;
 import sosdet.txn.TransferLog;
 import polis.campaign.Campaign;
-import polis.game.PlayerDeals;
+import polis.game.EnginePlay;
 import polis.lobby.LobbyPlayer;
 import polis.session.SetupSession;
 
@@ -23,23 +23,25 @@ final class MpTransferLog {
 	private static final CTYPE[] CTYPES = CTYPE.values();
 
 	private final SetupSession setup;
+	private final EnginePlay engine;
 	private final List<TransferLog.Transfer> read = new ArrayList<>();
 	private long lastSeq = -1;
 
-	MpTransferLog(SetupSession setup) {
+	MpTransferLog(SetupSession setup, EnginePlay engine) {
 		this.setup = setup;
+		this.engine = engine;
 	}
 
 	/** Looks again; each new transfer is one line through {@code out}. */
 	void look(MpLog out) {
 		if (lastSeq < 0) { // the record holds what came before this log; it starts from here
-			lastSeq = PlayerDeals.lastTransfer();
+			lastSeq = engine.lastTransfer();
 			out.line("transfers logged: every transfer");
 			return;
 		}
 		read.clear();
-		long lost = PlayerDeals.transfers(lastSeq, read);
-		lastSeq = PlayerDeals.lastTransfer();
+		long lost = engine.transfers(lastSeq, read);
+		lastSeq = engine.lastTransfer();
 		if (lost > 0)
 			out.line("transfers: " + lost + " not logged, the record wrapped");
 		for (TransferLog.Transfer t : read)

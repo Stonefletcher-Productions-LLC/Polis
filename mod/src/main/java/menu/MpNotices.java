@@ -1,8 +1,5 @@
 package menu;
 
-import game.faction.FACTIONS;
-import game.faction.Faction;
-import game.faction.diplomacy.DIP;
 import sosdet.BattleKey;
 import sosdet.BattleOutcome;
 import sosdet.Notice;
@@ -63,35 +60,18 @@ final class MpNotices {
 		}
 	}
 
-	/** This player and another player's NPC vassal {@code vassal} have a stance through its overlord (SOS-140). */
-	private String passedText(String vassal, Notice n) {
-		Faction overlord = DIP.overlord(FACTIONS.getByIndex(n.second()));
-		String through = overlord == null ? "" : ", through your agreement with " + name(overlord.index());
-		return switch (n.value()) {
-			case 1 -> vassal + " is now your trade partner" + through + ".";
-			case 2 -> vassal + " is now your colleague" + through + ".";
-			default -> vassal + " is no longer your trade partner or colleague: the agreement with its overlord ended.";
-		};
-	}
-
 	/** What {@code n} says on this PC; null when it isn't for this player. */
 	private String text(Notice n) {
 		String a = name(n.first());
 		String b = name(n.second());
 		return switch (n.kind()) {
-			case Notice.WAR -> a + " declared war on " + b + ".";
-			case Notice.PEACE -> a + " and " + b + " made peace.";
-			case Notice.VASSAL -> a + " became the vassal of " + b + ".";
 			case Notice.SIEGE -> "The capital of " + a + " is under siege.";
 			case Notice.ASSAULT -> a + " is assaulting the capital of " + b + ".";
 			case Notice.BATTLE -> a + " and " + b + " are fighting a battle.";
-			case Notice.TARIFF -> n.second() == setup.factions().humanSlotOf(setup.localPlayerId())
-					? a + " set a tariff of " + n.value() + "% on you." : null;
 			case Notice.SPEED_VOTE -> a + " voted for speed " + n.value() + "x.";
 			case Notice.ALLY_JOINED -> a + " joined the battle of " + b + ".";
 			case Notice.ALLY_OUT -> a + " stayed out of the battle of " + b + ".";
 			case Notice.ARMY_LEFT -> a + " retreated from the battle.";
-			case Notice.STANCE_PASSED -> n.first() == setup.factions().humanSlotOf(setup.localPlayerId()) ? passedText(b, n) : null;
 			case Notice.RESTART -> n.value() == 1 ? "The vote restarts " + battle(n.second(), n.first()) + " from its start."
 					: battle(n.second(), n.first()) + " couldn't restart: it ended, or a player joined or left it, or a prompt was open.";
 			case Notice.SALLY_EMPTY -> n.first() == setup.factions().humanSlotOf(setup.localPlayerId())

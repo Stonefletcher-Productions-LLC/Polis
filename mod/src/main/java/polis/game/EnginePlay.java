@@ -608,6 +608,19 @@ public final class EnginePlay implements EnginePort {
         return Engine.hashInterval();
     }
 
+    /**
+     * Between steps: the human factions' money and goods transfers made after the one numbered {@code afterSeq}, oldest
+     * first, into {@code out}; how many of those were already overwritten (SOS-81, the playtest log).
+     */
+    public long transfers(long afterSeq, java.util.List<sosdet.txn.TransferLog.Transfer> out) {
+        return Engine.transfers(afterSeq, out);
+    }
+
+    /** The number of the latest transfer recorded; 0 before the first. */
+    public long lastTransfer() {
+        return Engine.lastTransfer();
+    }
+
     /** How many steps this PC is behind the host's confirmed step. */
     public long behindHost() {
         return Engine.behindHost();

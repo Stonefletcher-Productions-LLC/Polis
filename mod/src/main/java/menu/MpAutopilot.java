@@ -14,10 +14,7 @@ import java.util.function.IntBinaryOperator;
 import game.GAME;
 import game.faction.FACTIONS;
 import game.faction.Faction;
-import game.faction.diplomacy.DIP;
 import game.faction.npc.FactionNPC;
-import init.trade.TR;
-import init.trade.TRADABLE;
 import settlement.main.SETT;
 import settlement.stats.POP;
 import snake2d.CORE;
@@ -28,7 +25,6 @@ import polis.campaign.SaveOrder;
 import polis.game.DataFolders;
 import polis.game.EnginePlay;
 import polis.game.FactionIdentity;
-import polis.game.PlayerDeals;
 import polis.lobby.LobbyPlayer;
 import polis.lobby.LobbySettings;
 import polis.lobby.LobbyState;
@@ -49,11 +45,8 @@ import polis.setup.TitlesMode;
 import sosdet.Assault;
 import sosdet.DesyncHold;
 import sosdet.Stats;
-import sosdet.game.deal.DealBook;
 import sosdet.game.siege.AssaultTerms;
 import view.main.VIEW;
-import view.ui.goods.UIGoodsExport;
-import view.ui.goods.UIGoodsImport;
 import view.tool.PlacableFixed;
 import world.WORLD;
 
@@ -78,8 +71,6 @@ import world.WORLD;
  * the default, or {@code freeze}: how Start leaves out the campaign's players not in the lobby, as the lobby's question
  * answers it), {@code freeze} (join: at this step choose the escape
  * menu's Leave and freeze, confirmed: SOS-194), {@code startafter} (host: keep the lobby open this many seconds first),
- * {@code deal} (join: at this step propose trade, up to 100 denari and 5 of a good it has to the host, who accepts every
- * proposal: SOS-72),
  * {@code living} (host, {@code 1}: the lobby's world is a living world, every joiner settling on the host's map: SOS-187),
  * {@code coop} (host, {@code 1}: the lobby is co-op, spec §5 Co-op: only the host picks and lands; a joiner skips the
  * factions and the landing, and loads the host's landing),
@@ -87,8 +78,6 @@ import world.WORLD;
  * a save hosts it: spec §5 Co-op; with {@code resume=1}, a co-op campaign save resumes that way too),
  * {@code titles} (host: {@code NONE}, {@code HOST} or {@code UNIQUE}, the lobby's titles setting, spec §5 Titles; a
  * player who picks titles picks the first 5 its profile unlocked, and every PC reports each human's titles at the load),
- * {@code dealcancel} (join: from this step, cancel every treaty with the host at once, once there is one: SOS-76),
- * {@code war} (join: at this step declare war on the host, at once: SOS-74; the Diplomacy tab doesn't offer it yet),
  * {@code capital} ({@code X:Y}: place this PC's capital at that world tile instead of searching for one, or search when
  * the location rules refuse it: SOS-75), {@code quit} (at this step this PC's player chooses Exit in the escape menu
  * and confirms: the campaign is saved on every PC, then the session ends: SOS-79). {@code save} goes through the escape
@@ -117,14 +106,6 @@ public final class MpAutopilot {
 	private final String onDesync;
 	private final long save;
 	private final long crash;
-	/** Join: the step to propose a deal to the host at (SOS-72); -1 for none. */
-	private final long deal;
-	/** Join: the step from which to cancel every treaty with the host at once (SOS-76); -1 for none. */
-	private final long dealCancel;
-	/** The player answers deals with {@code accept}; otherwise the host's autopilot accepts each. */
-	private final boolean manualDeals;
-	/** Join: the step to declare war on the host at (SOS-74); -1 for never. */
-	private final long war;
 	/** Host: the lobby's world is a living world (SOS-187). */
 	private final boolean living;
 	/** Host: the lobby is co-op (spec §5 Co-op). */
@@ -135,8 +116,6 @@ public final class MpAutopilot {
 	private polis.session.CoopSave coopSave;
 	/** Host: the lobby's titles setting (spec §5 Titles). */
 	private final TitlesMode titles;
-	/** Join: the step to set a 50% tariff on what the host sells this player at (SOS-77); -1 for none. */
-	private final long tariff;
 	/** The step this PC's player quits at, through the escape menu's Exit (SOS-79); -1 for never. */
 	private final long quit;
 	/** The step this PC's player leaves frozen at, through the escape menu (SOS-194); -1 for never. */
@@ -263,17 +242,12 @@ public final class MpAutopilot {
 		resumeOldest = m.getOrDefault("resume", "0").equals("oldest");
 		resume = m.getOrDefault("resume", "0").equals("1") || resumeOldest;
 		crash = Long.parseLong(m.getOrDefault("crash", "-1"));
-		deal = Long.parseLong(m.getOrDefault("deal", "-1"));
-		dealCancel = Long.parseLong(m.getOrDefault("dealcancel", "-1"));
-		manualDeals = m.containsKey("manualdeals");
-		war = Long.parseLong(m.getOrDefault("war", "-1"));
 		living = "1".equals(m.getOrDefault("living", "0"));
 		coop = "1".equals(m.getOrDefault("coop", "0"));
 		fromSave = m.getOrDefault("fromsave", "");
 		titles = TitlesMode.byName(m.getOrDefault("titles", "NONE"));
 		if (titles == null)
 			throw new IllegalArgumentException("Polis: " + VARIABLE + " titles=" + m.get("titles") + "; NONE, HOST or UNIQUE");
-		tariff = Long.parseLong(m.getOrDefault("tariff", "-1"));
 		quit = Long.parseLong(m.getOrDefault("quit", "-1"));
 		freeze = Long.parseLong(m.getOrDefault("freeze", "-1"));
 		rename = Long.parseLong(m.getOrDefault("rename", "-1"));
@@ -304,71 +278,6 @@ public final class MpAutopilot {
 		if (resumeOldest && (!host || steam))
 			throw new IllegalArgumentException("Polis: " + VARIABLE + " resume=oldest is for role=host over IP");
 		commands = new MpAutopilotCommands(events, host, m.getOrDefault("battles", "").equals("auto"), this::event);
-	}
-
-	/**
-	 * Deals between players (SOS-72, SOS-76): the joiner proposes one, the host accepts, the joiner may then cancel it at
-	 * once or set a tariff on the host (SOS-77), and every PC reports what it sees.
-	 */
-	/** 5 of the first good the player in {@code slot} last reported having 5 of, as a deal's goods; none when it has none. */
-	private static int[] someGoods(int slot) {
-		for (int i = 0; i < TR.ALL().size(); i++)
-			if (PlayerDeals.stock(slot, i) >= 5)
-				return new int[] {i, 5};
-		return new int[0];
-	}
-
-	private void deals(SetupSession setup, long step) {
-		int me = setup.factions().slotOf(setup.localPlayerId());
-		if (!host && deal >= 0 && step >= deal && first("deal")) {
-			int give = (int) Math.min(100, Math.max(0, FACTIONS.player().credits().credits())); // a new city may have less
-			DealBook.Terms t = new DealBook.Terms(DealBook.TRADE, give, 0, someGoods(me), new int[0]);
-			String why = PlayerDeals.refusal(0, t);
-			if (why != null) { // the goods may not be in its warehouses yet
-				t = new DealBook.Terms(DealBook.TRADE, give, 0, new int[0], new int[0]);
-				why = PlayerDeals.refusal(0, t);
-			}
-			if (why == null)
-				PlayerDeals.propose(0, t);
-			event("dealproposed", "\"step\":" + step + ",\"refused\":\"" + clean(why == null ? "" : why) + "\"");
-		}
-		if (!host && war >= 0 && step >= war && first("war")) {
-			String why = PlayerDeals.warRefusal(0);
-			if (why == null)
-				PlayerDeals.declareWar(0);
-			event("war", "\"step\":" + step + ",\"refused\":\"" + clean(why == null ? "" : why) + "\"");
-		}
-		if (DIP.WAR().is(FACTIONS.player(), FACTIONS.getByIndex(host ? 1 : 0)) && first("atwar")) // on both PCs, at the step it applied
-			event("atwar", "\"step\":" + step);
-		if (!host && dealCancel >= 0 && step >= dealCancel && PlayerDeals.cancelRefusal(0) == null && first("dealcancel")) {
-			PlayerDeals.cancel(0);
-			event("dealcancel", "\"step\":" + step);
-		}
-		if (!host && once.containsKey("dealcancel") && DIP.get(FACTIONS.player(), FACTIONS.getByIndex(0)) == DIP.NEUTRAL()
-				&& first("dealcancelled")) // the cancel applied, at its step
-			event("dealcancelled", "\"stance\":\"" + DIP.get(FACTIONS.player(), FACTIONS.getByIndex(0)).key() + "\",\"step\":" + step);
-		if (!host && tariff >= 0 && step >= tariff && first("tariff")) {
-			String why = PlayerDeals.tariffRefusal(0, 50);
-			if (why == null)
-				PlayerDeals.setTariff(0, 50);
-			event("tariffset", "\"step\":" + step + ",\"refused\":\"" + clean(why == null ? "" : why) + "\"");
-		}
-		for (int s = 1; s < players; s++) // every PC sees the joiner's tariff on the host, at the same step
-			if (PlayerDeals.tariff(s, 0) == 50 && first("tariffseen" + s)) // the host has no tariff= of its own
-				event("tariffseen", "\"setter\":" + s + ",\"step\":" + step + ",\"revenue\":" + PlayerDeals.tariffRevenue(s, 0, false));
-		for (DealBook.Proposal p : PlayerDeals.open()) {
-			if (first("dealopen" + p.id()))
-				event("dealopen", "\"id\":" + p.id() + ",\"from\":" + p.from() + ",\"to\":" + p.to() + ",\"step\":" + step);
-			if (host && !manualDeals && p.to() == me && first("dealaccept" + p.id()))
-				PlayerDeals.answer(p.id(), true);
-		}
-		for (DealBook.Answer a : PlayerDeals.answers()) {
-			if (first("dealanswered" + a.id())) {
-				String stance = DIP.get(FACTIONS.getByIndex(a.from()), FACTIONS.getByIndex(a.to())).key();
-				event("dealanswered", "\"id\":" + a.id() + ",\"outcome\":\"" + a.outcome() + "\",\"stance\":\"" + stance
-						+ "\",\"step\":" + step);
-			}
-		}
 	}
 
 	/** The main menu, every frame until the lobby opens: create or join it, as Create Lobby and Join do. */
@@ -1012,7 +921,6 @@ public final class MpAutopilot {
 			event("crash", "\"step\":" + step);
 			Runtime.getRuntime().halt(1); // no goodbye to the host: the connection just drops
 		}
-		deals(setup, step);
 		commands.frame(engine, setup);
 		Departures d = setup.departures();
 		if (d.waiting() && d.holdStep() != seenGone) {
@@ -1324,10 +1232,6 @@ public final class MpAutopilot {
 	 * see them, with preview numbers: a {@code guipreview} event as each opens, for the screenshot tool (SOS-92).
 	 */
 	private void preview(EnginePlay engine) {
-		if (hoverGoods != null && hoverGoodsTab) // the Goods tab's Buy or Sell hover, as the depot's below (SOS-230)
-			MpPlayerWindow.priceHover(VIEW.hoverBox(), FACTIONS.getByIndex(1), hoverGoods, hoverImporting);
-		else if (hoverGoods != null) // the hover shows while the mouse is on a row: each frame, until the next window (SOS-153)
-			MpPlayers.depotHover(VIEW.hoverBox(), FACTIONS.getByIndex(1), hoverGoods, hoverImporting);
 		if (previewIndex >= 0 && !previewShot && System.nanoTime() - previewNanos >= PREVIEW_SHOT_NANOS) {
 			previewShot = true;
 			CORE.getGraphics().makeScreenShot(); // into the data folder's screenshots, named by time
@@ -1338,8 +1242,6 @@ public final class MpAutopilot {
 		if (previewWindow != null)
 			previewWindow.close();
 		previewWindow = null;
-		hoverGoods = null;
-		hoverGoodsTab = false;
 		previewIndex++;
 		VIEW.messages().hideAll(); // a vanilla message the save brings (an event) would cover the windows the shots are for
 		String me = engine.factionName(0);
@@ -1357,16 +1259,7 @@ public final class MpAutopilot {
 		case 8: name = "notice-vassal"; previewWindow = new MpViewNotice("Assault", MpAssaultOutcome.termsText(them, me, AssaultTerms.VASSALAGE, 25, 0, 0, 0, 0), true); break;
 		case 9: name = "vanilla-npc-diplomacy"; previewNpc(false); break; // SOS-100: vanilla's deal with an NPC, to compare
 		case 10: name = "vanilla-npc-trade"; previewNpc(true); break;
-		case 11: name = "player-diplomacy"; VIEW.world().panels.clear(); MpPlayers.open(FACTIONS.getByIndex(1), true); break;
-		case 12: name = "faction-list"; VIEW.world().panels.clear(); VIEW.world().UI.factions.open(null); break; // SOS-134
-		case 13: name = "player-goods"; VIEW.world().panels.clear(); MpPlayers.openGoodsForPreview(FACTIONS.getByIndex(1)); break; // SOS-135
-		case 14: name = "export-depot"; VIEW.world().panels.clear(); previewDepot(); break; // SOS-136
-		case 15: name = "export-depot-over"; VIEW.world().panels.clear(); previewOverCap(false); break; // SOS-148
-		case 16: name = "import-depot-over"; VIEW.world().panels.clear(); previewOverCap(true); break; // SOS-148
-		case 17: name = "export-depot-hover"; previewHover(false); break; // SOS-153
-		case 18: name = "import-depot-hover"; previewHover(true); break; // SOS-153
-		case 19: name = "player-goods-buy-hover"; previewGoodsHover(true); break; // SOS-230
-		case 20: name = "player-goods-sell-hover"; previewGoodsHover(false); break; // SOS-230
+		case 11: name = "faction-list"; VIEW.world().panels.clear(); VIEW.world().UI.factions.open(null); break; // SOS-134
 		default:
 			VIEW.inters().popup.close();
 			if (first("guipreviewdone"))
@@ -1379,88 +1272,6 @@ public final class MpAutopilot {
 		previewShot = false;
 		event("guipreview", "\"name\":\"" + name + "\",\"step\":" + engine.step());
 	}
-
-	/**
-	 * Vanilla's Export depot window, as Economy & Trade opens it, for the first goods the other player (slot 1) would
-	 * buy, so its partner list shows them (SOS-136).
-	 */
-	private static void previewDepot() {
-		UIGoodsExport ex = new UIGoodsExport(true);
-		for (int i = 0; i < TR.ALL().size(); i++) {
-			if (PlayerDeals.price(1, TR.ALL().get(i).index(), false) > 0) {
-				ex.res.set(TR.ALL().get(i));
-				break;
-			}
-		}
-		VIEW.inters().popup.show(ex, null);
-	}
-
-	/**
-	 * A depot window with slot 1's row darkened (SOS-148): for the first goods slot 1's Import depot takes, this player's
-	 * export price is set one over slot 1's highest import price; with {@code importing}, for the first goods slot 1's
-	 * Export depot holds, this player's highest import price is set to 1. The prices are this PC's own city's settings,
-	 * which the depot's own sliders set the same way.
-	 */
-	private void previewOverCap(boolean importing) {
-		for (int i = 0; i < TR.ALL().size(); i++) {
-			TRADABLE t = TR.ALL().get(i);
-			if (PlayerDeals.depot(1, t.index(), importing, false) <= 0 || PlayerDeals.price(1, t.index(), importing) <= 0)
-				continue;
-			if (importing) {
-				t.pb().priceCapsI.set(1);
-				UIGoodsImport im = new UIGoodsImport();
-				im.res.set(t);
-				VIEW.inters().popup.show(im, null);
-			} else {
-				t.ps().priceCapsI.set(PlayerDeals.price(1, t.index(), false) + 1);
-				UIGoodsExport ex = new UIGoodsExport(true);
-				ex.res.set(t);
-				VIEW.inters().popup.show(ex, null);
-			}
-			event("depotover", "\"importing\":" + importing + ",\"goods\":\"" + t.key() + "\",\"dark\":"
-					+ MpPlayers.depotOverCap(FACTIONS.getByIndex(1), t, importing));
-			return;
-		}
-		event("depotover", "\"importing\":" + importing + ",\"goods\":\"none\"");
-	}
-
-	/** The depot hover of the other player's (slot 1) row, for the first goods that row is in (SOS-153). */
-	private void previewHover(boolean importing) {
-		VIEW.inters().popup.close();
-		for (int i = 0; i < TR.ALL().size(); i++) {
-			TRADABLE t = TR.ALL().get(i);
-			if (PlayerDeals.depot(1, t.index(), importing, false) > 0 && PlayerDeals.price(1, t.index(), importing) > 0) {
-				hoverGoods = t;
-				hoverImporting = importing;
-				return;
-			}
-		}
-	}
-
-	/**
-	 * The other player's (slot 1) Goods tab with the hover of its Buy ({@code buying}) or Sell figure, for the goods the
-	 * depot hovers of steps 17 and 18 showed, so their figures compare (SOS-230); a {@code goodsprice} event gives it.
-	 */
-	private void previewGoodsHover(boolean buying) {
-		VIEW.world().panels.clear();
-		Faction f = FACTIONS.getByIndex(1);
-		MpPlayers.openGoodsForPreview(f);
-		previewHover(buying);
-		hoverGoodsTab = true;
-		if (hoverGoods == null) {
-			event("goodsprice", "\"buying\":" + buying + ",\"goods\":\"none\"");
-			return;
-		}
-		int figure = buying ? MpPlayers.depotPrice(f, hoverGoods, true) : MpPlayers.depotReceived(f, hoverGoods);
-		event("goodsprice", "\"buying\":" + buying + ",\"goods\":\"" + hoverGoods.key() + "\",\"figure\":" + figure
-				+ ",\"dark\":" + MpPlayers.depotOverCap(f, hoverGoods, buying));
-	}
-
-	/** The goods whose depot hover the preview shows each frame; null for none. */
-	private TRADABLE hoverGoods;
-	private boolean hoverImporting;
-	/** The hover is the Goods tab's Buy or Sell, not the depot row's (SOS-230). */
-	private boolean hoverGoodsTab;
 
 	/** Vanilla's deal panel with the first NPC that has a capital: its Diplomacy, or with Trade drafted (SOS-100). */
 	private static void previewNpc(boolean trade) {

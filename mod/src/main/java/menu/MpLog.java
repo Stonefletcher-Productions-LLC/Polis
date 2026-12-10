@@ -44,7 +44,7 @@ import polis.session.SetupSession;
  * Polis: the playtest log's game side (SOS-63). From the world's load to the session's end it writes, to
  * {@code %APPDATA%/songsofsyx/polis/logs} (SOS-155): the session, the network's notes, the players, every 600 steps the step,
  * the state hash, the engine's counters and this player's treasury, the battles, the desyncs with the engine's report,
- * the resyncs, the deals, treaties, tariffs and realms between players ({@link MpDiplomacyLog}), and every
+ * the resyncs, and every
  * exception {@link MpPlay} and {@link MpWorldLoad} see. Each frame only compares a few values; it builds text only when it
  * writes. The log never stops the game: a failure of its own is logged, and the log stops.
  */
@@ -81,7 +81,6 @@ final class MpLog {
 	/** The engine's last speed line logged (SOS-94): each change of the agreed speed's reason is logged once. */
 	private String speedNotice;
 	private long resyncedStep = -1;
-	private final MpDiplomacyLog diplomacy;
 	private final MpTransferLog transfers;
 	/** A frame or a hold this long is a freeze worth a line (SOS-158). */
 	private static final long FREEZE_NANOS = 1_000_000_000L;
@@ -152,8 +151,7 @@ final class MpLog {
 		this.recorder = both.recorder();
 		this.setup = setup;
 		this.engine = engine;
-		this.diplomacy = new MpDiplomacyLog(setup);
-		this.transfers = new MpTransferLog(setup);
+		this.transfers = new MpTransferLog(setup, engine);
 		LongSupplier step = () -> engine.active() ? engine.step() : -1; // inside the step too: no allocation
 		this.world = new WorldWatch(step);
 		if (recorder != null)
@@ -414,7 +412,6 @@ final class MpLog {
 		if (frames % DIPLOMACY_FRAMES == 1) {
 			window();
 			rings.look(this); // reading allocates: a few times a second, which the rings hold seconds of
-			diplomacy.look(this);
 			transfers.look(this);
 			speedNotice();
 			world.poll(worldLines);

@@ -11,7 +11,6 @@ import snake2d.Renderer;
 import snake2d.util.datatypes.COORDINATE;
 import snake2d.util.gui.GuiSection;
 import snake2d.util.gui.renderable.RENDEROBJ;
-import polis.game.PlayerDeals;
 import util.gui.misc.GBox;
 import view.interrupter.Interrupter;
 import view.main.VIEW;
@@ -48,7 +47,7 @@ public final class MpPanelButton {
 	 * session starts before the game loads); the toggle alone in single player.
 	 */
 	public static RENDEROBJ beside(RENDEROBJ toggle, Supplier<Panel> panel, Supplier<Panel> chat) {
-		if (!PlayerDeals.inSession())
+		if (!MpInGame.inGame())
 			return toggle;
 		GuiSection s = new GuiSection();
 		s.addRightC(0, button(SPRITES.icons().l.flags, HOVER, toggle, panel));

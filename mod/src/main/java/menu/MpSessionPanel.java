@@ -59,8 +59,6 @@ final class MpSessionPanel extends Interrupter implements MpPanelButton.Panel {
 	private final GuiSection section = new GuiSection();
 	private final MpCursors cursors;
 	private final MinimapAdapter minimap = new MinimapAdapter();
-	/** Deals with the other players (spec §6; SOS-72, SOS-76): their notices and the latest answer. */
-	private final MpDeals deals;
 	/** The siege of this PC's player's capital (spec §9; SOS-92): its notice, and Sally out beside Leave while it lasts. */
 	private final MpSieges sieges = new MpSieges();
 	private final GButt.ButtPanel sally = MpSiegeNotice.sallyButton(() -> {
@@ -97,7 +95,6 @@ final class MpSessionPanel extends Interrupter implements MpPanelButton.Panel {
 		this.engine = engine;
 		this.saves = saves;
 		this.cursors = new MpCursors(setup);
-		this.deals = new MpDeals(setup);
 		this.restart = MpRestartVote.button(setup, engine);
 		for (int i = 0; i < rows.length; i++)
 			rows[i] = new GText(UI.FONT().M, 96);
@@ -292,14 +289,10 @@ final class MpSessionPanel extends Interrupter implements MpPanelButton.Panel {
 			if (setup.pauses().pausedBy() != Pauses.NOBODY)
 				status.add(" Paused by ").add(MpPause.name(setup, setup.pauses().pausedBy())).add(".");
 			if (engine.active()) {
-				// co-op (spec §5 Co-op): one city, so no deals between players, no sally of a player's own and no restart vote
-				if (!setup.coop())
-					deals.refresh(engine.battleHere() == BattleKey.NONE);
+				// co-op (spec §5 Co-op): one city, so no sally of a player's own and no restart vote
 				sieges.refresh();
 				sally.visableSet(!setup.coop() && sieges.besieged() && PlayerSieges.beforeAssault());
 				restart.visableSet(!setup.coop() && engine.battleHere() != BattleKey.NONE);
-				if (!deals.lastAnswer().isEmpty())
-					status.add(" ").add(deals.lastAnswer());
 				int days = PlayerSieges.assaultInDays();
 				if (days >= 0 && PlayerSieges.beforeAssault())
 					status.add(" Your capital is besieged: the assault can start in ").add(days).add(days == 1 ? " day." : " days.");

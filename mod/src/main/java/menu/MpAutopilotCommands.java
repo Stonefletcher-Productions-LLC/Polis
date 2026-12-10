@@ -45,10 +45,8 @@ import sosdet.game.cmd.Sieges;
 import sosdet.game.cmd.StepPrompts;
 import sosdet.game.cmd.World;
 import sosdet.game.cmd.WorldBattles;
-import sosdet.game.deal.DealBook;
 import sosdet.game.siege.AssaultTerms;
 import polis.game.EnginePlay;
-import polis.game.PlayerDeals;
 import polis.net.ConditionedNode;
 import polis.net.NetConditions;
 import polis.session.SetupSession;
@@ -280,69 +278,6 @@ final class MpAutopilotCommands {
 		}.perform();
 	}
 
-	/**
-	 * Test aid (SOS-197): the factions whose capitals this PC's human reaches by vanilla's diplomatic rule (SEA when over
-	 * water), and for each human how many of its regions this PC's fog leaves clear, with "reach" when vanilla's rule
-	 * reaches it and "trade" when its trade does, which player treaties need.
-	 */
-	private static String reach() {
-		world.map.regions.Region cap = FACTIONS.player().capitolRegion();
-		if (cap == null)
-			return "reach: no capital";
-		StringBuilder b = new StringBuilder("reach of slot " + FACTIONS.player().index() + " from " + cap.cx() + "," + cap.cy() + ":");
-		for (world.map.pathing.WRegFinder.RegDist d : world.WORLD.PATH().regFinder.all(cap,
-				world.map.pathing.WRegFinder.Treaty.FACTION_REACHABLE, world.map.pathing.WRegSel.DUMMY()))
-			if (d.reg.capitol() && d.reg.faction() != null && d.reg.faction() != FACTIONS.player())
-				b.append(" [").append(d.reg.faction().index()).append(' ').append(d.reg.faction().name)
-						.append(d.water ? " SEA" : "").append(" d").append(d.distance).append(']');
-		b.append(" | clear regions of humans:");
-		for (int h : Hooks.humanSlots()) {
-			Faction f = FACTIONS.getByIndex(h);
-			int seen = 0;
-			int all = 0;
-			for (world.map.regions.Region r : world.WORLD.REGIONS().active())
-				if (r.faction() == f) {
-					all++;
-					seen += world.WORLD.FOW().is(r.cx(), r.cy()) ? 0 : 1;
-				}
-			b.append(' ').append(h).append(':').append(seen).append('/').append(all)
-					.append(world.region.RD.DIST().reachable(f) ? " reach" : "")
-					.append(f != FACTIONS.player() && Engine.tradeReaches(h) ? " trade" : "");
-		}
-		return b.toString();
-	}
-
-	/**
-	 * Test aid (SOS-224): this PC's city's stock of one good as a deal reads it, live: owned and vanilla's available,
-	 * what a deal may give (spare), the export depots' stock, goods promised and leaving, and what a deal brings in:
-	 * diplomacy goods still owed (bought, on the way or being carried in) and those already stored (in, the kept days).
-	 */
-	private static String goods(TRADABLE t) {
-		int export = t instanceof init.trade.TRADABLEO<?> o && o.t instanceof init.resources.RESOURCE r
-				? SETT.ROOMS().EXPORT.tally.amount.get(r) : 0;
-		TRADE_TYPE d = TRADE_TYPE.diplomacy;
-		util.statistics.HISTORY_INT in = FACTIONS.player().res().in(game.faction.FResources.RTYPE.DIPLOMACY).history(t);
-		int stored = 0;
-		for (int k = 0; k < in.historyRecords(); k++)
-			stored += in.get(k);
-		return "good " + t.index() + " " + t.name + ": owned " + t.ps().playerOwned() + " available "
-				+ FACTIONS.player().res().getAvailable(t) + " spare " + PlayerDeals.spare(t.index()) + " export " + export
-				+ " promised " + t.ps().promised().get(null) + " outgoing " + t.ps().attempting(null) + " owed "
-				+ (t.pb().toBeAdded().get(d) + t.pb().toBeStored().get(d) + t.pb().attempting(d)) + " in " + stored;
-	}
-
-	/** Test aid (SOS-224): {@link #goods} of each good this city has in its export depots, the most there first. */
-	private static String goodsInExport() {
-		List<init.trade.TRADABLEO<init.resources.RESOURCE>> held = new ArrayList<>();
-		for (init.trade.TRADABLEO<init.resources.RESOURCE> t : TR.RES())
-			if (SETT.ROOMS().EXPORT.tally.amount.get(t.t) > 0)
-				held.add(t);
-		held.sort((x, y) -> Integer.compare(SETT.ROOMS().EXPORT.tally.amount.get(y.t), SETT.ROOMS().EXPORT.tally.amount.get(x.t)));
-		StringBuilder b = new StringBuilder("goods:");
-		for (TRADABLE t : held)
-			b.append(' ').append(goods(t)).append(';');
-		return b.toString();
-	}
 
 	private Faction other() {
 		return FACTIONS.getByIndex(target >= 0 ? target : Engine.local() == 0 ? 1 : 0);
@@ -374,8 +309,6 @@ final class MpAutopilotCommands {
 			return admitAuto();
 		case "status":
 			return status(engine);
-		case "reach":
-			return reach();
 		case "shot":
 			if (setup.loading().shown() != null) // a shot at a loading window's freeze would deadlock the game (SOS-158)
 				return "refused: a loading window is open";
@@ -384,10 +317,6 @@ final class MpAutopilotCommands {
 		case "ui":
 			if (a.length < 2)
 				return "ui what?";
-			if (a[1].equals("diplomacy")) {
-				MpPlayers.open(other(), true);
-				return "opened " + other().name + "'s window, Diplomacy tab";
-			}
 			if (a[1].equals("world")) {
 				VIEW.world().activate();
 				return "world view";
@@ -421,60 +350,6 @@ final class MpAutopilotCommands {
 				return "profile window";
 			}
 			return "unknown view " + a[1];
-		case "war": {
-			String why = PlayerDeals.warRefusal(slot);
-			if (why != null)
-				return "refused: " + why;
-			PlayerDeals.declareWar(slot);
-			return "war declared on " + other().name;
-		}
-		case "peace":
-		case "ally":
-		case "pact":
-		case "trade": {
-			int treaty = a[0].equals("peace") ? DealBook.PEACE : a[0].equals("ally") ? DealBook.ALLY
-					: a[0].equals("pact") ? DealBook.PACT : DealBook.TRADE;
-			int credits = a.length > 1 ? Integer.parseInt(a[1]) : 0;
-			DealBook.Terms t = new DealBook.Terms(treaty, credits, 0, new int[0], new int[0]);
-			String why = PlayerDeals.refusal(slot, t);
-			if (why != null)
-				return "refused: " + why;
-			PlayerDeals.propose(slot, t);
-			return "proposed";
-		}
-		case "accept": {
-			int n = 0;
-			for (DealBook.Proposal p : PlayerDeals.open())
-				if (p.to() == FACTIONS.player().index() && PlayerDeals.acceptRefusal(p.id()) == null) {
-					PlayerDeals.answer(p.id(), true);
-					n++;
-				}
-			return "accepted " + n;
-		}
-		case "give": { // test tooling (SOS-224): a deal giving N of tradable I to the target, nothing in return
-			DealBook.Terms t = new DealBook.Terms(DealBook.NO_TREATY, 0, 0,
-					new int[] {Integer.parseInt(a[1]), Integer.parseInt(a[2])}, new int[0]);
-			String why = PlayerDeals.refusal(slot, t);
-			if (why != null)
-				return "refused: " + why;
-			PlayerDeals.propose(slot, t);
-			return "proposed";
-		}
-		case "acceptid": { // test tooling (SOS-224): accepts the one proposal with this ID
-			int id = Integer.parseInt(a[1]);
-			String why = PlayerDeals.acceptRefusal(id);
-			if (why != null)
-				return "refused: " + why;
-			PlayerDeals.answer(id, true);
-			return "answered " + id;
-		}
-		case "declineid": { // test tooling (SOS-224): declines the one proposal with this ID
-			int id = Integer.parseInt(a[1]);
-			PlayerDeals.answer(id, false);
-			return "declined " + id;
-		}
-		case "goods": // test tooling (SOS-224): this city's goods as a deal reads them; one tradable with an index
-			return a.length > 1 ? goods(TR.ALL().get(Integer.parseInt(a[1]))) : goodsInExport();
 		case "army": {
 			int[] at = armyTile(); // the engine picks a tile itself only for a player with no army yet
 			if (!World.armyCreate(at[0], at[1]))
@@ -492,15 +367,6 @@ final class MpAutopilotCommands {
 		case "auto":
 			autoBattles = a[1].equals("on");
 			return "battles answered " + (autoBattles ? "by the autopilot" : "by their time-outs");
-		case "cancel": {
-			String why = PlayerDeals.cancelRefusal(slot);
-			if (why != null)
-				return "refused: " + why;
-			PlayerDeals.cancel(slot);
-			return "treaties with " + other().name + " cancelled";
-		}
-		case "diplo":
-			return diplo();
 		case "dipmess":
 			return dipmess();
 		case "state":
@@ -985,8 +851,6 @@ final class MpAutopilotCommands {
 			return "battle " + k + (k == sosdet.BattleKey.NONE ? "" : " " + sosdet.BattleKey.of(k) + ", refusal "
 					+ engine.restartRefusal(k)) + ", open vote " + setup.restartVotes().heardOpen();
 		}
-		case "depotmsg": // the depot's message with player traders counted, beside vanilla's (SOS-210)
-			return depotMessage(a[1].equals("import"));
 		default:
 			return "unknown action";
 		}
@@ -1009,66 +873,6 @@ final class MpAutopilotCommands {
 			return "refused: no battle map on this PC";
 		b.reloadBattle();
 		return "battle's Restart pressed for battle " + k;
-	}
-
-	/**
-	 * Test tooling (SOS-210): for goods another player trades with this one, sets this city's price cap to one only
-	 * that player meets, opens the depot's window for a shot, and says vanilla's message and the mod's. Goods where the
-	 * NPCs alone miss the cap come first.
-	 */
-	private String depotMessage(boolean importing) {
-		String fallback = null;
-		for (int i = 0; i < TR.ALL().size(); i++) {
-			TRADABLE t = TR.ALL().get(i);
-			if (importing ? !t.pb().importing() : t.ps().exporting() != null)
-				continue; // this city's depot isn't set to the goods: vanilla's own message stands
-			LIST<Faction> all = FACTIONS.active();
-			for (int k = 0; k < all.size(); k++) {
-				Faction f = all.get(k);
-				if (!PlayerDeals.otherPlayer(f) || !PlayerDeals.tradeReaches(f.index()))
-					continue;
-				int p = MpPlayers.depotPrice(f, t, importing);
-				if (p <= 0)
-					continue;
-				int cap;
-				int npc;
-				if (importing) {
-					npc = FACTIONS.player().trade.pricesBuy.get(t);
-					cap = p + 1; // the player sells under it
-					if (npc > 0 && npc != Integer.MAX_VALUE && npc <= cap && fallback == null) {
-						fallback = t.key();
-						continue; // the NPCs meet it too: vanilla is right there
-					}
-				} else {
-					npc = FACTIONS.player().trade.pricesSell.get(t);
-					int toll = p - t.ps().priceCapsI.get();
-					cap = polis.trade.DepotPrice.highestAsked(PlayerDeals.price(f.index(), t.index(), false), toll);
-					if (cap <= npc || cap <= 0)
-						continue; // no cap the player pays and the NPCs don't
-				}
-				if (importing) {
-					t.pb().priceCapsI.set(cap);
-					view.ui.goods.UIGoodsImport im = new view.ui.goods.UIGoodsImport();
-					im.res.set(t);
-					VIEW.inters().popup.show(im, null);
-				} else {
-					t.ps().priceCapsI.set(cap);
-					view.ui.goods.UIGoodsExport ex = new view.ui.goods.UIGoodsExport(true);
-					ex.res.set(t);
-					VIEW.inters().popup.show(ex, null);
-				}
-				return t.key() + " with " + f.name + ": player " + MpPlayers.depotPrice(f, t, importing) + ", npc " + npc + ", cap "
-						+ cap + ", trade agreement " + DIP.get(FACTIONS.player(), f).trades + " | vanilla: "
-						+ message(importing ? t.pb().problem() : t.ps().problem(), importing ? t.pb().warning() : t.ps().warning())
-						+ " | mod: " + message(importing ? MpDepotMessages.importProblem(t) : MpDepotMessages.exportProblem(t),
-								importing ? MpDepotMessages.importWarning(t) : MpDepotMessages.exportWarning(t));
-			}
-		}
-		return "no goods where only another player meets a cap" + (fallback == null ? "" : " (NPCs meet it too for " + fallback + ")");
-	}
-
-	private static String message(CharSequence problem, CharSequence warning) {
-		return problem != null ? "problem: " + problem : warning != null ? "warning: " + warning : "none";
 	}
 
 	/** Test tooling: holds every enemy division's morale below zero, so its soldiers desert (vanilla's PlanEscape). */
@@ -1487,34 +1291,6 @@ final class MpAutopilotCommands {
 				+ String.format(Locale.ROOT, ", speed %.1f%s", GAME.SPEED.speedTarget(), GAME.SPEED.isPaused() ? " paused" : "")
 				+ ", own army " + (b == null ? -1 : sosdet.game.OwnArmy.own().index())
 				+ ", table " + (Hooks.commanders() != null && Hooks.commanders().set());
-	}
-
-	/**
-	 * Each human's relations with the others, their NPC wars and vassals, and their stance with another human's NPC
-	 * vassal ({@code npc-Colleagues}: SOS-140, SOS-226), for a test's log.
-	 */
-	private static String diplo() {
-		StringBuilder b = new StringBuilder();
-		for (int i = 0; i < FACTIONS.MAX(); i++) {
-			Faction h = FACTIONS.getByIndex(i);
-			if (!(h instanceof game.faction.player.Player) || !h.isActive())
-				continue;
-			b.append(h.index()).append(' ').append(h.name).append(":");
-			for (int j = 0; j < FACTIONS.MAX(); j++) {
-				Faction o = FACTIONS.getByIndex(j);
-				if (o == h || o == null || !o.isActive())
-					continue;
-				boolean human = o instanceof game.faction.player.Player;
-				String rel = DIP.WAR().is(h, o) ? "war" : DIP.overlord(o) == h ? "vassal" : DIP.overlord(h) == o ? "overlord"
-						: human && DIP.get(h, o) != null ? DIP.get(h, o).name.toString()
-						: DIP.overlord(o) instanceof game.faction.player.Player ? "npc-" + DIP.get(h, o).name.toString().replace(' ', '-')
-						: null;
-				if (rel != null)
-					b.append(' ').append(o.index()).append('=').append(rel);
-			}
-			b.append(" regions ").append(h.realm().regions()).append("; ");
-		}
-		return b.toString();
 	}
 
 	/**
