@@ -251,10 +251,16 @@ tasks.jar {
         exclude("view/ui/goods/UIGoodsExport*.class", "view/ui/goods/UIGoodsImport*.class")
     }
     manifest {
-        val engine = engineManifest()
         attributes(
             "Implementation-Title" to "Polis",
             "Implementation-Version" to project.version,
+        )
+    }
+    doFirst {
+        // The engine jar exists only after :engine:assembleMod (verifyEngineJar, above) has run, so its manifest is read
+        // here rather than while the task is configured: a fresh checkout must build with one command (ADR 0018).
+        val engine = engineManifest()
+        manifest.attributes(
             "Engine-Title" to (engine.mainAttributes.getValue("Implementation-Title") ?: "unknown"),
             "Engine-Version" to (engine.mainAttributes.getValue("Implementation-Version") ?: "unknown"),
             // one repository since ADR 0018: the engine's commit is the last one that changed its sources, patch set or
@@ -263,8 +269,6 @@ tasks.jar {
                 "engine/src", "engine/patches", "engine/build.gradle.kts"),
             "Mod-Commit" to gitCommit(rootDir),
         )
-    }
-    doFirst {
         sourceSets.main.get().output.classesDirs.forEach { dir ->
             classesUnder(dir).keys.filterNot(::isModClass).takeIf { it.isNotEmpty() }?.let {
                 throw GradleException("Polis: mod classes outside polis/, menu/Mp* and view/world/generator/Mp*: $it")
