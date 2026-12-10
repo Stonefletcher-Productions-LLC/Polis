@@ -14,11 +14,12 @@ Fill these in and keep them current. Agents must not guess them.
 *   **Engine's own code:** package `sosdet`, `javac --release 21`, the level of the game's bundled JRE (`<game>/jre/release`: Temurin 21.0.11). Game code compiled at 8 and 16 can call it.
 *   **Release:** a mod folder, `build/mod/SOSDET` (`_Info.txt`, `V71/script/SOSDET.jar`): the engine's classes plus every class compiled from the patched game files ([engine ADR 0001](docs/decisions/0001-build-and-packaging.md)).
 *   **Game source index:** codegraph (`npm i -g @colbymchenry/codegraph`, telemetry off), built once per PC with `codegraph init -y "%SOS_GAME_DIR%\info\SongsOfSyx-sources"`; the index stays in the game folder. Use it first to find definitions and callers; confirm with grep when a complete list matters.
-*   **Build:** `gradlew.bat build` (Gradle 8.14.3 wrapper; needs `SOS_GAME_DIR`, a JDK 21+ and `git`). It includes the byte-for-byte checks: the patched files compiled unchanged, and the whole untouched game rebuilt.
-*   **Fast check:** `gradlew.bat compileJava compileTestJava`.
-*   **Tests:** `gradlew.bat test` (JUnit 5).
-*   **Dev install and launch:** `gradlew.bat installMod` / `uninstallMod` (`%APPDATA%\songsofsyx\mods\SOSDET`, then enable it in the launcher); `gradlew.bat runGame` starts the game with the mod, without the launcher. `-Psosdet.patches=<dir>` builds another patch set, for example a test fixture.
-*   **Determinism test:** the test rig, `python rig/rig.py field|city --tag <tag>` after `gradlew.bat assemble` ([rig/README.md](rig/README.md)): several copies at different speeds (4 by default; most runs use 3), compared every step; `--ai host` for the host and its peers, `--evals` for the timing rule. The scenario suite (SOS-31, `rig\suite.py`) is built on it.
+*   **Where to build from:** the engine is a Gradle project of the Polis repository (`E:\Other_DevWork\SoSMP\Polis-monorepo`, `engine/`) since Polis ADR 0018. Run every command below from the **repository root**, with the `:engine` prefix; there is no wrapper in `engine/`.
+*   **Build:** `gradlew.bat :engine:build` (Gradle 8.14.3 wrapper; needs `SOS_GAME_DIR`, a JDK 21+ and `git`). It includes the byte-for-byte checks: the patched files compiled unchanged, and the whole untouched game rebuilt.
+*   **Fast check:** `gradlew.bat :engine:compileJava :engine:compileTestJava`.
+*   **Tests:** `gradlew.bat :engine:test` (JUnit 5).
+*   **Dev install and launch:** `gradlew.bat :engine:installMod` / `:engine:uninstallMod` (`%APPDATA%\songsofsyx\mods\SOSDET`, then enable it in the launcher); `gradlew.bat :engine:runGame` starts the game with the mod, without the launcher. `-Psosdet.patches=<dir>` builds another patch set, for example a test fixture.
+*   **Determinism test:** the test rig, `python engine/rig/rig.py field|city --tag <tag>` after `gradlew.bat :engine:assemble` ([rig/README.md](rig/README.md)): several copies at different speeds (4 by default; most runs use 3), compared every step; `--ai host` for the host and its peers, `--evals` for the timing rule. The scenario suite (SOS-31, `rig\suite.py`) is built on it.
 *   **Game log / crash output:** `%APPDATA%\songsofsyx\logs\` (error files `error<date>.txt`); also `<game>/errorLogs/`.
 
 ## Design Review: KISS, DRY, SRP, Cohesion, and Coupling

@@ -28,7 +28,7 @@ Spikes for open questions go under `spikes/<name>/`. A live spike's report goes 
 - Planning first: for anything larger than a small fix, propose a plan and wait for my approval before editing.
 - One piece of work at a time, on its own branch and PR.
 - Game runs one at a time on this PC, and one combined smoke run per stage (the owner's direction: speed up, test less). Never build while a rig run is live. Use parallel read-only subagents for audits and reviews; give any agent that edits files its own worktree.
-- Before each PR: `gradlew.bat build`, then `python rig\suite.py --short` (about 6 minutes; ask me before running it). A change meant to alter the simulation records the suite again (`--record`) and says so in the PR (SOS-31).
+- Before each PR: `gradlew.bat :engine:build` from the Polis repository root, then `python engine\rig\suite.py --short` (about 6 minutes; ask me before running it). A change meant to alter the simulation records the suite again (`--record`) and says so in the PR (SOS-31).
 - The timing rule (requirements §4) applies to any change that touches the step.
 - Write multi-line scripts with the Write and Edit tools, not shell heredocs.
 - Never print the keys in `.env` (SOSGSGMP holds them).

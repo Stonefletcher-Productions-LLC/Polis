@@ -1,6 +1,6 @@
 # 0017: One jar holds the engine and the multiplayer framework
 
-Status: Accepted (owner, 2026-12-10). Amends [0007](0007-mod-compiles-against-engine-jar.md): the mod still compiles only against the engine jar, but that jar is now shipped inside ours. Builds on [0004](0004-engine-split.md) (the engine split), [0010](0010-mod-hooks-ship-in-script-jar.md) (hooks ship in the script jar).
+Status: Accepted (owner, 2026-12-10). Amends [0007](0007-mod-compiles-against-engine-jar.md): the mod still compiles only against the engine jar, but that jar is now shipped inside ours. Builds on [0004](0004-engine-split.md) (the engine split), [0010](0010-mod-hooks-ship-in-script-jar.md) (hooks ship in the script jar) · **Superseded in part by [0018](0018-polis-is-one-repository.md)**: the engine now lives in this repository (`engine/`), so "Sources stay split" and "the manifest records both, from two repositories" no longer apply; the single jar, the compile-only engine jar, the merge and the duplicate-class check stand.
 
 ## Context
 

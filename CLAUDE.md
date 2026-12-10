@@ -14,11 +14,11 @@ AGENTS.md holds the coding rules: Java, the game, hooks, threads, saves, network
 - `docs/plan/`: `HANDOFF.md` (where things stand, what's next, the milestones) and the plans of work in progress.
 - `docs/archive/`: finished plans, spikes and batch notes, kept as history and not kept up to date. When a plan's work is merged, fold what stays true into the spec, the architecture or an ADR, and move the plan here.
 - `docs/hooks.md`: every change to the game's own code that the mod makes, with the reason it exists.
-- The deterministic engine is a separate project, [SOSDET](https://github.com/FighterX2500/Songs-of-Syx-Deterministic-Engine), with its own docs, rules and hooks ([ADR 0004](docs/decisions/0004-engine-split.md)). The mod uses it only through its API.
+- The deterministic engine, SOSDET, lives in `engine/` in this repository ([ADR 0018](docs/decisions/0018-polis-is-one-repository.md)), with its own docs, rules and hooks ([ADR 0004](docs/decisions/0004-engine-split.md)). The mod uses it only through its API.
 
 ## Current phase
 
-- **Engine (SOSDET): release** (owner, 2026-11-01). The work happens in the SOSDET repository and follows its CLAUDE.md.
+- **Engine (SOSDET): release** (owner, 2026-11-01). The engine lives in `engine/` and follows its own CLAUDE.md.
 - **Mod (this repository): release** (owner, 2026-11-01). Every v1 feature is merged; playtest batches and the Steam Workshop release are what's going on.
 
 Where things stand, what's next and what was built when: [docs/plan/HANDOFF.md](docs/plan/HANDOFF.md). The rest of this section applies to the mod.

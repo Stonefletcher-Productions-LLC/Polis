@@ -1,14 +1,17 @@
 # Build setup on a fresh Windows PC
 
-Proven on 2026-12-09 on Alex's PC. Two Gradle projects are involved:
+Proven on 2026-12-09 on Alex's PC; rebuilt for the single repository on 2026-12-10 (ADR 0018). One
+Gradle project builds everything:
 
-| Project | Path | Repository |
+| Part | Path in the repository | Gradle project |
 | --- | --- | --- |
-| Engine (SOSDET) | `E:\GameModding\Songs-of-Syx-Deterministic-Engine` | `github.com/Stonefletcher-Productions-LLC/Songs-of-Syx-Deterministic-Engine` |
-| Mod | `E:\Other_DevWork\SoSMP\SOSGSGMP` | `github.com/Stonefletcher-Productions-LLC/Polis` |
+| Engine (SOSDET) | `engine/` | `:engine` |
+| Mod | `mod/` | the root project |
 
-Both build with the Gradle 8.14.3 wrapper (pinned by `gradle-wrapper.properties`, checksum verified) and
-compile at `--release 21`. The mod compiles against the engine's built jar, so **the engine is built first**.
+Repository: `github.com/Stonefletcher-Productions-LLC/Polis`. It builds with the Gradle 8.14.3 wrapper
+(pinned by `gradle-wrapper.properties`, checksum verified) and compiles at `--release 21`. The root
+build builds the engine's jar first and then compiles the mod against it; there is no second checkout
+and no `SOSDET_DIR`.
 
 ## 1. Game
 
@@ -61,108 +64,90 @@ Set these in the shell that runs Gradle (or permanently with `setx` / System Pro
 | --- | --- |
 | `JAVA_HOME` | `F:\Tools\jdk21` |
 | `SOS_GAME_DIR` | `D:\SteamLibrary\steamapps\common\Songs of Syx` |
-| `SOSDET_DIR` | `E:\GameModding\Songs-of-Syx-Deterministic-Engine` |
 
 Notes:
 
 - `SOS_GAME_DIR` must be the folder that directly holds `SongsOfSyx.jar`.
-- `SOSDET_DIR` names the engine repository; the mod looks for
-  `<SOSDET_DIR>\build\mod\SOSDET\V71\script\SOSDET.jar`. It defaults to `..\SOSDET` next to the repo,
-  which does not apply on this PC, so it must be set.
+- Nothing else is read. There is no `SOSDET_DIR`: the engine is in `engine/` and `:engine:assembleMod`
+  builds the jar the mod compiles against.
 - Put `F:\Tools\jdk21\bin` on `PATH` too, otherwise a `java` on `PATH` may not match `JAVA_HOME`.
 - No machine-wide changes were needed; per-session environment variables are enough.
 
 The Gradle distribution itself lives in `%USERPROFILE%\.gradle\wrapper\dists\gradle-8.14.3-bin`
 (Gradle downloads it on first use; no separate install).
 
-## 4. Engine: check out and build
-
-The engine's local `main` can be stale; bring it up to date before building, because the mod compiles
-against the engine jar. Only fast-forward, and only when the tree is clean:
+## 4. Build
 
 ```powershell
-cd E:\GameModding\Songs-of-Syx-Deterministic-Engine
-git status --porcelain          # must be empty; if not, stop and report
-git fetch origin
-git merge --ff-only origin/main
-```
-
-Baseline: local `main` was at `8c77808` and was fast-forwarded to `origin/main` = **`96dfe7f`**
-("Merge pull request #21 … fix/tools-equip-target", 79 files changed). Note: the hand-off named
-`e05a8da` as `origin/main`; by the time of this run `origin/main` had moved on to `96dfe7f`.
-`8c77808` is an ancestor of both, so the fast-forward was clean.
-
-Build:
-
-```powershell
-cd E:\GameModding\Songs-of-Syx-Deterministic-Engine
-$env:JAVA_HOME  = 'F:\Tools\jdk21'
-$env:SOS_GAME_DIR = 'D:\SteamLibrary\steamapps\common\Songs of Syx'
-$env:PATH = "F:\Tools\jdk21\bin;$env:PATH"
-.\gradlew.bat assemble --console=plain
-```
-
-Result: `BUILD SUCCESSFUL`, exit 0, **65.9 s** wall clock (includes Gradle daemon start;
-14 tasks executed: `compileJava`, `verifyGameJar`, `applyPatches`, `compileGamePatches`, `jar`,
-`assembleMod`, `compileRigJava`, `assembleRig`, …).
-
-Artifact:
-
-| Property | Value |
-| --- | --- |
-| Path | `E:\GameModding\Songs-of-Syx-Deterministic-Engine\build\mod\SOSDET\V71\script\SOSDET.jar` |
-| Size | 3,497,692 bytes |
-| Timestamp | 2026-12-09 23:47:18 (local) |
-
-This jar is the engine's built mod and is `compileOnly` for the mod. It is never committed.
-
-## 5. Mod: compile and test
-
-```powershell
-cd E:\Other_DevWork\SoSMP\SOSGSGMP
+cd E:\Other_DevWork\SoSMP\Polis-monorepo
 $env:JAVA_HOME    = 'F:\Tools\jdk21'
 $env:SOS_GAME_DIR = 'D:\SteamLibrary\steamapps\common\Songs of Syx'
-$env:SOSDET_DIR   = 'E:\GameModding\Songs-of-Syx-Deterministic-Engine'
 $env:PATH = "F:\Tools\jdk21\bin;$env:PATH"
 
-.\gradlew.bat compileJava --console=plain
+.\gradlew.bat clean build --console=plain
+```
+
+One command builds and checks both parts, in this order: the engine (`:engine:compileJava`,
+`verifyGameJar`, `gameSources`, `applyPatches`, `compileGamePatches`, `jar`, `assembleMod`), the mod
+(`applyPatches`, `compileGamePatches`, `jar`, `checkJar`), the engine's rig (`:engine:assembleRig`),
+both test sets, and the engine's four verification tasks (`verifyUntouched`, `fullRebuildCheck`,
+`staticDrawCheck`, `menuSafetyCheck`).
+
+2026-12-10 baseline, from clean: `BUILD SUCCESSFUL`, exit 0, **5 min 53 s** wall clock, 33 tasks executed
+(Gradle daemon already warm). A second `build` with nothing changed is seconds. `:engine:build` alone
+builds only the engine; `gradlew.bat :engine:assembleMod` just produces the jar.
+
+Artifacts:
+
+| Property | Path | Size |
+| --- | --- | --- |
+| Engine mod (compile-only input, also the modders' item) | `engine\build\mod\SOSDET\V71\script\SOSDET.jar` | 3,497,692 bytes |
+| Framework mod | `build\mod\Polis\V71\script\Polis.jar` | 4,753,884 bytes |
+
+The engine jar is not committed. The framework jar holds `sosdet/**` (232 class files), `polis/**`
+(267), and the game classes the two patch sets replace (2,127); its manifest records
+`Implementation-Version`, `Engine-Title`/`Engine-Version`, `Engine-Commit` (the last commit that changed
+`engine/`) and `Mod-Commit` (`HEAD`).
+
+## 5. Tests
+
+```powershell
 .\gradlew.bat test --console=plain
 ```
 
-Baseline commit: `6eae011` (`main`), source tree clean.
+That runs the engine's tests and the mod's (the root `test` depends on `:engine:test`).
 
-| Step | Result | Wall clock |
+| Test set | Results | Where |
 | --- | --- | --- |
-| `compileJava` | `BUILD SUCCESSFUL`, exit 0 (582 class files) | 10.5 s |
-| `test` | `BUILD SUCCESSFUL`, exit 0 | 104.3 s |
-
-Test results, summed from `build\test-results\test\*.xml` (60 suite files):
-
-- **440 tests, 0 failures, 0 errors, 0 skipped**
+| Mod | **442 tests, 0 failures, 0 errors, 0 skipped** (60 suites) | `build\test-results\test\*.xml` |
+| Engine | **517 tests, 0 failures, 0 errors, 0 skipped** (64 suites) | `engine\build\test-results\test\*.xml` |
 
 ## 6. First-time gotchas
 
-- `SOS_GAME_DIR` unset → Gradle fails with `SOSGSGMP: set SOS_GAME_DIR to the Songs of Syx folder …`.
-- `SOSDET_DIR` wrong or engine not built → `SOSGSGMP: no SOSDET jar at <path>; build SOSDET first`.
+- `SOS_GAME_DIR` unset → Gradle fails with `Polis: set SOS_GAME_DIR to the Songs of Syx folder …`
+  (the engine's message says `SOSDET:` for the same variable).
+- The first build compiles the whole untouched game source (`:engine:fullRebuildCheck`, about two
+  minutes) to prove the toolchain rebuilds the shipped classes byte for byte. Later builds reuse it
+  until the game jar or the source changes.
 - `JAVA_HOME` unset → the wrapper cannot find a JVM; set it to the JDK, not the game's `jre` folder.
-- SSL: Windows antivirus HTTPS scanning (e.g. Avast Web Shield) can re-sign downloads, so the engine's
+- SSL: Windows antivirus HTTPS scanning (e.g. Avast Web Shield) can re-sign downloads, so
   `gradle.properties` sets `systemProp.javax.net.ssl.trustStoreType=Windows-ROOT`. Keep that line on
-  Windows; on macOS/Linux override it in `~/.gradle/gradle.properties` (PKCS12).
+  Windows; on macOS/Linux override it in `~/.gradle/gradle.properties` (PKCS12). Gradle reads only the
+  root `gradle.properties`; `engine/gradle.properties` is inert.
 - Build output is large; keep Gradle caches and build folders on E:/F:, not C:.
 
 ## 7. Reproduce on another PC (checklist)
 
 1. Install the game (Steam) and note the folder holding `SongsOfSyx.jar`.
-2. Clone the engine repo and set it to `main` (fast-forwarding to `origin/main`).
+2. Clone `github.com/Stonefletcher-Productions-LLC/Polis` (the engine comes with it).
 3. Install Temurin JDK 21 to a tools drive, verify `javac -version` reports 21.
-4. Set `JAVA_HOME`, `SOS_GAME_DIR`, `SOSDET_DIR` and prepend the JDK to `PATH`.
-5. `gradlew.bat assemble` in the engine; confirm `build\mod\SOSDET\V71\script\SOSDET.jar` exists.
-6. `gradlew.bat compileJava` then `gradlew.bat test` in the mod.
-7. Expect: compile clean, 440 tests passing, no source edits required.
+4. Set `JAVA_HOME` and `SOS_GAME_DIR` and prepend the JDK to `PATH`.
+5. `gradlew.bat build`; confirm `build\mod\Polis\V71\script\Polis.jar` exists.
+6. Expect: compile clean, 442 mod tests and 517 engine tests passing, no source edits required.
 
 ## 8. Status at time of write
 
 Toolchain works end to end on this PC from a clean checkout. Nothing in the repository was modified to
-make the build pass. Two unrelated working-tree changes were present but not made by this setup
-(`README.md` modified, untracked `docs\assets\` and `docs\brand\`); source did not depend on them and
-the baseline above was taken with `src` clean at `6eae011`.
+make the build pass. The 2026-12-10 run was on `framework/monorepo` with the engine imported as a
+subtree at `96dfe7f` ([ADR 0018](../decisions/0018-polis-is-one-repository.md)); the engine jar it
+produced (3,497,692 bytes) is the same size as the one the standalone repository built on 2026-12-09.
