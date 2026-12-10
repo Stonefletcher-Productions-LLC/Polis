@@ -245,10 +245,6 @@ tasks.jar {
     from(gamePatchClassesDir)
     from({ zipTree(engineJar()) }) {
         exclude("META-INF/**")
-        // SOSDET's 96-cmd-laws and Polis's M12 both change these two game files. M12 carries the engine's hunks (the
-        // trade settings go through sosdet.game.cmd.Laws) and compiles the merged file here, so the engine's copies
-        // must not go in as well; every other shared class still fails the build.
-        exclude("view/ui/goods/UIGoodsExport*.class", "view/ui/goods/UIGoodsImport*.class")
     }
     manifest {
         attributes(
