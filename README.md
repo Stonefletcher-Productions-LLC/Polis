@@ -38,23 +38,20 @@ The important part is what you see. The city in your window is the city, running
 <tr>
 <td width="33%" valign="top">
 
-**One settlement, shared**
-
-There is one city. Everyone builds it, staffs it and feeds it. Nobody owns a corner of it, and there is no second city to trade with or visit.
-
-</td>
-<td width="33%" valign="top">
-
-**The same city on every PC**
-
-Every player's game runs the whole city, and only your clicks travel between them. You are not watching the host's screen, so the city looks and moves the same for everyone.
+<p><b>One settlement, shared</b></p>
+<p>There is one city. Everyone builds it, staffs it and feeds it. Nobody owns a corner of it, and there is no second city to trade with or visit.</p>
 
 </td>
 <td width="33%" valign="top">
 
-**Your view never waits**
+<p><b>The same city on every PC</b></p>
+<p>Every player's game runs the whole city, and only your clicks travel between them. You are not watching the host's screen, so the city looks and moves the same for everyone.</p>
 
-Because the city runs on your own PC, the camera and panels respond at once. The slowest PC sets the game's speed, and that is the only waiting there is.
+</td>
+<td width="33%" valign="top">
+
+<p><b>Your view never waits</b></p>
+<p>Because the city runs on your own PC, the camera and panels respond at once. The slowest PC sets the game's speed, and that is the only waiting there is.</p>
 
 </td>
 </tr>
