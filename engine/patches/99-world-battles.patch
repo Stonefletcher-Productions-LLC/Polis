@@ -1,0 +1,623 @@
+diff -ru -U2 a/settlement/battle/invasion/Attack.java b/settlement/battle/invasion/Attack.java
+--- a/settlement/battle/invasion/Attack.java	2026-06-17 10:48:04.000000000 +0500
++++ b/settlement/battle/invasion/Attack.java	2026-11-19 19:37:54.901491100 +0500
+@@ -73,13 +73,15 @@
+ 		for (WDIV d : RD.MILITARY().divisions(FACTIONS.player().capitolRegion())) {
+ 			s.player.divs.add(d.generate());
+ 		}
++		int sosdetOwn = sosdet.Hooks.sallyOwnDivisions(); // SOSDET: with allies, the side's slots the defender gets (SOS-232)
+ 		for (WArmy a : armies()) {
+ 			for (int di = 0; di < a.divs().size(); di++) {
+-				if (s.player.divs.hasRoom()) {
++				if (s.player.divs.hasRoom() && s.player.divs.size() < sosdetOwn) {
+ 					s.player.divs.add(a.divs().get(di).generate());
+ 				}
+ 			}
+ 		}
++		sosdet.Hooks.sallyAllies(s.player.divs); // SOSDET: the allies who joined the sally, after the defender's divisions (SOS-232)
+ 		
+ 		for (DivGeneration g : invasion.divs) {
+ 			s.enemy.divs.add(g);
+@@ -97,6 +99,34 @@
+ 	}
+ 	
+ 
++	private Attack(int ref) { // SOSDET: no battle: the sally's other steps (SOS-145)
++		this.ref = ref;
++	}
++	
++	/** SOSDET: the battle PC, at a sally's freeze step (SOS-145): vanilla's Attack; false when the invasion can't be attacked any more. */
++	public static boolean sosdetGenerate(int ref) {
++		InvasionSpec sp = SETT.INVADOR().spec(ref);
++		if (sp == null || !sp.canBeAttacked)
++			return false;
++		new Attack(sp);
++		return true;
++	}
++	
++	/** SOSDET: in the world part, as the defender: the armies vanilla's Attack takes into the sally, which wait in place (SOS-145). */
++	public static int[] sosdetArmies() {
++		LIST<WArmy> l = new Attack(-1).armies();
++		int[] r = new int[l.size()];
++		for (int i = 0; i < r.length; i++)
++			r[i] = l.get(i).armyIndex();
++		return r;
++	}
++	
++	/** SOSDET: the defender's city, the sally's result from the battle PC's command: vanilla's after-battle (SOS-145). */
++	public static void sosdetAfter(int ref, Object[] result) {
++		if (SETT.INVADOR().spec(ref) != null)
++			new Attack(ref).afterExit(BattleStateResult.sosdetOf(result));
++	}
++	
+ 	@Override
+ 	public void afterExit(BattleStateResult result) {
+ 		
+@@ -153,9 +183,10 @@
+ 			}
+ 			invasion.canBeAttacked = false;
+ 			
++			sosdet.Hooks.sallySpoils(ress); // SOSDET: with allies, the defender keeps its share by power; the allies' go to them (SOS-232)
+ 			new MVictory2(ress).send();
+ 			
+-			for (InvasionListener ll : InvasionListener.all) {
++			if (!sosdet.Hooks.invasionTell(sosdet.Hooks.TELL_VICTORY, result.playerLosses, result.enemyLosses, invasion.ref)) for (InvasionListener ll : InvasionListener.all) { // SOSDET: the world's listeners hear it in the city's next report (B4, ADR 0005)
+ 				ll.victory(result.playerLosses, result.enemyLosses, invasion.ref);
+ 			}
+ 			
+@@ -192,12 +223,19 @@
+ 		{
+ 			int ddi = 0;
+ 			for (WDIV d : RD.MILITARY().divisions(FACTIONS.player().capitolRegion())) {
+-				d.resolve(result.playerSurvivors[ddi++]);
++				if (result.sosdetExperience == null)
++					d.resolve(result.playerSurvivors[ddi]);
++				else if (result.playerSurvivors[ddi] != null) // SOSDET: a local battle's survivors: a count and their mean experience (SOS-145)
++					d.resolve(result.playerSurvivors[ddi].length, result.sosdetExperience[ddi]);
++				ddi++;
+ 			}
+ 			for (WArmy a : armies()) {
+ 				for (int di = 0; di < a.divs().size(); di++) {
+ 					if (ddi < result.playerSurvivors.length) {
+-						a.divs().get(di).resolve(result.playerSurvivors[ddi++]);
++						if (result.sosdetExperience != null) { // SOSDET: a local battle's survivors: a count and their mean experience, through the report too (SOS-145)
++							if (result.playerSurvivors[ddi] != null && !sosdet.Hooks.divResolve(a.divs().get(di), result.playerSurvivors[ddi].length, result.sosdetExperience[ddi])) a.divs().get(di).resolve(result.playerSurvivors[ddi].length, result.sosdetExperience[ddi]);
++						} else if (!sosdet.Hooks.divResolve(a.divs().get(di), result.playerSurvivors[ddi])) a.divs().get(di).resolve(result.playerSurvivors[ddi]);
++						ddi++; // SOSDET: a world division's survivors reach it in the city's next report (B4, ADR 0005)
+ 					}
+ 				}
+ 			}
+diff -ru -U2 a/settlement/battle/invasion/Invasion.java b/settlement/battle/invasion/Invasion.java
+--- a/settlement/battle/invasion/Invasion.java	2026-03-25 10:31:18.000000000 +0500
++++ b/settlement/battle/invasion/Invasion.java	2026-11-19 19:37:54.901491100 +0500
+@@ -113,7 +113,7 @@
+ 		pLosses = STATS.POP().COUNT.leaves().get(CAUSE_LEAVES.SLAYED().index()).statistics(HCLASSES.CITIZEN()).get(null);
+ 		this.spec = spec;
+ 		
+-		FactionNPC f = spec.fi < 0 ? null : (FactionNPC) FACTIONS.getByIndex(spec.fi);
++		FactionNPC f = spec.fi < 0 || !(FACTIONS.getByIndex(spec.fi) instanceof FactionNPC) ? null : (FactionNPC) FACTIONS.getByIndex(spec.fi); // SOSDET: a human that is not this one is no NPC (ADR 0004)
+ 		
+ 		if (f != null)
+ 			FACTIONS.otherFactionSet(f);
+@@ -137,6 +137,9 @@
+ 		
+ 		GAME.count().INVASIONS.inc(1);
+ 		
++		if (sosdet.Hooks.assaultStarting()) // SOSDET: the assault on a human's capital starts at the bombardment, with no warning (SOS-92 B)
++			state = STATE.BOMBARD;
++		else
+ 		new Prompt(spec, spot.dir.perpendicular()).send();
+ 		
+ 	}
+@@ -148,7 +151,7 @@
+ 		
+ 		if (spot.body.width()*spot.body.height() < 8) {
+ 			GAME.Warn(""+spot.body);
+-			for (InvasionListener li : InvasionListener.all)
++			if (!sosdet.Hooks.invasionTell(sosdet.Hooks.TELL_WEIRDNESS, 0, 0, spec.ref)) for (InvasionListener li : InvasionListener.all) // SOSDET: the world's listeners hear it in the city's next report (B4, ADR 0005)
+ 				li.weirdness(spec.ref);
+ 			return false;
+ 		}
+@@ -207,15 +210,18 @@
+ 			case FIGHTING:
+ 				if (!fight()) {
+ 					state = victory ? STATE.WAIT_FOR_REPLY : STATE.DONE;
++					sosdet.Hooks.assaultOutcome(victory ? sosdet.Hooks.ASSAULT_HELD : sosdet.Hooks.ASSAULT_TAKEN); // SOSDET: the assault's end, on every PC (SOS-92 B)
+ 					return true;
+ 				}
+ 				if (timer > TIME.secondsPerDay()*5) {
+ 					state = STATE.DONE;
++					sosdet.Hooks.assaultSurvivors(); // SOSDET: read before they leave the city
+ 					remove();
++					sosdet.Hooks.assaultOutcome(sosdet.Hooks.ASSAULT_RETREAT); // SOSDET: the 5-day retreat (SOS-92 B)
+ 					CharSequence title = ¤¤Retreat;
+ 					CharSequence text = ¤¤RetreatD;
+ 					new MessageText(title, text).send();
+-					for (InvasionListener ll : InvasionListener.all) {
++					if (!sosdet.Hooks.invasionTell(sosdet.Hooks.TELL_WEIRDNESS, 0, 0, spec.ref)) for (InvasionListener ll : InvasionListener.all) { // SOSDET: the world's listeners hear it in the city's next report (B4, ADR 0005)
+ 						ll.weirdness(spec.ref);
+ 					}
+ 					return false;
+@@ -349,7 +355,7 @@
+ 					state = STATE.DONE;
+ 				}
+ 			};
+-			VIEW.inters().yesNo.activate(m, yes, no, false);
++			sosdet.game.cmd.StepPrompts.yesNo(m, yes, no, false); // SOSDET: answered by command in a session (SOS-35)
+ 			resolve(true);
+ 			return false;
+ 		}else if (GAME.ARMIES().enemy().men() > 0){
+@@ -379,12 +385,12 @@
+ 		int pLosses = STATS.POP().COUNT.leaves().get(CAUSE_LEAVES.SLAYED().index()).statistics(HCLASSES.CITIZEN()).get(null)-this.pLosses;
+ 		
+ 		if (victory) {
+-			for (InvasionListener ll : InvasionListener.all) {
++			if (!sosdet.Hooks.invasionTell(sosdet.Hooks.TELL_VICTORY, pLosses, eDeaths, spec.ref)) for (InvasionListener ll : InvasionListener.all) { // SOSDET: the world's listeners hear it in the city's next report (B4, ADR 0005)
+ 				ll.victory(pLosses, eDeaths, spec.ref);
+ 			}
+ 			GAME.count().INVASIONS_WON.inc(1);
+ 		}else {
+-			for (InvasionListener ll : InvasionListener.all) {
++			if (!sosdet.Hooks.invasionTell(sosdet.Hooks.TELL_DEFEAT, pLosses, eDeaths, spec.ref)) for (InvasionListener ll : InvasionListener.all) { // SOSDET: the world's listeners hear it in the city's next report (B4, ADR 0005)
+ 				ll.defeat(pLosses, eDeaths, spec.ref);
+ 			}
+ 			GAME.count().INVASIONS_LOST.inc(1);
+@@ -413,6 +419,11 @@
+ 
+ 	
+ 	private void loose() {
++		if (sosdet.Hooks.assaultRuns()) { // SOSDET: between players the attacker's outcome window decides what is taken (SOS-92 D)
++			sosdet.Hooks.assaultSurvivors(); // SOSDET: read before they leave the city
++			remove();
++			return;
++		}
+ 		
+ 		double am = 0.25 + 0.05*RND.rInt(6);
+ 		
+@@ -424,7 +435,7 @@
+ 		
+ 		MessageText m = new MessageText(Dic.¤¤Defeat, t1);
+ 		
+-		FactionNPC f = spec.fi < 0 ? null : (FactionNPC) FACTIONS.getByIndex(spec.fi);
++		FactionNPC f = spec.fi < 0 || !(FACTIONS.getByIndex(spec.fi) instanceof FactionNPC) ? null : (FactionNPC) FACTIONS.getByIndex(spec.fi); // SOSDET: a human that is not this one is no NPC (ADR 0004)
+ 		
+ 		
+ 		if (f != null && f.isActive()) {
+@@ -432,7 +443,7 @@
+ 			
+ 			m.paragraph(Str.TMP.clear().add(¤¤LooseDFaction).insert(0, f.name));
+ 			
+-			ROPINION.STANCE().setNewStance(f, DIP.VASSAL(), false);
++			if (!sosdet.Hooks.vassal(f)) ROPINION.STANCE().setNewStance(f, DIP.VASSAL(), false); // SOSDET: the world part makes the player vassal (B4, ADR 0005)
+ 			
+ 		}
+ 		
+@@ -444,7 +455,7 @@
+ 	}
+ 
+ 	public Faction invador() {
+-		FactionNPC f = spec.fi < 0 ? null : (FactionNPC) FACTIONS.getByIndex(spec.fi);
++		FactionNPC f = spec.fi < 0 || !(FACTIONS.getByIndex(spec.fi) instanceof FactionNPC) ? null : (FactionNPC) FACTIONS.getByIndex(spec.fi); // SOSDET: a human that is not this one is no NPC (ADR 0004)
+ 		
+ 		if (f != null) {
+ 			return f;
+diff -ru -U2 a/settlement/battle/invasion/Prompt.java b/settlement/battle/invasion/Prompt.java
+--- a/settlement/battle/invasion/Prompt.java	2025-12-02 12:39:36.000000000 +0500
++++ b/settlement/battle/invasion/Prompt.java	2026-11-19 19:37:54.902488500 +0500
+@@ -66,7 +66,8 @@
+ 				InvasionSpec sp = SETT.INVADOR().spec(ref);
+ 				if (sp != null && sp.canBeAttacked) {
+ 					VIEW.inters().messages.hide();
+-					new Attack(sp);
++					if (!sosdet.Hooks.invasionSally(ref)) // SOSDET: in a session the sally is a local battle, asked by a world command (SOS-145)
++						new Attack(sp);
+ 				}
+ 			}
+ 			
+diff -ru -U2 a/view/world/ui/battle/BattleAssist.java b/view/world/ui/battle/BattleAssist.java
+--- a/view/world/ui/battle/BattleAssist.java	2025-09-12 16:10:28.000000000 +0500
++++ b/view/world/ui/battle/BattleAssist.java	2026-11-19 19:37:54.902488500 +0500
+@@ -44,6 +44,8 @@
+ 		bb = new Butt(UI.icons().s.sword, ¤¤Command) {
+ 			@Override
+ 			protected void clickA() {
++				if (sosdet.game.cmd.WorldBattles.engage()) // SOSDET: a command, the battle fought on every PC; refused with own cities (SOS-32)
++					return;
+ 				close.exe();
+ 				g.engage();
+ 			}
+@@ -86,6 +88,8 @@
+ 			
+ 			@Override
+ 			protected void clickA() {
++				if (sosdet.game.cmd.WorldBattles.decide(sosdet.game.cmd.WorldBattles.AUTO)) // SOSDET: a command; it closes the prompt on every PC (SOS-35)
++					return;
+ 				close.exe();
+ 				g.auto();
+ 			}
+@@ -109,6 +113,8 @@
+ 				if (g.player.lossesRetreat() >= g.player.men()) {
+ 					return;
+ 				}
++				if (sosdet.game.cmd.WorldBattles.decide(sosdet.game.cmd.WorldBattles.RETREAT)) // SOSDET: a command; it closes the prompt on every PC (SOS-35)
++					return;
+ 				close.exe();
+ 				g.retreat();
+ 			}
+diff -ru -U2 a/view/world/ui/battle/BattleBattle.java b/view/world/ui/battle/BattleBattle.java
+--- a/view/world/ui/battle/BattleBattle.java	2026-01-08 07:48:44.000000000 +0500
++++ b/view/world/ui/battle/BattleBattle.java	2026-11-19 19:37:54.902488500 +0500
+@@ -44,6 +44,8 @@
+ 		bb = new Butt(UI.icons().s.sword, ¤¤Command) {
+ 			@Override
+ 			protected void clickA() {
++				if (sosdet.game.cmd.WorldBattles.engage()) // SOSDET: a command, the battle fought on every PC; refused with own cities (SOS-32)
++					return;
+ 				close.exe();
+ 				g.engage();
+ 			}
+@@ -85,7 +87,14 @@
+ 			}
+ 			
+ 			@Override
++			protected void renAction() {
++				activeSet(!sosdet.Hooks.worldPromptBetweenHumans()); // SOSDET: between two players a battle is always fought (SOS-83)
++			}
++
++			@Override
+ 			protected void clickA() {
++				if (sosdet.game.cmd.WorldBattles.decide(sosdet.game.cmd.WorldBattles.AUTO)) // SOSDET: a command; it closes the prompt on every PC (SOS-35)
++					return;
+ 				close.exe();
+ 				g.auto();
+ 			}
+@@ -119,10 +128,17 @@
+ 			}
+ 
+ 			@Override
++			protected void renAction() {
++				activeSet(!sosdet.Hooks.worldPromptBetweenHumans()); // SOSDET: between two players a battle is always fought (SOS-83)
++			}
++
++			@Override
+ 			protected void clickA() {
+ 				if (g.player.lossesRetreat() >= g.player.men()) {
+ 					return;
+ 				}
++				if (sosdet.game.cmd.WorldBattles.decide(sosdet.game.cmd.WorldBattles.RETREAT)) // SOSDET: a command; it closes the prompt on every PC (SOS-35)
++					return;
+ 				close.exe();
+ 				g.retreat();
+ 			}
+diff -ru -U2 a/view/world/ui/battle/BattleLastStand.java b/view/world/ui/battle/BattleLastStand.java
+--- a/view/world/ui/battle/BattleLastStand.java	2025-09-12 16:09:02.000000000 +0500
++++ b/view/world/ui/battle/BattleLastStand.java	2026-11-19 19:37:54.903485800 +0500
+@@ -54,6 +54,8 @@
+ 		bb = new Butt(UI.icons().s.sword, ¤¤Command) {
+ 			@Override
+ 			protected void clickA() {
++				if (sosdet.game.cmd.WorldBattles.engage()) // SOSDET: a command, the battle fought on every PC; refused with own cities (SOS-32)
++					return;
+ 				close.exe();
+ 				g.engage();
+ 			}
+@@ -92,6 +94,8 @@
+ 			
+ 			@Override
+ 			protected void clickA() {
++				if (sosdet.game.cmd.WorldBattles.decide(sosdet.game.cmd.WorldBattles.AUTO)) // SOSDET: a command; it closes the prompt on every PC (SOS-35)
++					return;
+ 				close.exe();
+ 				g.auto();
+ 			}
+diff -ru -U2 a/view/world/ui/battle/BattleSally.java b/view/world/ui/battle/BattleSally.java
+--- a/view/world/ui/battle/BattleSally.java	2026-01-12 14:19:00.000000000 +0500
++++ b/view/world/ui/battle/BattleSally.java	2026-11-19 19:37:54.903485800 +0500
+@@ -54,6 +54,8 @@
+ 		bb = new Butt(UI.icons().s.sword, ¤¤Command) {
+ 			@Override
+ 			protected void clickA() {
++				if (sosdet.game.cmd.WorldBattles.engage()) // SOSDET: a command, the battle fought on every PC; refused with own cities (SOS-32)
++					return;
+ 				close.exe();
+ 				g.engage();
+ 			}
+@@ -95,7 +97,14 @@
+ 			}
+ 			
+ 			@Override
++			protected void renAction() {
++				activeSet(sosdet.Hooks.worldPromptSally() < 0); // SOSDET: a sally against another player is fought or called off (SOS-83)
++			}
++
++			@Override
+ 			protected void clickA() {
++				if (sosdet.game.cmd.WorldBattles.decide(sosdet.game.cmd.WorldBattles.AUTO)) // SOSDET: a command; it closes the prompt on every PC (SOS-35)
++					return;
+ 				close.exe();
+ 				g.auto();
+ 			}
+@@ -119,6 +128,8 @@
+ 				if (g.player.lossesRetreat() >= g.player.men()) {
+ 					return;
+ 				}
++				if (sosdet.game.cmd.WorldBattles.decide(sosdet.game.cmd.WorldBattles.RETREAT)) // SOSDET: a command; it closes the prompt on every PC (SOS-35)
++					return;
+ 				close.exe();
+ 				g.retreat();
+ 			}
+diff -ru -U2 a/view/world/ui/battle/BattleSiege.java b/view/world/ui/battle/BattleSiege.java
+--- a/view/world/ui/battle/BattleSiege.java	2025-09-22 07:59:26.000000000 +0500
++++ b/view/world/ui/battle/BattleSiege.java	2026-11-19 19:37:54.903485800 +0500
+@@ -78,6 +78,13 @@
+ 		bb = new Butt(UI.icons().s.cog, ¤¤AutoResolve) {
+ 			@Override
+ 			public void hoverInfoGet(GUI_BOX text) {
++				String sosdetWhy = sosdet.game.cmd.Sieges.stormRefusal(spec.besiged); // SOSDET: a human's capital waits, then falls only to the assault (SOS-92)
++				if (sosdetWhy != null) {
++					Text st = text.text();
++					st.add(sosdetWhy);
++					text.add(st);
++					return;
++				}
+ 				Text t = text.text();
+ 				t.add(¤¤autoD);
+ 				t.insert(0, g.victory ? Dic.¤¤Victory
+@@ -109,7 +116,14 @@
+ 			}
+ 			
+ 			@Override
++			protected void renAction() {
++				activeSet(sosdet.game.cmd.Sieges.stormRefusal(spec.besiged) == null); // SOSDET: see hoverInfoGet (SOS-92)
++			}
++
++			@Override
+ 			protected void clickA() {
++				if (sosdet.game.cmd.WorldBattles.decide(sosdet.game.cmd.WorldBattles.AUTO)) // SOSDET: a command; it closes the prompt on every PC (SOS-35)
++					return;
+ 				close.exe();
+ 				g.auto();
+ 			}
+@@ -121,6 +135,8 @@
+ 			
+ 			@Override
+ 			protected void clickA() {
++				if (sosdet.game.cmd.WorldBattles.decide(sosdet.game.cmd.WorldBattles.WAIT)) // SOSDET: a command; it closes the prompt on every PC (SOS-35)
++					return;
+ 				close.exe();
+ 			}
+ 
+@@ -133,6 +149,8 @@
+ 			
+ 			@Override
+ 			protected void clickA() {
++				if (sosdet.game.cmd.WorldBattles.decide(sosdet.game.cmd.WorldBattles.RETREAT)) // SOSDET: a command; it closes the prompt on every PC (SOS-35)
++					return;
+ 				close.exe();
+ 				spec.retreat();
+ 			}
+diff -ru -U2 a/view/world/ui/battle/Conquer.java b/view/world/ui/battle/Conquer.java
+--- a/view/world/ui/battle/Conquer.java	2026-06-17 10:48:04.000000000 +0500
++++ b/view/world/ui/battle/Conquer.java	2026-11-19 19:37:54.904483800 +0500
+@@ -168,6 +168,8 @@
+ 				
+ 				@Override
+ 				protected void clickA() {
++					if (sosdet.game.cmd.WorldBattles.siegeResult(sosdet.game.cmd.WorldBattles.OCCUPY, deva(), death(), slaves.accepted(), spoils.accepted(), mercy())) // SOSDET: a command; it closes the prompt on every PC (SOS-35)
++						return;
+ 					close.exe();
+ 					AD.stats().mercy().incD(FACTIONS.player(), mercy());
+ 					result.occupy(deva(), death(), slaves.accepted(), spoils.accepted());
+@@ -179,6 +181,8 @@
+ 				
+ 				@Override
+ 				protected void clickA() {
++					if (sosdet.game.cmd.WorldBattles.siegeResult(sosdet.game.cmd.WorldBattles.ABANDON, deva(), death(), slaves.accepted(), spoils.accepted(), mercy())) // SOSDET: a command; it closes the prompt on every PC (SOS-35)
++						return;
+ 					close.exe();
+ 					AD.stats().mercy().incD(FACTIONS.player(), mercy());
+ 					result.abandon(deva(), death(), slaves.accepted(), spoils.accepted());
+@@ -190,6 +194,8 @@
+ 				
+ 				@Override
+ 				protected void clickA() {
++					if (sosdet.game.cmd.WorldBattles.siegeResult(sosdet.game.cmd.WorldBattles.PUPPET, deva(), deva(), slaves.accepted(), spoils.accepted(), mercy())) // SOSDET: a command; it closes the prompt on every PC (SOS-35)
++						return;
+ 					close.exe();
+ 					
+ 					AD.stats().mercy().incD(FACTIONS.player(), mercy());
+diff -ru -U2 a/view/world/ui/battle/Res.java b/view/world/ui/battle/Res.java
+--- a/view/world/ui/battle/Res.java	2026-06-25 10:22:22.000000000 +0500
++++ b/view/world/ui/battle/Res.java	2026-11-19 19:37:54.904483800 +0500
+@@ -76,8 +76,9 @@
+ 	Res(ACTION close, WBattleResult result, boolean enemyRetreats){
+ 		
+ 		CharSequence desc = null;
+-		if (result.result == BATTLE_RESULT.VICTORY) {
+-			if (enemyRetreats) {
++		boolean sosdetWon = sosdet.Hooks.resultArmy1(result); // SOSDET: the second army's human won a battle between two humans, and answers this (SOS-83)
++		if (result.result == BATTLE_RESULT.VICTORY || sosdetWon) {
++			if (enemyRetreats || sosdetWon && result.result == BATTLE_RESULT.RETREAT) {
+ 				name = ¤¤eret;
+ 				desc = ¤¤eretD;
+ 			}else {
+@@ -100,9 +101,10 @@
+ 			addRelBody(4, DIR.S, t);
+ 		}
+ 		
+-		addRelBody(16, DIR.S, result(result.player, result.enemy));
++		addRelBody(16, DIR.S, sosdetWon ? result(result.enemy, result.player) : result(result.player, result.enemy)); // SOSDET: their own side first (SOS-83)
+ 		
+-		if (result.result == BATTLE_RESULT.VICTORY) {
++		final boolean sosdetChoice = result.result == BATTLE_RESULT.VICTORY || sosdetWon; // SOSDET: either army's winner chooses (SOS-116)
++		if (sosdetChoice) {
+ 			
+ 			spoils = new Spoils(result.lostResources, new DOUBLE.DoubleImp().setD(1.0));
+ 			addRelBody(16, DIR.S, spoils);
+@@ -115,6 +117,10 @@
+ 			
+ 			@Override
+ 			protected void clickA() {
++				if (sosdet.game.cmd.WorldBattles.accept(sosdetChoice ? slaves.accepted() : null,
++						sosdetChoice ? spoils.accepted() : null,
++						sosdetChoice ? slaves.mercy() : 0)) // SOSDET: a command; it closes the prompt on every PC (SOS-35)
++					return;
+ 				close.exe();
+ 				if (result.result == BATTLE_RESULT.VICTORY) {
+ 					AD.stats().mercy().incD(FACTIONS.player(), slaves.mercy());
+diff -ru -U2 a/view/world/ui/battle/UIWBattlePrompt.java b/view/world/ui/battle/UIWBattlePrompt.java
+--- a/view/world/ui/battle/UIWBattlePrompt.java	2026-01-12 14:21:48.000000000 +0500
++++ b/view/world/ui/battle/UIWBattlePrompt.java	2026-11-19 19:37:54.904483800 +0500
+@@ -30,7 +30,7 @@
+ 	}
+ 	
+ 	public boolean isBusty() {
+-		return inter.isActivated();
++		return sosdet.game.cmd.WorldBattles.blocked(inter.isActivated()); // SOSDET: the engine's test, the same on every PC: WBattles.poll stops on every PC while a prompt waits, not only on the asked human's (SOS-46 PT2)
+ 	}
+ 	
+ 	public void battle(WBattleSpec battle) {
+@@ -50,7 +50,7 @@
+ 	}
+ 	
+ 	private void prompt(WBattleSpec battle, Battle b) {
+-		if (inter.isActivated()) {
++		if (sosdet.game.cmd.WorldBattles.blocked(inter.isActivated())) { // SOSDET: the engine's test, the same on every PC (SOS-46)
+ 			LOG.err("Oh no!");
+ 			return;
+ 		}
+@@ -58,23 +58,31 @@
+ 		b.get(battle);
+ 		
+ 		
++		if (!sosdet.game.cmd.WorldBattles.opened(battle, inter)) // SOSDET: what the decision command decides, and its close (SOS-35); shown
++			return;                                             // only on the PC of the human it asks (SOS-46)
+ 		inter.set(b.get(battle), true, battle.player.coo().x(), battle.player.coo().y());
+ 	}
+ 	
+ 	public void siege(WBattleSiege siege) {
+-		if (inter.isActivated()) {
++		if (sosdet.game.cmd.WorldBattles.blocked(inter.isActivated())) { // SOSDET: the engine's test, the same on every PC (SOS-46)
+ 			LOG.err("Oh no!");
+ 			return;
+ 		}
++		if (!sosdet.game.cmd.WorldBattles.opened(siege, inter)) // SOSDET: what the decision command decides, and its close (SOS-35); shown
++			return;                                             // only on the PC of the human it asks (SOS-46)
+ 		inter.set(this.siege.getS(siege), true, siege.besiged.cx(), siege.besiged.cy());
+ 		
+ 	}
+ 	
+ 	public void result(WBattleSiege.Result siege) {
++		if (!sosdet.game.cmd.WorldBattles.opened(siege, inter)) // SOSDET: what the decision command decides, and its close (SOS-35); shown
++			return;                                             // only on the PC of the human it asks (SOS-46)
+ 		inter.set(new Conquer(inter, siege), false, siege.besiged.cx(), siege.besiged.cy());
+ 	}
+ 	
+ 	public void result(WBattleResult battle, boolean retreat) {
++		if (!sosdet.game.cmd.WorldBattles.opened(battle, inter)) // SOSDET: what the decision command decides, and its close (SOS-35); shown
++			return;                                             // only on the PC of the human it asks (SOS-46)
+ 		inter.set(new Res(inter, battle, retreat), false,  battle.player.coo().x(), battle.player.coo().y());
+ 	}
+ 	
+@@ -137,7 +145,8 @@
+ 
+ 		@Override
+ 		protected boolean update(float ds) {
+-			GAME.SPEED.tmpPause();
++			if (sosdet.game.cmd.WorldBattles.promptPauses()) // SOSDET: a pause would hold the step its decision applies at (SOS-35)
++				GAME.SPEED.tmpPause();
+ 			return false;
+ 		}
+ 
+diff -ru -U2 a/world/army/ai/Defender.java b/world/army/ai/Defender.java
+--- a/world/army/ai/Defender.java	2024-12-15 16:19:22.000000000 +0500
++++ b/world/army/ai/Defender.java	2026-11-19 19:37:54.908471800 +0500
+@@ -38,7 +38,7 @@
+ 		for (int ri = 0; ri < f.realm().regions(); ri++) {
+ 			Region reg = f.realm().region(ri);
+ 			for (WArmy a : WORLD.ENTITIES().armies.fill(reg)) {
+-				if (DIP.WAR().is(a.faction(), f)) {
++				if (DIP.WAR().is(a.faction(), f) && !sosdet.Hooks.stationedArmy(a)) { // SOSDET: a stationed army is no threat to chase (owner, 2026-11-19)
+ 					tree.add(a);
+ 				}
+ 			}
+diff -ru -U2 a/world/entity/army/WArmyState.java b/world/entity/army/WArmyState.java
+--- a/world/entity/army/WArmyState.java	2026-06-08 21:03:50.000000000 +0500
++++ b/world/entity/army/WArmyState.java	2026-11-19 19:37:54.905480300 +0500
+@@ -51,7 +51,7 @@
+ 		@Override
+ 		WArmyState update(WArmy a, double ds) {
+ 			checkTile(a);
+-			if(a.faction() == null && a.region().faction() == FACTIONS.player()) {
++			if(a.faction() == null && a.region().faction() instanceof game.faction.player.Player) { // SOSDET: rebels raid the region of any human (SOS-46)
+ 				return raiding;
+ 			}
+ 			return this;
+@@ -75,7 +75,7 @@
+ 		@Override
+ 		WArmyState update(WArmy a, double ds) {
+ 			checkTile(a);
+-			if(a.faction() == null && a.region().faction() == FACTIONS.player()) {
++			if(a.faction() == null && a.region().faction() instanceof game.faction.player.Player) { // SOSDET: rebels raid the region of any human (SOS-46)
+ 				return raiding;
+ 			}
+ 			a.stateFloat += ds;
+@@ -160,7 +160,7 @@
+ 						
+ 						int am = (int) Math.ceil(RD.OUTPUT().get(TR.get(res)).loot(reg)*d*10.0);
+ 						
+-						if (am > 0 && to != null) {
++						if (am > 0 && to != null && to.capitolRegion() != null) { // SOSDET: a human with no realm left (SOS-46)
+ 							if (s == null) {
+ 								s = WORLD.ENTITIES().caravans.create(a.ctx(), a.cty(), to.capitolRegion(), TRADE_TYPE.spoils);
+ 							}
+@@ -176,7 +176,7 @@
+ 						if (pop > 0) {
+ 							
+ 							ra.pop.inc(reg, -pop);
+-							if (s == null) {
++							if (s == null && to != null && to.capitolRegion() != null) { // SOSDET: a human with no realm left (SOS-46)
+ 								s = WORLD.ENTITIES().caravans.create(a.ctx(), a.cty(), to.capitolRegion(), TRADE_TYPE.spoils);
+ 							}
+ 							if (s != null) {
+@@ -189,9 +189,11 @@
+ 				
+ 				
+ 				
+-				if (a.faction() == FACTIONS.player() && reg.faction() instanceof FactionNPC) {
++				if (a.faction() instanceof game.faction.player.Player && reg.faction() instanceof FactionNPC) { // SOSDET: any human's army, that human's opinion (SOS-46 M3)
++					int sosdetBefore = sosdet.Hooks.currentHumanSwap(a.faction());
+ 					FactionNPC ff = (FactionNPC) reg.faction();
+ 					ROPINION.STANCE().raid(ff, 1);
++					sosdet.Hooks.currentHumanSwap(sosdetBefore);
+ 				}
+ 				
+ 				RD.DEVASTATION().current.inc(reg, iinc);
+@@ -297,7 +299,7 @@
+ 			if (a.stateShort != -1) {
+ 				WArmy aa = WORLD.ENTITIES().armies.get(a.stateShort);
+ 				if (aa == null || !aa.added()) {
+-					a.stateShort = -1;
++					if (!sosdet.Hooks.worldCacheClosed()) a.stateShort = -1; // SOSDET: only the world part clears the target; the army panel and hover text ask on one PC (SOS-46 PT3 audit)
+ 					return null;
+ 				}
+ 				return aa;
+@@ -360,11 +362,14 @@
+ 			if (a.path().move(a, WArmy.speed*ds)) {
+ 				return this;
+ 			}else {
++				if (sosdet.Hooks.localWaits(a, null)) // SOSDET: its human fights a local battle: it stands here, asked after it (SOS-93)
++					return this;
+ 				a.path().clear();
+-				if (a.faction() == FACTIONS.player() && reg.faction() != a.faction() && !DIP.WAR().is(reg.faction(), a.faction()) && reg.faction() != null) {
+-					aReg = reg;
+-					aa = a;
+-					VIEW.inters().yesNo.activate(Str.TMP.clear().add(¤¤siege).insert(0, reg.info.name()).insert(0, reg.faction().name), besiege, ACTION.NOP, true);
++				if (a.faction() instanceof game.faction.player.Player && reg.faction() != a.faction() && !DIP.WAR().is(reg.faction(), a.faction()) && reg.faction() != null) { // SOSDET: the army of every human asks (SOS-46)
++					ACTION sosdetYes = () -> { aReg = reg; aa = a; besiege.exe(); }; // SOSDET: each question keeps its own region and army: two humans may be asked at once (SOS-46)
++					int sosdetH = sosdet.Hooks.currentHumanSwap(a.faction().index()); // SOSDET: the question asks the human of the army (SOS-46)
++					sosdet.game.cmd.StepPrompts.yesNo(Str.TMP.clear().add(¤¤siege).insert(0, reg.info.name()).insert(0, reg.faction().name), sosdetYes, ACTION.NOP, true); // SOSDET: answered by command in a session (SOS-35)
++					sosdet.Hooks.currentHumanSwap(sosdetH);
+ 					return this;
+ 				}else {
+ 					WORLD.BATTLES().besige(a, reg);

@@ -1,0 +1,484 @@
+diff -ru -U2 a/game/battle/util/Boosts.java b/game/battle/util/Boosts.java
+--- a/game/battle/util/Boosts.java	2025-11-06 12:41:16.000000000 +0500
++++ b/game/battle/util/Boosts.java	2026-11-06 20:34:49.011204300 +0500
+@@ -53,7 +53,7 @@
+ 		
+ 		double get(DIV_SPEC div) {
+ 			
+-			if (Math.abs(checkI-GAME.updateI()) > 1200) {
++			if (!sosdet.Hooks.outsideStep() && Math.abs(checkI-GAME.updateI()) > 1200) {
+ 				checkI = GAME.updateI();
+ 				badd.set(bo, false);
+ 				bmul.set(bo, true);
+diff -ru -U2 a/game/events/citizen/EventCitizenEmmigrate.java b/game/events/citizen/EventCitizenEmmigrate.java
+--- a/game/events/citizen/EventCitizenEmmigrate.java	2026-06-17 10:48:06.000000000 -0400
++++ b/game/events/citizen/EventCitizenEmmigrate.java	2026-11-29 16:31:24.590907500 -0500
+@@ -71,6 +71,7 @@
+ 	
+ 	public boolean shouldEmigrate(Race r) {
+ 		if (STATS.POP().POP.data(HCLASSES.CITIZEN()).get(r) == 0) {
++			if (!sosdet.Hooks.outsideStep()) // SOSDET: the immigration panel asks too; only the step clears the saved count
+ 			emmigrations[r.index()] = 0;
+ 			return false;
+ 		}
+diff -ru -U2 a/game/faction/trade/ResourcePrices.java b/game/faction/trade/ResourcePrices.java
+--- a/game/faction/trade/ResourcePrices.java	2026-06-17 10:48:04.000000000 +0500
++++ b/game/faction/trade/ResourcePrices.java	2026-11-06 20:34:49.012199500 +0500
+@@ -36,7 +36,7 @@
+ 			return NPCStockpile.AVERAGE_PRICE;
+ 		}
+ 		int ri = res.index();
+-		if (Math.abs(lastCheck[res.index()] - GAME.updateI()) > 16) {
++		if (!sosdet.Hooks.worldCacheClosed() && Math.abs(lastCheck[res.index()] - GAME.updateI()) > 16) { // SOSDET: only the world part refreshes it: the city part's calls differ per PC (SOS-46)
+ 			lastCheck[res.index()] = GAME.updateI();
+ 			double a = 0;
+ 			price[ri] = 0;
+@@ -60,7 +60,7 @@
+ 	}
+ 	
+ 	private void ee() {
+-		if (Math.abs(echeck - GAME.updateI()) > 16) {
++		if (!sosdet.Hooks.worldCacheClosed() && Math.abs(echeck - GAME.updateI()) > 16) { // SOSDET: only the world part refreshes it (SOS-46)
+ 			echeck = GAME.updateI();
+ 			edible = 0;
+ 			edibleLow = Integer.MAX_VALUE;
+diff -ru -U2 a/init/sprite/imps/SpriteHead.java b/init/sprite/imps/SpriteHead.java
+--- a/init/sprite/imps/SpriteHead.java	2026-03-02 09:06:46.000000000 +0500
++++ b/init/sprite/imps/SpriteHead.java	2026-11-06 20:34:49.020144900 +0500
+@@ -24,7 +24,7 @@
+ import util.rendering.RenderData.RenderIterator;
+ import util.rendering.ShadowBatch;
+ 
+-class SpriteHead extends Sheet{
++public class SpriteHead extends Sheet{ // SOSDET: public for the step's tile sweep (SOS-154)
+ 
+ 	private final TILE_SHEET spikes;
+ 	
+@@ -49,7 +49,7 @@
+ 		
+ 		Race r = RACES.all().getC(random&0x0FF);
+ 		
+-		if (RND.oneIn(CORE.getGraphics().fps()*4)) {
++		if (!sosdet.Hooks.outsideStep() && RND.oneIn(CORE.getGraphics().fps()*4)) {
+ 			SETT.THINGS().gore.bleed(it.tx()*C.TILE_SIZE+C.TILE_SIZEH, it.ty()*C.TILE_SIZE+C.TILE_SIZEH, 0, 0, r.appearance().colors.blood);
+ 		}
+ 		
+@@ -84,9 +84,24 @@
+ 		HSprite.renderHead(shadow, r, gender,  tile&3, random, x, y);
+ 	}
+ 	
++	/**
++	 * SOSDET: drawing a head bled it about once every 4 seconds in vanilla; in a session the step's tile sweep bleeds
++	 * it each time it passes, about as often (SOS-154). random is what render gets.
++	 */
++	public void stepBleed(int tx, int ty, int tile, int random) {
++		if (!is(tile))
++			return;
++		Race r = RACES.all().getC(random&0x0FF);
++		SETT.THINGS().gore.bleed(tx*C.TILE_SIZE+C.TILE_SIZEH, ty*C.TILE_SIZE+C.TILE_SIZEH, 0, 0, r.appearance().colors.blood);
++	}
++	
+ 	private boolean is(RenderIterator it) {
++		return is(it.tile());
++	}
++	
++	private boolean is(int tile) {
+ 		int count = GAME.count().EXECUTIONS.current() + 16;
+-		int r2 = (int) (GUTIL.ran2().get(it.tile()) + TIME.days().bitsSinceStart());
++		int r2 = (int) (GUTIL.ran2().get(tile) + TIME.days().bitsSinceStart());
+ 		
+ 		if (count < (r2 & 0x0FF))
+ 			return false;
+diff -ru -U2 a/settlement/entity/animal/Sprite.java b/settlement/entity/animal/Sprite.java
+--- a/settlement/entity/animal/Sprite.java	2025-11-26 10:31:26.000000000 -0500
++++ b/settlement/entity/animal/Sprite.java	2026-11-29 14:45:44.791475500 -0500
+@@ -147,8 +147,11 @@
+ 			a.color.bind();
+ 		}
+ 		
++		float sosdetTimer = a.spriteTimer; // SOSDET: animals animate only while drawn; with a session on a timer of this PC's own
++		a.spriteTimer = sosdet.Hooks.drawTimer(a, sosdetTimer);
+ 		int row = getRow(a, ds);
+ 		int dir = getDir(a, ds);
++		a.spriteTimer = sosdet.Hooks.drawTimerEnd(a, a.spriteTimer, sosdetTimer);
+ 		
+ 		TILE_SHEET sheet = a.species().sheet;
+ 		
+diff -ru -U2 a/settlement/entity/humanoid/spirte/HSprite.java b/settlement/entity/humanoid/spirte/HSprite.java
+--- a/settlement/entity/humanoid/spirte/HSprite.java	2026-04-10 09:24:58.000000000 -0400
++++ b/settlement/entity/humanoid/spirte/HSprite.java	2026-11-29 14:45:44.778649400 -0500
+@@ -319,11 +319,13 @@
+ 			if (a.race().appearance() == null || a.race().appearance().sheet(in2) == null)
+ 				return;
+ 			
+-			a.spriteTimer = Math.abs(a.spriteTimer) % torsos.length;
++			float sosdetTimer = Math.abs(a.spriteTimer) % torsos.length; // SOSDET: the zoomed-out renderer wrapped the saved timer that isDone compares in the step; drawing uses a local
++			if (!sosdet.Hooks.outsideStep())
++				a.spriteTimer = sosdetTimer;
+ 			
+ 			TILE_SHEET sp = a.race().appearance().sheet(in2).sheet.sheet;
+ 			RExtras ex = a.race().appearance().extra;
+-			int dir = getDir(a, a.spriteTimer);
++			int dir = getDir(a, sosdetTimer);
+ 			
+ 			AnimalSpecies mount = null;
+ 			for (EquipBattle b : STATS.EQUIP().mounts) {
+@@ -333,13 +335,13 @@
+ 			}
+ 			
+ 			if (mount != null) {
+-				SETT.ANIMALS().renderMount(mount, r, s, a.spriteTimer/4.0, x+C.SCALE*12, y+C.SCALE*12, false, dir, STATS.RAN().get(in2, 4));
++				SETT.ANIMALS().renderMount(mount, r, s, sosdetTimer/4.0, x+C.SCALE*12, y+C.SCALE*12, false, dir, STATS.RAN().get(in2, 4));
+ 			}
+ 			
+ 			
+ 			
+ 			boolean ca = (carries && d.resourceCarried() != null);
+-			int torsot = torsos[(int)a.spriteTimer];
++			int torsot = torsos[(int)sosdetTimer];
+ 			if (mount != null)
+ 				torsot = ITORSO_CARRY;
+ 			
+diff -ru -U2 a/settlement/entity/humanoid/spirte/HSprites.java b/settlement/entity/humanoid/spirte/HSprites.java
+--- a/settlement/entity/humanoid/spirte/HSprites.java	2026-02-28 16:25:00.000000000 -0500
++++ b/settlement/entity/humanoid/spirte/HSprites.java	2026-11-29 14:45:44.785868600 -0500
+@@ -608,7 +608,7 @@
+ 			if (a.physics.getZ() != 0) {
+ 				int t = (int) (a.spriteTimer);
+ 				if (t > 8) {
+-					a.spriteTimer = 0;
++					if (!sosdet.Hooks.outsideStep()) a.spriteTimer = 0; // SOSDET: drawing leaves the saved timer
+ 					t = 0;
+ 				}
+ 				dir += t;
+@@ -688,7 +688,7 @@
+ 			if (a.physics.getZ() != 0) {
+ 				int t = (int) (a.spriteTimer);
+ 				if (t > 8) {
+-					a.spriteTimer = 0;
++					if (!sosdet.Hooks.outsideStep()) a.spriteTimer = 0; // SOSDET: drawing leaves the saved timer
+ 					t = 0;
+ 				}
+ 				dir += t;
+diff -ru -U2 a/settlement/recipe/RecipeRatesPlayer.java b/settlement/recipe/RecipeRatesPlayer.java
+--- a/settlement/recipe/RecipeRatesPlayer.java	2026-05-29 12:21:22.000000000 -0400
++++ b/settlement/recipe/RecipeRatesPlayer.java	2026-11-29 16:25:43.442513300 -0500
+@@ -112,8 +112,8 @@
+ 	};
+ 	
+ 	private void calc() {
+-		if (rateI == GAME.updateI())
+-			return;
++		if (rateI == GAME.updateI() || sosdet.Hooks.outsideStep())
++			return; // SOSDET: a workshop panel's bonus line reads the step's rates; only the step moves the cursor and the saved bonuses
+ 		rateI = GAME.updateI();
+ 		
+ 		{
+diff -ru -U2 a/settlement/room/home/house/HomeInstance.java b/settlement/room/home/house/HomeInstance.java
+--- a/settlement/room/home/house/HomeInstance.java	2026-06-17 18:46:32.000000000 +0500
++++ b/settlement/room/home/house/HomeInstance.java	2026-11-06 20:34:49.019147600 +0500
+@@ -463,7 +463,23 @@
+ 		
+ 	}
+ 	
++	/**
++	 * SOSDET: what drawing this tile of the house did in vanilla (Sprites.theDummy), done by the step's tile sweep in a
++	 * session (SOS-154): the furniture count and the candles (through the floor's choice) and the floor.
++	 */
++	public void stepTile(int tx, int ty) {
++		settlement.tilemap.floor.Floors.Floor f = occupants() > 0 ? race().home().clas(occupant(0)).floor(this) : blueprintI().constructor.flooring;
++		if (f == SETT.FLOOR().getter.get(tx, ty))
++			return;
++		if (f == null)
++			SETT.FLOOR().clearer.clear(tx, ty);
++		else
++			f.placeFixed(tx, ty);
++	}
++	
+ 	private void resCount() {
++		if (sosdet.Hooks.outsideStep())
++			return; // SOSDET: a house panel reads, only the simulation refreshes (and turns lights off) (SOS-32)
+ 		unuse();
+ 		if (occupants() == 0)
+ 			return;
+diff -ru -U2 a/settlement/room/home/house/Sprites.java b/settlement/room/home/house/Sprites.java
+--- a/settlement/room/home/house/Sprites.java	2026-05-21 05:35:58.000000000 +0500
++++ b/settlement/room/home/house/Sprites.java	2026-11-06 20:34:49.013194600 +0500
+@@ -358,7 +358,7 @@
+ 					
+ 					RaceHomeClass stage = h.race().home().clas(h.occupant(0));
+ 					Floor f = stage.floor(h);
+-					if (f != SETT.FLOOR().getter.get(it.tx(), it.ty())) {
++					if (!sosdet.Hooks.outsideStep() && f != SETT.FLOOR().getter.get(it.tx(), it.ty())) {
+ 						if (stage.floor(h) == null)
+ 							SETT.FLOOR().clearer.clear(it.tx(), it.ty());
+ 						else
+@@ -380,7 +380,7 @@
+ 						s.house = h;
+ 						s.render(r, shadowBatch, data, it, degrade, isCandle);
+ 					}
+-					if (SETT.FLOOR().getter.get(it.tx(), it.ty()) != SETT.ROOMS().HOME.constructor.flooring)
++					if (!sosdet.Hooks.outsideStep() && SETT.FLOOR().getter.get(it.tx(), it.ty()) != SETT.ROOMS().HOME.constructor.flooring)
+ 						SETT.ROOMS().HOME.constructor.flooring.placeFixed(it.tx(), it.ty());
+ 				}
+ 			}
+diff -ru -U2 a/settlement/room/industry/module/RoomProduction.java b/settlement/room/industry/module/RoomProduction.java
+--- a/settlement/room/industry/module/RoomProduction.java	2026-06-07 08:03:56.000000000 +0500
++++ b/settlement/room/industry/module/RoomProduction.java	2026-11-06 20:34:49.013194600 +0500
+@@ -447,14 +447,14 @@
+ 	int upI = 0;
+ 	
+ 	public double produced(RESOURCE res) {
+-		if (Math.abs(upI-GAME.updateI()) > 1) {
++		if (!sosdet.Hooks.outsideStep() && Math.abs(upI-GAME.updateI()) > 1) {
+ 			update(Math.abs(upI-GAME.updateI()));
+ 		}
+ 		return producers.get(res.index()).am;
+ 	}
+ 	
+ 	public double consumed(RESOURCE res) {
+-		if (Math.abs(upI-GAME.updateI()) > 1) {
++		if (!sosdet.Hooks.outsideStep() && Math.abs(upI-GAME.updateI()) > 1) {
+ 			update(Math.abs(upI-GAME.updateI()));
+ 		}
+ 		return consumers.get(res.index()).am;
+@@ -574,7 +574,7 @@
+ 	
+ 		@Override
+ 		public double am() {
+-			if (Math.abs(upI-GAME.updateI()) > 1) {
++			if (!sosdet.Hooks.outsideStep() && Math.abs(upI-GAME.updateI()) > 1) {
+ 				update(Math.abs(upI-GAME.updateI()));
+ 				
+ 			}
+diff -ru -U2 a/settlement/room/infra/logistics/MoveOrderPull.java b/settlement/room/infra/logistics/MoveOrderPull.java
+--- a/settlement/room/infra/logistics/MoveOrderPull.java	2026-01-27 08:51:28.000000000 -0500
++++ b/settlement/room/infra/logistics/MoveOrderPull.java	2026-11-30 22:52:41.968437400 -0500
+@@ -122,7 +122,7 @@
+ 		RESOURCE_TILE t = source.sourceCrate(tmp, ins.moveMinAmount(), lsx, lsy, pullLimit/100.0);
+ 		if (t == null) {
+ 			return ¤¤noResSourceA;
+-		} else {
++		} else if (!sosdet.Hooks.outsideStep()) { // SOSDET: the warning (a tooltip, a panel) runs between steps on one PC; the crate the step's next job() starts from stays the step's
+ 			lsx = (short) t.x();
+ 			lsy = (short) t.y();
+ 		}
+diff -ru -U2 a/settlement/room/infra/logistics/MoveOrderPush.java b/settlement/room/infra/logistics/MoveOrderPush.java
+--- a/settlement/room/infra/logistics/MoveOrderPush.java	2025-09-12 16:09:02.000000000 -0400
++++ b/settlement/room/infra/logistics/MoveOrderPush.java	2026-11-30 22:52:41.969430800 -0500
+@@ -81,7 +81,7 @@
+ 		TILE_STORAGE t = dest.destCrate(acc, ins.moveMinAmount(), ox, oy);
+ 		if (t == null) {
+ 			return ¤¤ResANoneDest;
+-		}else {
++		}else if (!sosdet.Hooks.outsideStep()) { // SOSDET: the warning (a tooltip, a panel) runs between steps on one PC; the crate the step's next search starts from stays the step's
+ 			ox = (short) t.x();
+ 			oy = (short) t.y();
+ 		}
+diff -ru -U2 a/settlement/room/law/guard/GuardPower.java b/settlement/room/law/guard/GuardPower.java
+--- a/settlement/room/law/guard/GuardPower.java	2026-02-25 17:00:10.000000000 +0500
++++ b/settlement/room/law/guard/GuardPower.java	2026-11-06 20:34:49.013194600 +0500
+@@ -73,6 +73,8 @@
+ 	private int DI = 0;
+ 	
+ 	public double get() {
++		if (sosdet.Hooks.outsideStep())
++			return res; // SOSDET: the UI reads, only the simulation moves the cursor (SOS-32)
+ 		if (upI == GAME.updateI())
+ 			return res;
+ 		upI = GAME.updateI();
+diff -ru -U2 a/settlement/room/main/RoomUpgrades.java b/settlement/room/main/RoomUpgrades.java
+--- a/settlement/room/main/RoomUpgrades.java	2026-03-20 08:28:00.000000000 +0500
++++ b/settlement/room/main/RoomUpgrades.java	2026-11-06 20:34:49.014192200 +0500
+@@ -190,7 +190,7 @@
+ 			
+ 			@Override
+ 			public double vGet(HCLASS_RACE popTime) {
+-				if (Math.abs(GAME.updateI()-ci) >= 120){
++				if (!sosdet.Hooks.outsideStep() && Math.abs(GAME.updateI()-ci) >= 120){
+ 					ci = GAME.updateI();
+ 					c = 0;
+ 					int am = 0;
+diff -ru -U2 a/settlement/room/military/supply/Cache.java b/settlement/room/military/supply/Cache.java
+--- a/settlement/room/military/supply/Cache.java	2025-09-22 07:59:34.000000000 -0400
++++ b/settlement/room/military/supply/Cache.java	2026-11-29 14:09:12.659237300 -0500
+@@ -48,6 +48,7 @@
+ 			return 0;
+ 		int needed = deliverableSecret(res);
+ 		if (needed <= 0) {
++			if (!sosdet.Hooks.outsideStep()) // SOSDET: the depot's tooltip asks too; only the step may write the saved quarter-day lock
+ 			lockedUntil[res.index()] = TIME.currentSecond()+TIME.secondsPerDay()*0.25;
+ 			return 0;
+ 		}
+diff -ru -U2 a/settlement/room/military/supply/ROOM_SUPPLY.java b/settlement/room/military/supply/ROOM_SUPPLY.java
+--- a/settlement/room/military/supply/ROOM_SUPPLY.java	2026-05-16 17:54:08.000000000 +0500
++++ b/settlement/room/military/supply/ROOM_SUPPLY.java	2026-11-06 20:34:49.014192200 +0500
+@@ -148,7 +148,7 @@
+ 	private RBITImp hh = new RBITImp();
+ 	
+ 	public boolean has(RESOURCE res) {
+-		if (upI == GAME.updateI()) {
++		if (upI == GAME.updateI() || sosdet.Hooks.outsideStep()) { // SOSDET: between steps the UI reads the step's set, never fills it (SOS-32)
+ 			return hh.has(res);
+ 		}
+ 		upI = GAME.updateI();
+diff -ru -U2 a/settlement/room/service/module/RoomService.java b/settlement/room/service/module/RoomService.java
+--- a/settlement/room/service/module/RoomService.java	2026-06-20 15:25:34.000000000 -0400
++++ b/settlement/room/service/module/RoomService.java	2026-11-29 16:30:49.030874400 -0500
+@@ -93,6 +93,8 @@
+ 	public double load() {
+ 		if (total == 0)
+ 			return 1;
++		if (sosdet.Hooks.outsideStep()) // SOSDET: a service panel reads what the roll-over would give; only the step rolls the day over
++			return day != TIME.days().bitsSinceStart() ? load : loadLast;
+ 		if (day != TIME.days().bitsSinceStart()) {
+ 			loadLast = load;
+ 			load = 0;
+diff -ru -U2 a/settlement/room/sprite/RoomSprite1x1.java b/settlement/room/sprite/RoomSprite1x1.java
+--- a/settlement/room/sprite/RoomSprite1x1.java	2026-06-17 10:48:04.000000000 +0500
++++ b/settlement/room/sprite/RoomSprite1x1.java	2026-11-06 20:34:49.019147600 +0500
+@@ -45,6 +45,23 @@
+ 		
+ 	}
+ 
++	/**
++	 * SOSDET: what drawing this tile did to the simulation in vanilla, done by the step's tile sweep in a session
++	 * (SOS-154): a severed head bleeds. The sheet as render picks it, from the tile's random (it.ran()).
++	 */
++	public void stepTile(int tx, int ty, int tile) {
++		int ran = GUTIL.ran1().get(tile);
++		init.sprite.game.Sheets a = sheets[0];
++		if (sheets.length > 1) {
++			settlement.room.main.Room room = settlement.main.SETT.ROOMS().map.get(tx, ty);
++			if (room != null)
++				a = sheets[snake2d.util.misc.CLAMP.i(room.upgrade(tx, ty), 0, sheets.length-1)];
++		}
++		SheetPair sheet = a.get(ran);
++		if (sheet != null && sheet.s instanceof init.sprite.imps.SpriteHead)
++			((init.sprite.imps.SpriteHead) sheet.s).stepBleed(tx, ty, tile, ran>>4);
++	}
++	
+ 	public void renderRandom(SPRITE_RENDERER r, ShadowBatch s, RenderIterator it, int ran, double degrade) {
+ 		
+ 		
+diff -ru -U2 a/settlement/room/water/ROOM_WATER.java b/settlement/room/water/ROOM_WATER.java
+--- a/settlement/room/water/ROOM_WATER.java	2026-03-20 08:27:26.000000000 +0500
++++ b/settlement/room/water/ROOM_WATER.java	2026-11-06 20:34:49.014192200 +0500
+@@ -94,7 +94,7 @@
+ 			public double vGet(HCLASS_RACE popTime) {
+ 				if (blue instanceof RoomBlueprintIns<?>) {
+ 					RoomBlueprintIns<?> p = (RoomBlueprintIns<?>) blue;
+-					if (Math.abs(GAME.updateI()-ci) >= 120){
++					if (!sosdet.Hooks.outsideStep() && Math.abs(GAME.updateI()-ci) >= 120){
+ 						ci = GAME.updateI();
+ 						c = 0;
+ 						int am = 0;
+diff -ru -U2 a/settlement/room/water/RoomIrrigated.java b/settlement/room/water/RoomIrrigated.java
+--- a/settlement/room/water/RoomIrrigated.java	2026-03-20 08:27:56.000000000 +0500
++++ b/settlement/room/water/RoomIrrigated.java	2026-11-06 20:34:49.015190100 +0500
+@@ -60,7 +60,7 @@
+ 			public double vGet(HCLASS_RACE popTime) {
+ 				if (blue instanceof RoomBlueprintIns<?>) {
+ 					RoomBlueprintIns<?> p = (RoomBlueprintIns<?>) blue;
+-					if (Math.abs(GAME.updateI()-ci) >= 120){
++					if (!sosdet.Hooks.outsideStep() && Math.abs(GAME.updateI()-ci) >= 120){
+ 						ci = GAME.updateI();
+ 						c = 0;
+ 						int am = 0;
+diff -ru -U2 a/settlement/stats/equip/EquipRange.java b/settlement/stats/equip/EquipRange.java
+--- a/settlement/stats/equip/EquipRange.java	2026-06-17 10:48:04.000000000 +0500
++++ b/settlement/stats/equip/EquipRange.java	2026-11-06 20:34:49.015190100 +0500
+@@ -188,6 +188,10 @@
+ 	}
+ 
+ 	public double drawInter(Div div) {
++		if (sosdet.Hooks.outsideStep()) { // SOSDET: the UI gets the value, only the simulation fills the cache (SOS-32)
++			double tt = TIME.currentSecond() / projectile.reloadSeconds(ref(div));
++			return tt - (int) tt;
++		}
+ 		if ((GAME.updateI() & ~0b011) != drawIntersI[div.index()]) {
+ 			double reloadSeconds = projectile.reloadSeconds(ref(div));
+ 			double t = TIME.currentSecond();
+diff -ru -U2 a/settlement/stats/muls/StatsMultipliers.java b/settlement/stats/muls/StatsMultipliers.java
+--- a/settlement/stats/muls/StatsMultipliers.java	2026-06-29 09:53:20.000000000 +0500
++++ b/settlement/stats/muls/StatsMultipliers.java	2026-11-06 20:34:49.015190100 +0500
+@@ -456,6 +456,8 @@
+ 
+ 		@Override
+ 		public void mark(Humanoid a, boolean set) {
++			if (sosdet.game.cmd.Laws.actionPerson(this, a, set)) // SOSDET: the player's decree for one person is a command, applied at its step on every PC (ADR 0002)
++				return;
+ 			count.inc(a.indu().popCL(), -in.get(a.indu()));
+ 			in.set(a.indu(), set ? 1 : 0);
+ 			if (set)
+@@ -626,6 +628,8 @@
+ 
+ 		@Override
+ 		public void mark(Humanoid h, boolean set) {
++			if (sosdet.game.cmd.Laws.actionPerson(this, h, set)) // SOSDET: the player's decree for one person is a command, applied at its step on every PC (ADR 0002)
++				return;
+ 			data.inc(16);
+ 			if (h.indu().hType() == HTYPES.CHILD_SLAVE()) {
+ 				h.HTypeSet(HTYPES.CHILD(), null, CAUSE_ARRIVES.EMANCIPATED());
+@@ -785,6 +789,8 @@
+ 
+ 		@Override
+ 		public void mark(Humanoid a, boolean set) {
++			if (sosdet.game.cmd.Laws.actionPerson(this, a, set)) // SOSDET: the player's decree for one person is a command, applied at its step on every PC (ADR 0002)
++				return;
+ 			remove(a.indu());
+ 			iActive.setD(a.indu(), 0);
+ 			iSelected.set(a.indu(), set ? 1 : 0);
+@@ -914,7 +920,7 @@
+ 		@Override
+ 		public int maxAmount(HCLASS cl, Race race) {
+ 			
+-			if (Math.abs(ai-GAME.updateI()) > 120) {
++			if (!sosdet.Hooks.outsideStep() && Math.abs(ai-GAME.updateI()) > 120) {
+ 				ai = GAME.updateI();
+ 				for (int[] i : available)
+ 					Arrays.fill(i, 0);
+@@ -979,6 +985,8 @@
+ 		
+ 		@Override
+ 		public void mark(Humanoid a, boolean set) {
++			if (sosdet.game.cmd.Laws.actionPerson(this, a, set)) // SOSDET: the player's decree for one person is a command, applied at its step on every PC (ADR 0002)
++				return;
+ 			super.mark(a, set);
+ 			FACTIONS.player().credits().inc(-amount, CTYPE.MISC);
+ 			if (set) {
+diff -ru -U2 a/settlement/tilemap/floor/Floors.java b/settlement/tilemap/floor/Floors.java
+--- a/settlement/tilemap/floor/Floors.java	2026-06-17 18:46:32.000000000 +0500
++++ b/settlement/tilemap/floor/Floors.java	2026-11-06 20:34:49.018150300 +0500
+@@ -226,6 +226,22 @@
+ 
+ 	}
+ 	
++	@Override
++	protected void update(double ds, game.debug.Profiler profiler) {
++		// SOSDET: in a session the step does on a slice of the map what drawing did on the tiles this PC showed (SOS-154)
++		int to = sosdet.Hooks.citySweepTo(TAREA);
++		for (int tile = sosdet.Hooks.citySweepFrom(TAREA); tile < to; tile++) {
++			int tx = tile % TWIDTH;
++			int ty = tile / TWIDTH;
++			setFloorMatch(tx, ty);
++			settlement.room.home.house.HomeInstance h = SETT.ROOMS().HOME.getter.get(tile);
++			if (h != null)
++				h.stepTile(tx, ty);
++			if (SETT.ROOMS().fData.sprite.get(tile) instanceof settlement.room.sprite.RoomSprite1x1)
++				((settlement.room.sprite.RoomSprite1x1) SETT.ROOMS().fData.sprite.get(tile)).stepTile(tx, ty, tile);
++		}
++	}
++	
+ 	private void setFloorMatch(int tx, int ty) {
+ 		Room r = SETT.ROOMS().map.get(tx, ty); 
+ 		
+@@ -367,7 +383,7 @@
+ 			} 
+ 			ROOMS().renderAfterGround(r, shadowBatch, i);
+ 			
+-			if (((VIEW.RI() + i.tx()) & 0x0FF) == 0) {
++			if (!sosdet.Hooks.outsideStep() && ((VIEW.RI() + i.tx()) & 0x0FF) == 0) { // SOSDET: drawing places floor tiles on what this PC's camera shows (SOS-32)
+ 				setFloorMatch(i.tx(), i.ty());
+ 			}
+ 			

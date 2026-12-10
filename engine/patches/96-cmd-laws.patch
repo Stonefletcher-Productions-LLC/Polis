@@ -1,0 +1,416 @@
+diff -ru -U2 a/game/faction/player/PTech.java b/game/faction/player/PTech.java
+--- a/game/faction/player/PTech.java	2026-06-17 10:48:06.000000000 +0500
++++ b/game/faction/player/PTech.java	2026-10-25 02:22:41.215390000 +0500
+@@ -153,6 +153,11 @@
+ 		bos = new BoostCompound<TECH>(boosters, TECHS.ALL()) {
+ 
+ 			@Override
++			protected BoostCompound<TECH> of(Player f) {
++				return f.tech().bos; // SOSDET: each human's own tech (ADR 0004)
++			}
++
++			@Override
+ 			protected BoostSpecs bos(TECH t) {
+ 				BoostSpecs bos = new BoostSpecs(t.boosters.info.name, t.boosters.info.icon, false);
+ 				for (BoostSpec s : t.boosters.all()) {
+@@ -354,6 +359,8 @@
+ 	}
+ 	
+ 	public void levelSet(TECH tech, int level) {
++		if (sosdet.game.cmd.Laws.techLevel(tech, level)) // SOSDET: the player's technology is a command, applied at its step on every PC (ADR 0002)
++			return;
+ 		level = CLAMP.i(level, 0, tech.levelMax);
+ 		if (level < level(tech)) {
+ 			for (TechCost c : tech.costs)
+diff -ru -U2 a/game/tourism/TOURISM.java b/game/tourism/TOURISM.java
+--- a/game/tourism/TOURISM.java	2026-04-09 18:53:56.000000000 -0400
++++ b/game/tourism/TOURISM.java	2026-11-29 14:09:11.152299400 -0500
+@@ -188,6 +188,8 @@
+ 	}
+ 	
+ 	public static void permit(Race race, boolean perm) {
++		if (sosdet.game.cmd.Laws.touristPermit(race, perm)) // SOSDET: which races may visit is a command, applied at its step on every PC (ADR 0002)
++			return;
+ 		self.permit.set(race.index(), perm);
+ 	}
+ 	
+diff -ru -U2 a/settlement/stats/colls/StatsEducation.java b/settlement/stats/colls/StatsEducation.java
+--- a/settlement/stats/colls/StatsEducation.java	2026-06-25 07:51:16.000000000 +0500
++++ b/settlement/stats/colls/StatsEducation.java	2026-10-25 02:22:41.204742400 +0500
+@@ -92,6 +92,8 @@
+ 	}
+ 	
+ 	public void policySet(HCLASS cl, Race r, StatEducation e) {
++		if (sosdet.game.cmd.Laws.educationPolicy(cl, r, e.index)) // SOSDET: the player's education policy is a command, applied at its step on every PC (ADR 0002)
++			return;
+ 		if (r == null) {
+ 			for (int ri = 0; ri < RACES.all().size(); ri++)
+ 				policySet(cl, RACES.all().get(ri), e);
+@@ -147,6 +149,8 @@
+ 		}
+ 		
+ 		public void limitSet(HCLASS_RACE cl, int l) {
++			if (sosdet.game.cmd.Laws.educationLimit(typeI, cl, l)) // SOSDET: the player's study limit is a command, applied at its step on every PC (ADR 0002)
++				return;
+ 			if (cl.race == null) {
+ 				for (int ri = 0; ri < RACES.all().size(); ri++)
+ 					limitSet(HCLASS_RACE.clP(RACES.all().get(ri), cl.cl), l);
+diff -ru -U2 a/settlement/stats/colls/StatsHome.java b/settlement/stats/colls/StatsHome.java
+--- a/settlement/stats/colls/StatsHome.java	2026-06-17 10:59:30.000000000 +0500
++++ b/settlement/stats/colls/StatsHome.java	2026-10-25 02:22:41.205742100 +0500
+@@ -311,6 +311,8 @@
+ 	}
+ 	
+ 	public void targetSet(int target, HCLASS c, Race type, RESOURCE res) {
++		if (sosdet.game.cmd.Laws.homeTarget(target, c, type, res)) // SOSDET: the player's furniture target is a command, applied at its step on every PC (ADR 0002)
++			return;
+ 		if (type == null) {
+ 			for (int ri = 0; ri < RACES.all().size(); ri++) {
+ 				Race r = RACES.all().get(ri);
+diff -ru -U2 a/settlement/stats/equip/EquipCivic.java b/settlement/stats/equip/EquipCivic.java
+--- a/settlement/stats/equip/EquipCivic.java	2025-10-25 07:53:54.000000000 +0500
++++ b/settlement/stats/equip/EquipCivic.java	2026-10-25 02:22:41.205742100 +0500
+@@ -79,6 +79,8 @@
+ 	}
+ 	
+ 	public void targetSet(int target, HCLASS c, Race type) {
++		if (sosdet.game.cmd.Laws.civicTarget(this, target, c, type)) // SOSDET: the player's equipment target is a command, applied at its step on every PC (ADR 0002)
++			return;
+ 		if (type == null) {
+ 			for (int ri = 0; ri < RACES.all().size(); ri++) {
+ 				Race r = RACES.all().get(ri);
+diff -ru -U2 a/settlement/stats/law/Curfew.java b/settlement/stats/law/Curfew.java
+--- a/settlement/stats/law/Curfew.java	2026-06-20 15:43:56.000000000 +0500
++++ b/settlement/stats/law/Curfew.java	2026-10-25 02:22:41.206747000 +0500
+@@ -37,6 +37,8 @@
+ 	}
+ 	
+ 	public void setForADay(boolean set) {
++		if (sosdet.game.cmd.Laws.curfew(set)) // SOSDET: the player's curfew is a command, applied at its step on every PC (ADR 0002)
++			return;
+ 		if (set) {
+ 			timer = TIME.secondsPerDay();
+ 		}else
+diff -ru -U2 a/settlement/stats/law/StatCrime.java b/settlement/stats/law/StatCrime.java
+--- a/settlement/stats/law/StatCrime.java	2026-06-29 09:04:40.000000000 +0500
++++ b/settlement/stats/law/StatCrime.java	2026-10-25 02:22:41.206747000 +0500
+@@ -290,6 +290,8 @@
+ 	}
+ 
+ 	public void punishmentSet(HCLASS cl, Race race, PUNISHMENT p) {
++		if (sosdet.game.cmd.Laws.punishmentSet(this, cl, race, p)) // SOSDET: the player's punishment is a command, applied at its step on every PC (ADR 0002)
++			return;
+ 
+ 		if (race == null) {
+ 			for (Race r : RACES.all()) {
+diff -ru -U2 a/settlement/stats/stat/StatDecree.java b/settlement/stats/stat/StatDecree.java
+--- a/settlement/stats/stat/StatDecree.java	2024-09-04 07:46:14.000000000 +0500
++++ b/settlement/stats/stat/StatDecree.java	2026-10-25 02:22:41.207756500 +0500
+@@ -64,6 +64,8 @@
+ 
+ 				@Override
+ 				public void set(Race t, int i) {
++					if (sosdet.game.cmd.Laws.statDecree(StatDecree.this, c, t, i)) // SOSDET: the player's rations or retirement age is a command, applied at its step on every PC (ADR 0002)
++						return;
+ 					if (t == null) {
+ 						for (int ri = 0; ri < RACES.all().size(); ri++) {
+ 							Race r = RACES.all().get(ri);
+diff -ru -U2 a/view/sett/ui/right/UIMiniRaces.java b/view/sett/ui/right/UIMiniRaces.java
+--- a/view/sett/ui/right/UIMiniRaces.java	2026-06-18 08:40:34.000000000 +0500
++++ b/view/sett/ui/right/UIMiniRaces.java	2026-10-25 02:22:41.207756500 +0500
+@@ -340,6 +340,7 @@
+ 				
+ 				COLOR.GREEN100.render(r, body().x1(), body().x2(), body().y1()-1, body().y1()+2);
+ 				if (!MButt.LEFT.isDown()) {
++					if (!sosdet.game.cmd.Laws.raceOrder(FACTIONS.player().races.get(clickI), ri)) // SOSDET: the races' order is saved and read by the simulation; a command (ADR 0002)
+ 					FACTIONS.player().races.order(FACTIONS.player().races.get(clickI), ri);
+ 					clickI = -1;
+ 				}
+@@ -353,7 +354,7 @@
+ 			if (MButt.LEFT.isDouble()) {
+ 				Race res = FACTIONS.player().races.get(ri);
+ 				int am = SETT.ENTRY().immi().wanted(res);
+-				if (am > 0)
++				if (am > 0 && !sosdet.game.cmd.Laws.admit(res, am)) // SOSDET: the player's admission is a command, applied at its step on every PC (ADR 0002)
+ 				SETT.ENTRY().immi().admit(res, am);
+ 			}
+ 			clickI = ri;
+diff -ru -U2 a/view/sett/ui/standing/CatAccess.java b/view/sett/ui/standing/CatAccess.java
+--- a/view/sett/ui/standing/CatAccess.java	2026-05-30 11:34:34.000000000 +0500
++++ b/view/sett/ui/standing/CatAccess.java	2026-10-25 02:22:41.208742200 +0500
+@@ -89,7 +89,8 @@
+ 					
+ 					@Override
+ 					protected void clickA() {
+-						s.allowed(k).toggle(c, race.get());
++						if (!sosdet.game.cmd.Laws.foodAllowed(k, c, race.get(), !s.allowed(k).get(c, race.get()))) // SOSDET: the player's food permission is a command, applied at its step on every PC (ADR 0002)
++							s.allowed(k).toggle(c, race.get());
+ 					}
+ 					
+ 					@Override
+diff -ru -U2 a/view/sett/ui/standing/CatPopulationGrowth.java b/view/sett/ui/standing/CatPopulationGrowth.java
+--- a/view/sett/ui/standing/CatPopulationGrowth.java	2026-06-25 09:14:08.000000000 +0500
++++ b/view/sett/ui/standing/CatPopulationGrowth.java	2026-11-29 22:49:40.747671500 -0500
+@@ -144,7 +144,7 @@
+ 			
+ 			@Override
+ 			protected void clickA() {
+-				if (m.get() > 0)
++				if (m.get() > 0 && !sosdet.game.cmd.Laws.admit(race.get(), m.get())) // SOSDET: the player's admission is a command, applied at its step on every PC (ADR 0002)
+ 					SETT.ENTRY().immi().admit(race.get(), m.get());
+ 			}
+ 			
+@@ -176,13 +176,13 @@
+ 			@Override
+ 			public int get() {
+ 				if (cl == HCLASSES.CITIZEN() && race.get() != null)
+-					return SETT.ENTRY().immi().auto(race.get()).get();
++					return sosdet.game.cmd.Laws.admitAutoShown(race.get(), SETT.ENTRY().immi().auto(race.get()).get()); // SOSDET: shows this PC's value until its command applies (commands.md, Settings)
+ 				return 0;
+ 			}
+ 			
+ 			@Override
+ 			public void set(int t) {
+-				if (cl == HCLASSES.CITIZEN())
++				if (cl == HCLASSES.CITIZEN() && !sosdet.game.cmd.Laws.admitAuto(race.get(), t)) // SOSDET: the player's auto admit limit is a command, applied at its step on every PC (ADR 0002)
+ 					SETT.ENTRY().immi().auto(race.get()).set(t);
+ 			}
+ 		};
+@@ -248,12 +248,13 @@
+ 			
+ 			@Override
+ 			public int get() {
+-				return STATS.POP().reproduction.propagates(cl, race.get()) ? STATS.POP().reproduction.limit.get(HCLASS_RACE.clP(race.get(), cl)) : 0;
++				return STATS.POP().reproduction.propagates(cl, race.get()) ? sosdet.game.cmd.Laws.birthLimitShown(HCLASS_RACE.clP(race.get(), cl), STATS.POP().reproduction.limit.get(HCLASS_RACE.clP(race.get(), cl))) : 0; // SOSDET: shows this PC's value until its command applies (commands.md, Settings)
+ 			}
+ 			
+ 			@Override
+ 			public void set(int t) {
+-				STATS.POP().reproduction.limit.set(HCLASS_RACE.clP(race.get(), cl), t);
++				if (!sosdet.game.cmd.Laws.birthLimit(HCLASS_RACE.clP(race.get(), cl), t)) // SOSDET: the player's birth limit is a command, applied at its step on every PC (ADR 0002)
++					STATS.POP().reproduction.limit.set(HCLASS_RACE.clP(race.get(), cl), t);
+ 			}
+ 		};
+ 		s.addRightCAbs(80, new GInputInt(a, true, true));
+@@ -274,12 +275,13 @@
+ 			
+ 			@Override
+ 			public int get() {
+-				return STATS.POP().reproduction.settings.get(HCLASS_RACE.clP(race.get(), cl).index);
++				return sosdet.game.cmd.Laws.breedingShown(HCLASS_RACE.clP(race.get(), cl), STATS.POP().reproduction.settings.get(HCLASS_RACE.clP(race.get(), cl).index)); // SOSDET: shows this PC's value until its command applies (commands.md, Settings)
+ 			}
+ 			
+ 			@Override
+ 			public void set(int t) {
+-				STATS.POP().reproduction.settings.set(HCLASS_RACE.clP(race.get(), cl).index, t);
++				if (!sosdet.game.cmd.Laws.breeding(HCLASS_RACE.clP(race.get(), cl), t)) // SOSDET: the player's forced breeding is a command, applied at its step on every PC (ADR 0002)
++					STATS.POP().reproduction.settings.set(HCLASS_RACE.clP(race.get(), cl).index, t);
+ 			}
+ 		};
+ 		
+diff -ru -U2 a/view/sett/ui/standing/CatReligion.java b/view/sett/ui/standing/CatReligion.java
+--- a/view/sett/ui/standing/CatReligion.java	2026-06-07 08:44:58.000000000 +0500
++++ b/view/sett/ui/standing/CatReligion.java	2026-10-25 02:22:41.209742400 +0500
+@@ -297,7 +297,8 @@
+ 		s.addRightC(16, new GButt.Checkbox() {
+ 			@Override
+ 			protected void clickA() {
+-				ss.permissionShrine.toggle(cl, race.get());
++				if (!sosdet.game.cmd.Laws.religionPermission(ss, false, cl, race.get(), !ss.permissionShrine.get(cl, race.get()))) // SOSDET: the player's shrine permission is a command, applied at its step on every PC (ADR 0002)
++					ss.permissionShrine.toggle(cl, race.get());
+ 			}
+ 			
+ 			@Override
+@@ -330,7 +331,8 @@
+ 		s.addRightC(16, new GButt.Checkbox() {
+ 			@Override
+ 			protected void clickA() {
+-				ss.permissionTemple.toggle(cl, race.get());
++				if (!sosdet.game.cmd.Laws.religionPermission(ss, true, cl, race.get(), !ss.permissionTemple.get(cl, race.get()))) // SOSDET: the player's temple permission is a command, applied at its step on every PC (ADR 0002)
++					ss.permissionTemple.toggle(cl, race.get());
+ 			}
+ 			
+ 			@Override
+@@ -449,7 +451,8 @@
+ 			s.addRightC(4, new GButt.Checkbox() {
+ 				@Override
+ 				protected void clickA() {
+-					ss.grave().permission().toggle(cl, race.get());
++					if (!sosdet.game.cmd.Laws.gravePermission(ss, cl, race.get(), !ss.grave().permission().get(cl, race.get()))) // SOSDET: the player's grave permission is a command, applied at its step on every PC (ADR 0002)
++						ss.grave().permission().toggle(cl, race.get());
+ 				}
+ 				
+ 				@Override
+diff -ru -U2 a/view/sett/ui/standing/CatServices.java b/view/sett/ui/standing/CatServices.java
+--- a/view/sett/ui/standing/CatServices.java	2026-03-21 09:14:20.000000000 +0500
++++ b/view/sett/ui/standing/CatServices.java	2026-10-25 02:22:41.210415800 +0500
+@@ -115,7 +115,8 @@
+ 				
+ 				@Override
+ 				protected void clickA() {
+-					ss.permission().toggle(cl.get(race.get()));
++					if (!sosdet.game.cmd.Laws.servicePermission(ss, cl.get(race.get()), !ss.permission().is(cl.get(race.get())))) // SOSDET: the player's service permission is a command, applied at its step on every PC (ADR 0002)
++						ss.permission().toggle(cl.get(race.get()));
+ 					super.clickA();
+ 				}
+ 				
+diff -ru -U2 a/view/sett/ui/standing/decree/DPanel.java b/view/sett/ui/standing/decree/DPanel.java
+--- a/view/sett/ui/standing/decree/DPanel.java	2026-05-27 11:40:06.000000000 +0500
++++ b/view/sett/ui/standing/decree/DPanel.java	2026-11-29 22:49:40.749187200 -0500
+@@ -103,12 +103,13 @@
+ 			
+ 			@Override
+ 			public int get() {
+-				return dec.auto(cl, race.get()).get();
++				return sosdet.game.cmd.Laws.actionAutoShown(dec, cl, race.get(), dec.auto(cl, race.get()).get()); // SOSDET: shows this PC's value until its command applies (commands.md, Settings)
+ 			}
+ 			
+ 			@Override
+ 			public void set(int t) {
+-				dec.auto(cl, race.get()).set(t);
++				if (!sosdet.game.cmd.Laws.actionAuto(dec, cl, race.get(), t)) // SOSDET: the player's automatic decree is a command, applied at its step on every PC (ADR 0002)
++					dec.auto(cl, race.get()).set(t);
+ 			}
+ 		};
+ 		s.addRightC(8, new GSliderInt(ee, 100, true) {
+@@ -134,7 +135,8 @@
+ 		return new GButt.ButtPanel(SPRITES.icons().m.cancel) {
+ 			@Override
+ 			protected void clickA() {
+-				dec.unmark(cl, rr.get());
++				if (!sosdet.game.cmd.Laws.actionUnmark(dec, cl, rr.get())) // SOSDET: the player's decree cancel is a command, applied at its step on every PC (ADR 0002)
++					dec.unmark(cl, rr.get());
+ 			}
+ 			
+ 			@Override
+@@ -167,7 +169,8 @@
+ 		return new GButt.ButtPanel(SPRITES.icons().m.ok) {
+ 			@Override
+ 			protected void clickA() {
+-				dec.mark(cl, rr.get(), ii.get());
++				if (!sosdet.game.cmd.Laws.actionMark(dec, cl, rr.get(), ii.get())) // SOSDET: the player's decree is a command, applied at its step on every PC (ADR 0002)
++					dec.mark(cl, rr.get(), ii.get());
+ 			}
+ 			
+ 			@Override
+diff -ru -U2 a/view/sett/ui/subject/UISubjectType.java b/view/sett/ui/subject/UISubjectType.java
+--- a/view/sett/ui/subject/UISubjectType.java	2026-02-11 12:27:44.000000000 +0500
++++ b/view/sett/ui/subject/UISubjectType.java	2026-10-25 02:22:41.211388800 +0500
+@@ -55,7 +55,8 @@
+ 			
+ 			@Override
+ 			protected void clickA() {
+-				STATS.APPEARANCE().favo.set(a.a.indu(), (STATS.APPEARANCE().favo.get(a.a.indu()) + 1)&1);
++				if (!sosdet.game.cmd.Laws.favourite(a.a, STATS.APPEARANCE().favo.get(a.a.indu()) == 0)) // SOSDET: the player's favourite is a command, applied at its step on every PC (ADR 0002)
++					STATS.APPEARANCE().favo.set(a.a.indu(), (STATS.APPEARANCE().favo.get(a.a.indu()) + 1)&1);
+ 			}
+ 			
+ 			@Override
+diff -ru -U2 a/view/ui/family/UIFamilyTree.java b/view/ui/family/UIFamilyTree.java
+--- a/view/ui/family/UIFamilyTree.java	2026-01-29 11:18:34.000000000 -0500
++++ b/view/ui/family/UIFamilyTree.java	2026-11-29 14:09:11.161900800 -0500
+@@ -178,13 +178,13 @@
+ 					if (hovered == currentRef) {
+ 						for (int i = 0; i < refs.max(); i++) {
+ 							if (refs.get(i) != hovered) {
+-								STATS.REL().removeRef(hovered);
++								if (!sosdet.game.cmd.Laws.familyRefRemove(hovered)) STATS.REL().removeRef(hovered); // SOSDET: a command, applied at its step on every PC (ADR 0002)
+ 								init(refs.get(i));
+ 							}
+ 						}
+ 						return;
+ 					}
+-					STATS.REL().removeRef(hovered);
++					if (!sosdet.game.cmd.Laws.familyRefRemove(hovered)) STATS.REL().removeRef(hovered); // SOSDET: a command, applied at its step on every PC (ADR 0002)
+ 					init(currentRef);
+ 				}else {
+ 					if (hovered == currentRef && STATS.REL().human(hovered) != null) {
+diff -ru -U2 a/view/ui/goods/UIGoodsExport.java b/view/ui/goods/UIGoodsExport.java
+--- a/view/ui/goods/UIGoodsExport.java	2026-06-03 11:07:14.000000000 -0400
++++ b/view/ui/goods/UIGoodsExport.java	2026-11-29 22:49:40.794776900 -0500
+@@ -297,12 +297,13 @@
+ 			
+ 			@Override
+ 			public int get() {
+-				return FACTIONS.player().seller(res.get()).priceCapsI.get();
++				return sosdet.game.cmd.Laws.sellPriceCapShown(res.get(), FACTIONS.player().seller(res.get()).priceCapsI.get()); // SOSDET: shows this PC's value until its command applies (commands.md, Settings)
+ 			}
+ 			
+ 			@Override
+ 			public void set(int t) {
+-				FACTIONS.player().seller(res.get()).priceCapsI.set(t);
++				if (!sosdet.game.cmd.Laws.sellPriceCap(res.get(), t)) // SOSDET: the player's trade setting is a command, applied at its step on every PC (ADR 0002)
++					FACTIONS.player().seller(res.get()).priceCapsI.set(t);
+ 			}
+ 		};
+ 		
+@@ -337,12 +338,13 @@
+ 			
+ 			@Override
+ 			public int get() {
+-				return FACTIONS.player().seller(res.get()).limit.get();
++				return sosdet.game.cmd.Laws.sellLimitShown(res.get(), FACTIONS.player().seller(res.get()).limit.get()); // SOSDET: shows this PC's value until its command applies (commands.md, Settings)
+ 			}
+ 			
+ 			@Override
+ 			public void set(int t) {
+-				FACTIONS.player().seller(res.get()).limit.set(t);
++				if (!sosdet.game.cmd.Laws.sellLimit(res.get(), t)) // SOSDET: the player's trade setting is a command, applied at its step on every PC (ADR 0002)
++					FACTIONS.player().seller(res.get()).limit.set(t);
+ 			}
+ 		};
+ 		
+diff -ru -U2 a/view/ui/goods/UIGoodsImport.java b/view/ui/goods/UIGoodsImport.java
+--- a/view/ui/goods/UIGoodsImport.java	2026-06-05 07:54:26.000000000 -0400
++++ b/view/ui/goods/UIGoodsImport.java	2026-11-29 22:49:40.776005800 -0500
+@@ -311,12 +311,13 @@
+ 			
+ 			@Override
+ 			public int get() {
+-				return FACTIONS.player().buyer(res.get()).priceCapsI.get();
++				return sosdet.game.cmd.Laws.buyPriceCapShown(res.get(), FACTIONS.player().buyer(res.get()).priceCapsI.get()); // SOSDET: shows this PC's value until its command applies (commands.md, Settings)
+ 			}
+ 			
+ 			@Override
+ 			public void set(int t) {
+-				FACTIONS.player().buyer(res.get()).priceCapsI.set(t);
++				if (!sosdet.game.cmd.Laws.buyPriceCap(res.get(), t)) // SOSDET: the player's trade setting is a command, applied at its step on every PC (ADR 0002)
++					FACTIONS.player().buyer(res.get()).priceCapsI.set(t);
+ 			}
+ 		};
+ 		
+@@ -353,12 +354,13 @@
+ 			
+ 			@Override
+ 			public int get() {
+-				return FACTIONS.player().buyer(res.get()).minMoney.get();
++				return sosdet.game.cmd.Laws.buyMinMoneyShown(res.get(), FACTIONS.player().buyer(res.get()).minMoney.get()); // SOSDET: shows this PC's value until its command applies (commands.md, Settings)
+ 			}
+ 			
+ 			@Override
+ 			public void set(int t) {
+-				FACTIONS.player().buyer(res.get()).minMoney.set(t);
++				if (!sosdet.game.cmd.Laws.buyMinMoney(res.get(), t)) // SOSDET: the player's trade setting is a command, applied at its step on every PC (ADR 0002)
++					FACTIONS.player().buyer(res.get()).minMoney.set(t);
+ 			}
+ 		};
+ 		
+@@ -376,7 +378,7 @@
+ 			
+ 			@Override
+ 			public int get() {
+-				return FACTIONS.player().buyer(res.get()).limit.get();
++				return sosdet.game.cmd.Laws.buyLimitShown(res.get(), FACTIONS.player().buyer(res.get()).limit.get()); // SOSDET: shows this PC's value until its command applies (commands.md, Settings)
+ 			}
+ 
+ 			@Override
+@@ -391,7 +393,8 @@
+ 
+ 			@Override
+ 			public void set(int t) {
+-				FACTIONS.player().buyer(res.get()).limit.set(t);
++				if (!sosdet.game.cmd.Laws.buyLimit(res.get(), t)) // SOSDET: the player's trade setting is a command, applied at its step on every PC (ADR 0002)
++					FACTIONS.player().buyer(res.get()).limit.set(t);
+ 			}
+ 		};
+ 		GSliderInt sl = new GSliderInt(limit, 200, true, true) {
