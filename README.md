@@ -114,7 +114,7 @@ Polis is built and tested against plain V71. Other mods are allowed when every p
 
 ## Start a game
 
-1. **Host.** In the main menu choose **Multiplayer → Create Lobby**, pick **Co-op**, then start a new city or load a saved co-op campaign.
+1. **Host.** In the main menu choose **Multiplayer → create lobby**, then **host a game on Steam** (or **host a game (direct IP)**) and start a new city, or choose **start from a save**.
 2. **Invite.** Friends choose **Join** and pick Steam or the host's address. A Steam invite works anywhere in the main menu.
 3. **Play.** In game, **Esc → Multiplayer** shows the players, the invite, the pause and quick save.
 
@@ -124,7 +124,7 @@ Polis is built and tested against plain V71. Other mods are allowed when every p
 
 **Over Steam.** You are Steam friends. The host opens a Steam lobby; the others join through Steam or accept an invite. Steam connects the PCs, so there is no port to forward. On macOS Steam uses Valve's relays, so expect a little more delay than between two Windows PCs.
 
-**By address.** The host's TCP port **47510** must be reachable: open a port on the router, or use a virtual LAN such as Radmin VPN, Tailscale or ZeroTier. The host picks the direct option in Create Lobby; the others join by that address.
+**By address.** The host's TCP port **47510** must be reachable: open a port on the router, or use a virtual LAN such as Radmin VPN, Tailscale or ZeroTier. The host picks the direct option in create lobby; the others join by that address.
 
 </details>
 

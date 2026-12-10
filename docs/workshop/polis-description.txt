@@ -36,7 +36,7 @@ Once every 30 steps, each PC takes a fingerprint of the city and the world and c
 
 [list]
 [*][b]Install.[/b] Subscribe to Polis, enable it in the launcher's mod list, and make sure every player has the same build.
-[*][b]Host.[/b] In the main menu choose Multiplayer > Create Lobby, pick Co-op, then start a new city or load a saved co-op campaign.
+[*][b]Host.[/b] In the main menu choose Multiplayer > create lobby, then host a game on Steam (or host a game (direct IP)) and start a new city, or start from a save.
 [*][b]Invite.[/b] Friends choose Join and pick Steam or the host's address. A Steam invite works anywhere in the main menu.
 [*][b]Play.[/b] In game, Esc > Multiplayer shows the players, the invite, the pause and quick save.
 [/list]
