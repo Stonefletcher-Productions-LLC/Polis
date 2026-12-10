@@ -8,7 +8,7 @@ One Workshop item for Songs of Syx V71, build 71.44 (Steam app **1162750**).
 | --- | --- | --- | --- |
 | Mod | SoS: Polis — A Lockstep Multiplayer Mod | `build\mod\Polis` | [`3853740725`](https://steamcommunity.com/sharedfiles/filedetails/?id=3853740725) (unlisted) |
 
-The first upload ran on 2026-12-10 00:56; SteamCMD wrote the id into `workshop_build.mod.vdf`. Its title, description and content were set and replaced the same night through the Steamworks API (the first attempt was rejected with `InvalidParam` because the text was 8,016 characters; Steam's limit is 8,000). The item now carries the co-op-only build (protocol 43, record format 8, engine included) and is **unlisted** until the gate in `UPLOAD.md` §6a is met.
+The first upload ran on 2026-12-10 00:56; SteamCMD wrote the id into `workshop_build.mod.vdf`. Its title, description and content were set and replaced the same night through the Steamworks API (the first attempt was rejected with `InvalidParam` because the text was 8,016 characters; Steam's limit is 8,000). The item now carries the co-op-only build (protocol 43, record format 8, engine included, Mod-Commit 0464924, 4.313 MB) and is **unlisted** until the gate in `UPLOAD.md` §6a is met. GitHub carries the same build as the pre-release v1.0.0-beta.1.
 
 ## One item, one jar
 

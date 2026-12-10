@@ -90,7 +90,7 @@ Once every 30 steps, each PC takes a fingerprint of the city and the world and c
 
 ## Install
 
-1. **Subscribe** to Polis on the Steam Workshop.
+1. **Subscribe** to Polis on the Steam Workshop, or unzip the [latest release](https://github.com/Stonefletcher-Productions-LLC/Polis/releases/latest) into the game's `mods` folder.
 2. **Enable it** in the Songs of Syx launcher's mod list. Polis is one entry; the deterministic engine it runs on is inside the same item, so there is nothing else to enable and no second item to find.
 3. **Match builds.** Every player runs the same Polis build. The lobby shows a game-files code and refuses a PC whose game, mods or Polis build differ, so a mismatch is caught before the city starts rather than in the middle of a campaign.
 
