@@ -11,6 +11,9 @@ import java.util.List;
 
 import polis.campaign.Campaign;
 import polis.campaign.CampaignRecord;
+import polis.campaign.HandoffNote;
+import polis.campaign.MapMarker;
+import polis.session.MapPings;
 import polis.campaign.SaveOrder;
 import polis.lobby.Lobby;
 import polis.lobby.LobbyPlayer;
@@ -33,10 +36,11 @@ import polis.setup.TitlesMode;
 public final class Protocol {
 
     /** Raise whenever a message's layout or compatibility rules change. */
+    // 45: map pings, the city handoff and saved markers, including annotation snapshots in save orders.
     // 44: at most eight players in lobby settings and on-wire rosters.
     // 43: co-op only (no separate cities), and the dead message types and fields are gone; 42: the engine's hash records
     // carry the shared city's parts too (SOSDET hash format 11); 41: the city report's parts (hash format 10)
-    public static final int VERSION = 44;
+    public static final int VERSION = 45;
 
     /** Largest message accepted, in bytes. */
     public static final int MAX_MESSAGE = 64 * 1024;
@@ -56,6 +60,7 @@ public final class Protocol {
     private static final int RUNNING = 50; // 51-56 were hot-join and freeze, until the co-op split
     private static final int RESTART_CALL = 57, RESTART_VOTE = 58, RESTART_ANSWER = 59; // a setup vote (SOS-231)
     private static final int COOP_JOIN = 60, COOP_ENTER = 61, NOTICE = 62; // co-op: a join while the game runs
+    private static final int MAP_PING = 63, CITY_HANDOFF = 64, SAVE_MARKER = 65, REMOVE_MARKER = 66, SAVED_MARKERS = 67;
     /** The longest chat notice the host sends, in characters. */
     private static final int MAX_NOTICE = 512;
     /** The bytes {@link Message.Sequenced} adds in front of its message: version, type and sequence number. */
@@ -249,6 +254,30 @@ public final class Protocol {
                     out.writeInt(c.x());
                     out.writeInt(c.y());
                 }
+                case Message.MapPing p -> {
+                    out.writeByte(MAP_PING);
+                    out.writeInt(p.playerId());
+                    out.writeBoolean(p.world());
+                    out.writeInt(p.x());
+                    out.writeInt(p.y());
+                    out.writeUTF(p.label());
+                }
+                case Message.SaveMarker s -> {
+                    out.writeByte(SAVE_MARKER);
+                    writeMarker(out, s.marker());
+                }
+                case Message.RemoveMarker r -> {
+                    out.writeByte(REMOVE_MARKER);
+                    out.writeInt(r.id());
+                }
+                case Message.SavedMarkers s -> {
+                    out.writeByte(SAVED_MARKERS);
+                    writeMarkers(out, s.markers());
+                }
+                case Message.CityHandoff h -> {
+                    out.writeByte(CITY_HANDOFF);
+                    out.writeUTF(h.text());
+                }
                 case Message.Pause p -> {
                     out.writeByte(PAUSE);
                     out.writeInt(p.playerId());
@@ -281,6 +310,8 @@ public final class Protocol {
                     writeCampaign(out, o.campaign());
                     out.writeBoolean(o.exit());
                     out.writeInt(o.quitter());
+                    out.writeUTF(o.handoff());
+                    writeMarkers(out, o.markers());
                 }
                 case Message.Saved s -> {
                     out.writeByte(SAVED);
@@ -419,6 +450,12 @@ public final class Protocol {
             case WORLD_PLAYERS -> worldPlayers(in);
             case GO -> new Message.Go(number(in, "transfer"));
             case STREAM -> stream(in);
+            case MAP_PING -> new Message.MapPing(playerId(in), in.readBoolean(), in.readInt(), in.readInt(),
+                    text(in, MapPings.MAX_LABEL, "ping label"));
+            case SAVE_MARKER -> new Message.SaveMarker(marker(in));
+            case REMOVE_MARKER -> new Message.RemoveMarker(number(in, "marker"));
+            case SAVED_MARKERS -> new Message.SavedMarkers(markers(in));
+            case CITY_HANDOFF -> new Message.CityHandoff(text(in, HandoffNote.MAX_TEXT, "city handoff"));
             case CURSOR -> new Message.Cursor(playerId(in), cursorPlace(in.readShort()), in.readInt(), in.readInt());
             case PAUSE -> new Message.Pause(playerId(in), in.readBoolean());
             case LOADING -> loading(in);
@@ -580,6 +617,51 @@ public final class Protocol {
         }
     }
 
+    private static void writeMarker(DataOutputStream out, MapMarker marker) throws IOException {
+        out.writeInt(marker.id());
+        out.writeBoolean(marker.world());
+        out.writeInt(marker.x());
+        out.writeInt(marker.y());
+        out.writeByte(marker.symbol().ordinal());
+        out.writeUTF(marker.label());
+    }
+
+    private static void writeMarkers(DataOutputStream out, List<MapMarker> markers) throws IOException {
+        out.writeByte(markers.size());
+        for (MapMarker marker : markers)
+            writeMarker(out, marker);
+    }
+
+    private static MapMarker marker(DataInputStream in) throws IOException {
+        int id = in.readInt();
+        boolean world = in.readBoolean();
+        int x = in.readInt();
+        int y = in.readInt();
+        int symbol = in.readUnsignedByte();
+        MapMarker.Symbol[] symbols = MapMarker.Symbol.values();
+        if (symbol >= symbols.length)
+            throw new IOException("Polis: unknown marker symbol " + symbol);
+        try {
+            return new MapMarker(id, world, x, y, symbols[symbol], text(in, MapMarker.MAX_LABEL, "marker label"));
+        } catch (IllegalArgumentException e) {
+            throw new IOException(e.getMessage(), e);
+        }
+    }
+
+    private static List<MapMarker> markers(DataInputStream in) throws IOException {
+        int count = in.readUnsignedByte();
+        if (count > MapMarker.MAX_MARKERS)
+            throw new IOException("Polis: " + count + " saved markers");
+        List<MapMarker> markers = new ArrayList<>(count);
+        for (int i = 0; i < count; i++)
+            markers.add(marker(in));
+        try {
+            return MapMarker.snapshot(markers);
+        } catch (IllegalArgumentException e) {
+            throw new IOException(e.getMessage(), e);
+        }
+    }
+
     private static Message.SaveAt saveAt(DataInputStream in) throws IOException {
         int number = number(in, "save");
         long step = step(in, "save");
@@ -592,7 +674,8 @@ public final class Protocol {
         boolean exit = in.readBoolean();
         int quitter = in.readInt();
         try {
-            return new Message.SaveAt(new SaveOrder(number, step, kinds[kind], keep, campaign, exit, quitter));
+            return new Message.SaveAt(new SaveOrder(number, step, kinds[kind], keep, campaign, exit, quitter,
+                    text(in, HandoffNote.MAX_TEXT, "saved city handoff"), markers(in)));
         } catch (IllegalArgumentException e) {
             throw new IOException(e.getMessage(), e);
         }

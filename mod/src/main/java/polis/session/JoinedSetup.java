@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import polis.campaign.Campaign;
+import polis.campaign.HandoffNote;
+import polis.campaign.MapMarker;
 import polis.campaign.SaveOrder;
 import polis.lobby.Builds;
 import polis.lobby.LobbyPlayer;
@@ -47,6 +49,9 @@ public final class JoinedSetup implements SetupSession {
     /** This PC's picks when a vote for a new world passed, without a location; null before. */
     private FactionPick keptPick;
     private final Cursors cursors = new Cursors();
+    private final MapPings mapPings = new MapPings();
+    private String handoff = "";
+    private List<MapMarker> markers = List.of();
     private final Chat chat;
     private final Pauses pauses = new Pauses();
     private final RestartVotes restartVotes = new RestartVotes();
@@ -115,8 +120,9 @@ public final class JoinedSetup implements SetupSession {
                 }
                 case Node.Event.Received r -> {
                     received(r.message());
-                    // a piece of the engine's streams, a cursor or a chat line changes nothing the panel shows
-                    if (!(r.message() instanceof Message.Stream) && !(r.message() instanceof Message.Cursor) && !(r.message() instanceof Message.Chat))
+                    // The live overlays and chat update independently of the roster and setup status.
+                    if (!(r.message() instanceof Message.Stream) && !(r.message() instanceof Message.Cursor)
+                            && !(r.message() instanceof Message.Chat) && !(r.message() instanceof Message.MapPing))
                         changes++;
                 }
                 case Node.Event.Disconnected d -> {
@@ -286,6 +292,7 @@ public final class JoinedSetup implements SetupSession {
             case Message.Roster r -> {
                 players = r.players();
                 cursors.retain(players);
+                mapPings.retain(players);
             }
             case Message.Stream s when link != null -> {
                 String problem = link.problem(s);
@@ -325,6 +332,19 @@ public final class JoinedSetup implements SetupSession {
                     newWorld();
             }
             case Message.Chat c -> chat.heard(c.playerId(), players, c.text());
+            case Message.MapPing p -> {
+                if (playing() && hasPlayer(p.playerId()))
+                    mapPings.set(p.playerId(), p.world(), p.x(), p.y(), p.label(), System.nanoTime());
+            }
+            case Message.SavedMarkers s -> markers = s.markers();
+            case Message.CityHandoff h -> {
+                String clean = HandoffNote.clean(h.text());
+                if (!handoff.equals(clean)) {
+                    handoff = clean;
+                    if (!handoff.isEmpty())
+                        chat.notice("The host left a campaign note in City Handoff.");
+                }
+            }
             case Message.Cursor c -> {
                 if (c.playerId() != localPlayerId())
                     cursors.set(c.playerId(), c.place(), c.x(), c.y());
@@ -336,11 +356,11 @@ public final class JoinedSetup implements SetupSession {
         }
     }
 
-    private String nameOf(int id) {
+    private boolean hasPlayer(int id) {
         for (LobbyPlayer p : players)
             if (p.id() == id)
-                return p.name();
-        return "A player";
+                return true;
+        return false;
     }
 
     @Override
@@ -431,6 +451,44 @@ public final class JoinedSetup implements SetupSession {
     public void cursor(int place, int x, int y) {
         if (!closed && cursors.own(place, x, y, System.nanoTime()))
             node.send(Node.HOST, new Message.Cursor(localPlayerId(), place, x, y));
+    }
+
+    @Override
+    public void ping(boolean world, int x, int y, String label) {
+        if (!closed && playing() && mapPings.contains(world, x, y))
+            node.send(Node.HOST, new Message.MapPing(localPlayerId(), world, x, y, MapPings.cleanLabel(label)));
+    }
+
+    @Override
+    public MapPings mapPings() {
+        return mapPings;
+    }
+
+    @Override
+    public String handoff() {
+        return handoff;
+    }
+
+    @Override
+    public void setHandoff(String text) {
+        // Only the host edits the note.
+    }
+
+    @Override
+    public List<MapMarker> markers() {
+        return markers;
+    }
+
+    @Override
+    public void saveMarker(MapMarker marker) {
+        if (!closed && playing() && mapPings.contains(marker.world(), marker.x(), marker.y()))
+            node.send(Node.HOST, new Message.SaveMarker(marker));
+    }
+
+    @Override
+    public void removeMarker(int id) {
+        if (!closed && playing() && id > 0)
+            node.send(Node.HOST, new Message.RemoveMarker(id));
     }
 
     @Override

@@ -4,6 +4,7 @@ import java.nio.file.Path;
 import java.util.List;
 
 import polis.campaign.Campaign;
+import polis.campaign.MapMarker;
 import polis.campaign.SaveOrder;
 import polis.lobby.Builds;
 import polis.lobby.LobbyPlayer;
@@ -146,6 +147,25 @@ public interface SetupSession {
 
     /** The other players' cursors, each on its place, for reading. */
     Cursors cursors();
+
+    /** Place a temporary marker on a world or city tile. */
+    void ping(boolean world, int x, int y, String label);
+
+    MapPings mapPings();
+
+    /** The host's campaign note, or the empty string. */
+    String handoff();
+
+    /** Host only: updates the campaign note. */
+    void setHandoff(String text);
+
+    /** Saved markers in the host's order. */
+    List<MapMarker> markers();
+
+    /** Requests a new marker (ID zero), or updates the symbol or label of an existing marker. */
+    void saveMarker(MapMarker marker);
+
+    void removeMarker(int id);
 
     /**
      * Host, at a world desync, Resync chosen (spec §11 World desyncs): sends {@code resync} to every PC; this PC takes

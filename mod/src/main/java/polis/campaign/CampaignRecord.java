@@ -17,7 +17,7 @@ import polis.setup.TitlesMode;
  *        builds, so the host's record answers for every PC
  */
 public record CampaignRecord(Campaign campaign, int number, Kind kind, long time, int slot, String file, long worldHash,
-        boolean lastReports) {
+        boolean lastReports, String handoff, List<MapMarker> markers) {
 
     /**
      * Raise whenever the text's keys or their meaning change; {@link #fromText} reads every version still around. 2: each
@@ -25,8 +25,9 @@ public record CampaignRecord(Campaign campaign, int number, Kind kind, long time
      * (SOS-194). 5: {@code lastReports}. 6: the campaign's {@code titles} (spec §5 Titles). 7: the campaign's {@code coop}
      * (spec §5 Co-op). 8: co-op only, so {@code coop} and the players' three flags are gone; a record of 1 to 7 is read
      * only when its {@code coop} is true (format 7), and every other one is refused as a game of separate cities.
+     * 9: the city handoff note and permanent map markers, empty in older records.
      */
-    public static final int FORMAT = 8;
+    public static final int FORMAT = 9;
 
     /** Save: the host's button, kept until deleted. Auto: an autosave, rotated. */
     public enum Kind {
@@ -34,6 +35,8 @@ public record CampaignRecord(Campaign campaign, int number, Kind kind, long time
     }
 
     public CampaignRecord {
+        handoff = HandoffNote.clean(handoff);
+        markers = MapMarker.snapshot(markers);
         if (number < 1)
             throw new IllegalArgumentException("Polis: campaign save number " + number);
         if (file == null || file.isEmpty() || file.contains("/") || file.contains("\\"))
@@ -43,6 +46,16 @@ public record CampaignRecord(Campaign campaign, int number, Kind kind, long time
             known |= p.slot() == slot;
         if (!known)
             throw new IllegalArgumentException("Polis: a record of slot " + slot + ", which campaign " + campaign.name() + " doesn't have");
+    }
+
+    public CampaignRecord(Campaign campaign, int number, Kind kind, long time, int slot, String file, long worldHash,
+            boolean lastReports) {
+        this(campaign, number, kind, time, slot, file, worldHash, lastReports, "");
+    }
+
+    public CampaignRecord(Campaign campaign, int number, Kind kind, long time, int slot, String file, long worldHash,
+            boolean lastReports, String handoff) {
+        this(campaign, number, kind, time, slot, file, worldHash, lastReports, handoff, List.of());
     }
 
     /** This record's player: the one in its slot. */
@@ -75,6 +88,18 @@ public record CampaignRecord(Campaign campaign, int number, Kind kind, long time
         line(b, "file", file);
         line(b, "worldHash", Long.toHexString(worldHash));
         line(b, "lastReports", lastReports);
+        line(b, "handoff", handoff);
+        line(b, "markers", markers.size());
+        for (int i = 0; i < markers.size(); i++) {
+            MapMarker marker = markers.get(i);
+            String key = "marker." + i + ".";
+            line(b, key + "id", marker.id());
+            line(b, key + "world", marker.world());
+            line(b, key + "x", marker.x());
+            line(b, key + "y", marker.y());
+            line(b, key + "symbol", marker.symbol().name());
+            line(b, key + "label", marker.label());
+        }
         return b.toString();
     }
 
@@ -122,7 +147,28 @@ public record CampaignRecord(Campaign campaign, int number, Kind kind, long time
             throw new IllegalArgumentException("Polis: campaign record of kind '" + v.get("kind") + "'", e);
         }
         return new CampaignRecord(c, integer(v, "number"), kind, longValue(v, "time"), integer(v, "slot"), text(v, "file"),
-                hex(v, "worldHash"), format >= 5 && bool(v, "lastReports"));
+                hex(v, "worldHash"), format >= 5 && bool(v, "lastReports"), format >= 9 ? text(v, "handoff") : "",
+                format >= 9 ? readMarkers(v) : List.of());
+    }
+
+    private static List<MapMarker> readMarkers(Map<String, String> v) {
+        int count = integer(v, "markers");
+        if (count < 0 || count > MapMarker.MAX_MARKERS)
+            throw new IllegalArgumentException("Polis: campaign record with " + count + " map markers");
+        List<MapMarker> markers = new ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            String key = "marker." + i + ".";
+            String name = text(v, key + "symbol");
+            MapMarker.Symbol symbol;
+            try {
+                symbol = MapMarker.Symbol.valueOf(name);
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException("Polis: campaign record with marker symbol '" + name + "'", e);
+            }
+            markers.add(new MapMarker(integer(v, key + "id"), bool(v, key + "world"), integer(v, key + "x"),
+                    integer(v, key + "y"), symbol, text(v, key + "label")));
+        }
+        return markers;
     }
 
     private static String text(Map<String, String> v, String key) {
