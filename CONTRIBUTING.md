@@ -25,7 +25,6 @@ Set these in the shell that runs Gradle:
 | --- | --- |
 | `JAVA_HOME` | your JDK 21 folder |
 | `SOS_GAME_DIR` | the Songs of Syx folder itself: the one that holds `SongsOfSyx.jar` |
-| `SOSDET_DIR` | the engine checkout, until the monorepo lands (see below) |
 
 ```powershell
 .\gradlew.bat build
@@ -35,22 +34,21 @@ Set these in the shell that runs Gradle:
 `V71/script/Polis.jar`). To play it, run `.\gradlew.bat installMod`, which copies that folder to
 `%APPDATA%\songsofsyx\mods\Polis`; enable Polis in the game's launcher. `uninstallMod` removes it.
 
-The engine is a subproject under `engine/` and builds with this repository's wrapper. Built first, it produces
-`engine/build/mod/SOSDET/V71/script/SOSDET.jar`, which the mod compiles against and the packaging step merges into
-`Polis.jar` ([ADR 0017](docs/decisions/0017-single-jar-framework.md)). Until the monorepo lands, the engine is still a
-separate checkout named by `SOSDET_DIR` (default `..\SOSDET` next to this repository): build it there with
-`.\gradlew.bat assemble` before building the mod here, or the build stops with "no SOSDET jar at …".
+The engine is the `engine/` subproject and builds with this repository's wrapper ([ADR 0018](docs/decisions/0018-polis-is-one-repository.md)).
+`build` assembles it first, producing `engine/build/mod/SOSDET/V71/script/SOSDET.jar`, which the mod compiles
+against and the packaging step merges into `Polis.jar` ([ADR 0017](docs/decisions/0017-single-jar-framework.md)).
+`.\gradlew.bat :engine:assembleMod` builds only the engine. There is no `SOSDET_DIR` and no separate checkout.
 
 ## Tests
 
 ```powershell
 .\gradlew.bat compileJava compileTestJava   # fast check while you work
-.\gradlew.bat test                          # JUnit 5, ~440 tests
+.\gradlew.bat test                          # JUnit 5: ~440 mod tests and ~520 engine tests
 ```
 
-The tests live in `mod/src/test/java`. They cover the domain logic; every game class sits behind the adapter layer, so
-nothing needs a running game or a second PC. The tools have their own tests: `python tools\test_logdiff.py` and
-`python tools\test_recorder.py`.
+The mod's tests live in `mod/src/test/java`, the engine's in `engine/src/test/java`. They cover the domain
+logic; every game class sits behind the adapter layer, so nothing needs a running game or a second PC. The
+tools have their own tests: `python tools\test_logdiff.py` and `python tools\test_recorder.py`.
 
 ## Testing on two PCs, and reading logs
 

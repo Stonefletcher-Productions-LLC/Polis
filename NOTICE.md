@@ -17,7 +17,7 @@ Polis is an unofficial mod. It is not affiliated with Gamatron AB.
 The deterministic engine, SOSDET, lives in this repository as the `engine/`
 subproject. It is a fork of FighterX2500's engine and is covered by the same MIT
 licence as the rest of the repository, with his copyright notice kept
-([ADR 0018](docs/decisions/0018-one-repository.md)).
+([ADR 0018](docs/decisions/0018-polis-is-one-repository.md)).
 
 Third-party components the engine and the game jar bring are listed in
 [engine/THIRD-PARTY-NOTICES.md](engine/THIRD-PARTY-NOTICES.md).

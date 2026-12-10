@@ -50,7 +50,7 @@ set SOS_GAME_DIR=D:\SteamLibrary\steamapps\common\Songs of Syx
 gradlew.bat build
 ```
 
-There is no `SOSDET_DIR` and no sibling engine checkout any more ([ADR 0018](../decisions/0018-one-repository.md)). The build runs the engine's tests, packages `engine/build/mod/SOSDET/V71/script/SOSDET.jar`, and merges it into the mod's jar, failing if the two bring the same class with different bytes.
+There is no `SOSDET_DIR` and no sibling engine checkout any more ([ADR 0018](../decisions/0018-polis-is-one-repository.md)). The build runs the engine's tests, packages `engine/build/mod/SOSDET/V71/script/SOSDET.jar`, and merges it into the mod's jar, failing if the two bring the same class with different bytes.
 
 The result is the mod folder in `build\mod\`. Check its `_Info.txt` says `NAME: "Polis"` and its version matches the one you will put in the changenote. Its jar must contain both `sosdet/` and `polis/` classes; a jar with only one is a packaging failure, so do not upload it.
 

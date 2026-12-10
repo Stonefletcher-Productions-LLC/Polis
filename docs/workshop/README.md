@@ -14,7 +14,7 @@ The first upload ran on 2026-12-10 00:56; SteamCMD wrote the id into `workshop_b
 
 **Polis** is the mod, and it carries the deterministic engine inside it. SOSDET's classes and patched game classes are merged into the Polis jar at build time ([ADR 0017](../decisions/0017-single-jar-framework.md)), so a player subscribes once, enables one entry in the launcher, and holds one version. The jar has one `_Info.txt`, one version and one game-files code, which is what stops the mismatched engine and mod pair the 9 December playtest ran.
 
-The engine lives in the same repository as the mod, as the `engine/` Gradle subproject ([ADR 0018](../decisions/0018-one-repository.md)). Polis's build runs it and merges its jar in; there is no sibling checkout and no `SOSDET_DIR`. The engine stays a general engine other mods may build against, under its MIT licence — Polis is the framework, and mods for multiplayer are built on top of it later.
+The engine lives in the same repository as the mod, as the `engine/` Gradle subproject ([ADR 0018](../decisions/0018-polis-is-one-repository.md)). Polis's build runs it and merges its jar in; there is no sibling checkout and no `SOSDET_DIR`. The engine stays a general engine other mods may build against, under its MIT licence — Polis is the framework, and mods for multiplayer are built on top of it later.
 
 Two engine copies must never be on the class path: if the launcher's mod list holds a separate SOSDET item as well as Polis, the game refuses to start multiplayer and says so.
 
