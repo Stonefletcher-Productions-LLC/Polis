@@ -1,6 +1,6 @@
 # 0006: City viewing and siege assaults run in lockstep
 
-Status: Accepted (owner decision, 2026-10-24); amended the same day after the spec review ([SOS-44](https://fighterx2500.atlassian.net/browse/SOS-44), see the end) · Card: [SOS-43](https://fighterx2500.atlassian.net/browse/SOS-43) · Supersedes [ADR 0002](0002-battle-streaming.md) for siege assaults; amends the city viewing line of [ADR 0005](0005-world-lockstep-and-city-world-link.md)
+Status: Accepted (owner decision, 2026-10-24); amended the same day after the spec review ([SOS-44](https://fighterx2500.atlassian.net/browse/SOS-44), see the end) · Card: [SOS-43](https://fighterx2500.atlassian.net/browse/SOS-43) · Supersedes [ADR 0002](0002-battle-streaming.md) for siege assaults; amends the city viewing line of [ADR 0005](0005-world-lockstep-and-city-world-link.md) · **Narrowed by [ADR 0016](0016-polis-is-coop-only.md)** (2026-12-10): city viewing and assaults between players are not in the co-op-only mod; this decision stands for the engine, which keeps them
 
 ## Context
 

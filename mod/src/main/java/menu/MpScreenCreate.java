@@ -25,7 +25,10 @@ import util.data.INT.IntImp;
 import util.gui.misc.GText;
 import view.menu.MenuScreen;
 
-/** Polis: Create Lobby: the host's name, port, player limit and difficulty (spec §5, lobby step 2). */
+/**
+ * Polis: Create Lobby: the host's name, port, player limit and difficulty (spec §5, lobby step 2). Co-op is the only
+ * game: one shared city.
+ */
 final class MpScreenCreate extends GUI.Shadower implements SC {
 
 	private final MpMenu mp;
@@ -33,8 +36,6 @@ final class MpScreenCreate extends GUI.Shadower implements SC {
 	private final MpInput port;
 	private final IntImp players = new IntImp(LobbySettings.MIN_PLAYERS, LobbySettings.MAX_PLAYERS);
 	private int mode;
-	/** Co-op: every player plays the host's one city (spec §5 Co-op). */
-	private boolean coop;
 	/** Which titles the factions hold (spec §5 Titles). */
 	private TitlesMode titles = TitlesMode.NONE;
 	private final GText error = new GText(UI.FONT().M, 160);
@@ -57,19 +58,19 @@ final class MpScreenCreate extends GUI.Shadower implements SC {
 				mp.menu.switchScreen(mp.main);
 			}
 		};
-		screen.addButt(new MenuScreen.ScreenButton("create (Direct IP)") {
+		screen.addButt(new MenuScreen.ScreenButton("host a game (direct IP)") {
 			@Override
 			protected void clickA() {
 				create(false);
 			}
 		});
-		screen.addButt(new MenuScreen.ScreenButton("create Steam lobby") {
+		screen.addButt(new MenuScreen.ScreenButton("host a game on Steam") {
 			@Override
 			protected void clickA() {
 				create(true);
 			}
 		});
-		screen.addButt(new MenuScreen.ScreenButton("co-op from a save") {
+		screen.addButt(new MenuScreen.ScreenButton("start from a save") {
 			@Override
 			protected void clickA() {
 				remember(LobbyPrefs.parsePort(port.text())); // the save's list hosts with this form's name, port and limit
@@ -77,15 +78,10 @@ final class MpScreenCreate extends GUI.Shadower implements SC {
 			}
 
 			@Override
-			protected void renAction() {
-				activeSet(coop);
-			}
-
-			@Override
 			public boolean hover(COORDINATE mCoo) {
 				if (!super.hover(mCoo))
 					return false;
-				tip("Co-op from a save", "Instead of a new world, the shared city is one of your game's saves, a single player"
+				tip("Start from a save", "Instead of a new city, the shared city is one of your game's saves, a single player"
 						+ " game say: pick it from the list. Every player loads it at the start and plays that city together.");
 				return true;
 			}
@@ -117,14 +113,6 @@ final class MpScreenCreate extends GUI.Shadower implements SC {
 		});
 
 		form.addDown(22, MpMenu.rule(TEXT_WIDTH));
-		form.addDown(14, MpMenu.heading("the world"));
-		GuiSection world = new GuiSection();
-		world.add(worldButton("Vanilla", false));
-		world.addRightC(24, worldButton("Co-op (shared city)", true));
-		form.addDown(4, MpMenu.row("world", world));
-		form.addDown(6, MpMenu.para("Vanilla builds a world around every player's capital. Co-op is one shared city,"
-				+ " played by everyone.", TEXT_WIDTH));
-
 		form.addDown(14, MpMenu.heading("titles"));
 		GuiSection titleRow = new GuiSection();
 		for (TitlesMode m : TitlesMode.values())
@@ -172,36 +160,6 @@ final class MpScreenCreate extends GUI.Shadower implements SC {
 			@Override
 			protected void renAction() {
 				activeSet(step < 0 ? players.get() > players.min() : players.get() < players.max());
-			}
-		};
-	}
-
-	/**
-	 * One choice of the world (spec §5 Co-op): vanilla, built around every player's pick; or co-op, one city the host
-	 * founds, which every player plays together.
-	 */
-	private CLICKABLE worldButton(CharSequence label, boolean shared) {
-		CharSequence tip = shared ? "One city for everyone. Only the host picks the faction, its race and location, and places "
-				+ "the landing party; every player then plays that city together, and every player's actions apply on every PC."
-				+ " Or start from one of your game's saves: Co-op from a save."
-				: "The world is built as in vanilla, around every player's capital, picked on the bare terrain.";
-		return new GUI.Button(UI.FONT().H2.getText(label)) {
-			@Override
-			protected void clickA() {
-				coop = shared;
-			}
-
-			@Override
-			protected void renAction() {
-				selectedSet(coop == shared);
-			}
-
-			@Override
-			public boolean hover(COORDINATE mCoo) {
-				if (!super.hover(mCoo))
-					return false;
-				tip(label, tip);
-				return true;
 			}
 		};
 	}
@@ -312,7 +270,7 @@ final class MpScreenCreate extends GUI.Shadower implements SC {
 			return;
 		}
 		String n = remember(p);
-		LobbySettings settings = new LobbySettings(mp.modes.keys[mode], players.get()).withTitles(titles).withCoop(coop);
+		LobbySettings settings = new LobbySettings(mp.modes.keys[mode], players.get(), titles);
 		if (steam) {
 			mp.invites.stop(); // Steam runs once in the process (SOS-103)
 			SteamNode node = SteamNode.host(SteamworksPort::lease, LobbySettings.MAX_PLAYERS); // room for a player joining later (SOS-190); the lobby refuses past its limit

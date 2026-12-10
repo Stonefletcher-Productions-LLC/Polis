@@ -44,7 +44,7 @@ final class MpCoopStart {
 	}
 
 	void frame() {
-		if (!setup.coop() || told || setup.closed() || setup.factions() == null || setup.factions().started())
+		if (told || setup.closed() || setup.factions() == null || setup.factions().started())
 			return;
 		if (setup.isHost() && !sent && game.landed() && !game.landingOpen()) {
 			long t = System.nanoTime();

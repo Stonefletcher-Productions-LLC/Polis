@@ -94,10 +94,10 @@ final class MpPlay implements ACTION {
 				engine.start(setup.isHost(), pacedPcs);
 				setup.play(engine);
 			}
-			if (setup.playing() && setup.coop() && setup.isHost() && !java.util.Arrays.equals(otherPcs(setup), pacedPcs)) {
-				pacedPcs = otherPcs(setup); // co-op: a player left or joined, and the city plays on with the PCs there
+			if (setup.playing() && setup.isHost() && !java.util.Arrays.equals(otherPcs(setup), pacedPcs)) {
+				pacedPcs = otherPcs(setup); // a player left or joined, and the city plays on with the PCs there
 				engine.pace(true, pacedPcs);
-				log.line("co-op: the pace waits for PCs " + java.util.Arrays.toString(pacedPcs) + " from step " + engine.step());
+				log.line("the pace waits for PCs " + java.util.Arrays.toString(pacedPcs) + " from step " + engine.step());
 			}
 			if (setup.playing()) {
 				setup.exchange();

@@ -17,13 +17,8 @@ import snake2d.util.gui.GuiSection;
 import snake2d.util.gui.clickable.CLICKABLE;
 import snake2d.util.gui.clickable.Scrollable;
 import snake2d.util.gui.renderable.RENDEROBJ;
-import polis.campaign.Campaign;
 import polis.campaign.CampaignRecord;
 import polis.game.DataFolders;
-import polis.game.SteamworksPort;
-import polis.lobby.LobbySettings;
-import polis.net.SteamNode;
-import polis.session.HostedLobby;
 import util.gui.misc.GText;
 import util.gui.table.GScrollable;
 import view.menu.MenuScreen;
@@ -31,8 +26,7 @@ import view.menu.MenuScreen;
 /**
  * Polis: Load Saved Lobby (spec §11 Resuming, SOS-64): this PC's campaign saves, newest first, in a list that scrolls
  * as vanilla's load screen does (SOS-228). The host picks one and opens a lobby over IP or Steam with its name and port
- * from Create Lobby; only the campaign's players can join it. A co-op campaign (spec §5 Co-op) opens as co-op from
- * this PC's save of it, which anyone can join.
+ * from Create Lobby. A co-op campaign (spec §5 Co-op) opens as co-op from this PC's save of it, which anyone can join.
  */
 final class MpScreenResume extends GUI.Shadower implements SC {
 
@@ -169,8 +163,7 @@ final class MpScreenResume extends GUI.Shadower implements SC {
 					.add(", ").add(WHEN.format(Instant.ofEpochMilli(r.time()))).add(": ");
 			for (int p = 0; p < r.campaign().players().size(); p++)
 				line.add(p == 0 ? "" : ", ").add(r.campaign().players().get(p).name());
-			if (r.campaign().coop())
-				line.add("  (co-op: anyone can join)");
+			line.add("  (co-op: anyone can join)");
 			if (!present.get(i))
 				line.add("  (its game save is gone)");
 			line.color(present.get(i) ? COLOR.WHITE100 : COLORS.inactive);
@@ -181,38 +174,18 @@ final class MpScreenResume extends GUI.Shadower implements SC {
 			note.add("No campaign saves on this PC yet: the host saves a campaign from the multiplayer panel while playing.");
 		else
 			note.add("You host as ").add(mp.prefs.name).add(", on port ").add(mp.prefs.port)
-					.add(" over IP (set both on Create Lobby). Every player of the campaign has to join before the game can start;")
-					.add(" anyone can join a co-op campaign.");
+					.add(" over IP (set both on Create Lobby). Anyone can join a co-op campaign.");
 		if (!store.problems().isEmpty())
-			error.add(store.problems().size()).add(" campaign record(s) couldn't be read: ").add(store.problems().get(0));
+			error.add(store.problems().size()).add(" campaign save(s) this build can't play or read; the files stay on this PC: ")
+					.add(store.problems().get(0));
 	}
 
-	/** Host (IP) or Host Steam lobby: the picked save's lobby opens; false when it can't, with why shown. */
+	/** Host (IP) or Host Steam lobby: the picked save's co-op lobby opens; false when it can't, with why shown. */
 	boolean host(boolean steam) {
 		if (selected < 0)
 			return false;
 		CampaignRecord r = records.get(selected);
-		Campaign c = r.campaign();
-		if (c.coop()) // spec §5 Co-op: every PC loads this PC's save of the shared city, whoever joins
-			return hostCoop(r, steam);
-		if (c.player(mp.prefs.playerKey) == null) {
-			error.clear().add("This PC's player key isn't in the campaign any more (its lobby settings were reset), so it can't host it.");
-			return false;
-		}
-		LobbySettings settings = LobbySettings.resuming(new LobbySettings.Resume(c, r.number()));
-		if (steam) {
-			mp.invites.stop(); // Steam runs once in the process (SOS-103)
-			SteamNode node = SteamNode.host(SteamworksPort::lease, LobbySettings.MAX_PLAYERS); // room for a player joining later (SOS-190)
-			mp.openLobby(new HostedLobby(settings, mp.prefs.name, mp.prefs.playerKey, mp.builds, node), node);
-			return true;
-		}
-		try {
-			mp.openLobby(new HostedLobby(settings, mp.prefs.name, mp.prefs.playerKey, mp.builds, mp.prefs.port), null);
-			return true;
-		} catch (IOException e) {
-			error.clear().add("Can't open port ").add(mp.prefs.port).add(": ").add(String.valueOf(e.getMessage()));
-			return false;
-		}
+		return hostCoop(r, steam);
 	}
 
 	/** A co-op campaign's save: its lobby opens as co-op from this PC's save, which goes to every PC at the start. */

@@ -58,20 +58,19 @@ final class MpDesync {
 				message = null;
 				resyncChosen = setup.isHost();
 				LOG.ln("Polis: the battle desynced at step " + h.desyncStep + ": every PC reloads the host's battle");
-			} else if (setup.isHost() && setup.coop() && setup.dropIfDesyncing(h.pc)) {
-				// co-op (spec §5 Co-op): a PC that keeps desyncing is dropped, and every PC left reloads the host's game
+			} else if (setup.isHost() && setup.dropIfDesyncing(h.pc)) {
+				// a PC that keeps desyncing is dropped, and every PC left reloads the host's game (spec §5 Co-op)
 				message = null;
 				resyncChosen = true;
 				LOG.ln("Polis: PC " + h.pc + " desynced again at step " + h.desyncStep + ": dropped; every other PC resyncs");
 			} else {
-			String part = setup.coop() ? engine.desyncCityPart() : null; // co-op: the shared city's part, as this PC saw it
+			String part = engine.desyncCityPart(); // the shared city's part, as this PC saw it
 			String title = part == null ? "The world desynced" : "The shared city desynced (" + part + ")";
 			String whose = part == null ? "'s world" : "'s city";
 			String what = engine.desyncWhat();
 			message = (setup.isHost()
 					? title + " at step " + h.desyncStep + ": " + differs(h.pc) + whose + " differs from yours.\n"
-							+ (setup.coop() ? "Resync: every player's game reloads your whole game, the shared city too.\n"
-									: "Resync: every player's game reloads your world, each keeping their own city.\n")
+							+ "Resync: every player's game reloads your whole game, the shared city too.\n"
 							+ "Save and exit: the same resync, then every player saves the campaign and the session ends. Load "
 							+ "Saved Lobby resumes it."
 					: title + " at step " + h.desyncStep + ": " + differs(h.pc) + whose + " differs from the host's.\n"

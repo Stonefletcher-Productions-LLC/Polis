@@ -207,14 +207,14 @@ public final class HostedLobby implements LobbySession {
     }
 
     @Override
-    public void start(boolean freezeMissing) {
+    public void start() {
         if (!canStart())
             throw new IllegalStateException("Polis: the lobby can't start now (state " + state + ", " + lobby.players().size() + " players)");
-        lobby.start(freezeMissing);
+        lobby.start();
         state = LobbyState.STARTED;
         changes++;
-        for (int peer : joined.keySet()) // every PC freezes or removes the same slots: the host's choice
-            node.send(peer, new Message.Start(lobby.freezesMissing()));
+        for (int peer : joined.keySet())
+            node.send(peer, new Message.Start());
     }
 
     @Override

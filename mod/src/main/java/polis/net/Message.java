@@ -49,11 +49,8 @@ public sealed interface Message {
         }
     }
 
-    /**
-     * Host to every joined PC: the host pressed Start Lobby. {@code freezeMissing}: a resume's missing players are frozen
-     * at the start instead of removed (spec §11 Resuming); false for a new game and for a hot-join's candidate.
-     */
-    record Start(boolean freezeMissing) implements Message {}
+    /** Host to every joined PC: the host pressed Start Lobby. */
+    record Start() implements Message {}
 
     /** Either way: the sender leaves (from the host: the lobby is closed). */
     record Leave() implements Message {}
@@ -123,11 +120,8 @@ public sealed interface Message {
     /** Joining PC to host: this PC's latest picks: race, faction, banner and location (setup-factions-step.md §4). */
     record Pick(FactionPick pick) implements Message {}
 
-    /**
-     * Host to a PC that said hello after the start, after its Welcome: the game is under way, and the host is asked
-     * whether it joins. {@code returning} is kept for the wire and is always false.
-     */
-    record Running(boolean returning) implements Message {}
+    /** Host to a PC that said hello after the start, after its Welcome: the game is under way, and the host is asked whether it joins. */
+    record Running() implements Message {}
 
     /** Joining PC to host: this PC's player pressed Ready, or pressed it again (SOS-120). */
     record Ready(boolean ready) implements Message {}
@@ -143,36 +137,6 @@ public sealed interface Message {
     record SlotMap(int transfer, List<FactionStep.PlayerSlot> slots) implements Message {
         public SlotMap {
             slots = List.copyOf(slots);
-        }
-    }
-
-    /**
-     * Host to every joined PC, a living world (SOS-187): piece {@code index} of {@code count} of the world built around
-     * the host, which every PC loads to settle on, compressed. Once per setup.
-     */
-    record SettlePart(int index, int count, byte[] bytes) implements Message {
-        public SettlePart {
-            bytes = bytes.clone();
-        }
-
-        @Override
-        public byte[] bytes() {
-            return bytes.clone();
-        }
-
-        @Override
-        public boolean equals(Object o) {
-            return o instanceof SettlePart w && index == w.index && count == w.count && Arrays.equals(bytes, w.bytes);
-        }
-
-        @Override
-        public int hashCode() {
-            return Objects.hash(index, count, Arrays.hashCode(bytes));
-        }
-
-        @Override
-        public String toString() {
-            return "SettlePart[index=" + index + ", count=" + count + ", " + bytes.length + " bytes]";
         }
     }
 
@@ -418,123 +382,6 @@ public sealed interface Message {
 
     /** A player's PC to the host (spec §8, SOS-231): its player answers vote {@code vote}, Yes or No. */
     record RestartAnswer(int vote, boolean yes) implements Message {}
-
-    /**
-     * City viewing (spec §10, SOS-82), the viewer's PC to the host: its player, in slot {@code viewer}, asks to view the
-     * city of the player in slot {@code owner}. The host refuses at once when the view couldn't begin, or passes the
-     * ask to the owner's PC. Slots are the PCs' numbers.
-     */
-    record ViewAsk(int viewer, int owner) implements Message {}
-
-    /**
-     * The owner's PC to the host, then the host to the viewer's PC: the owner allowed the view or refused it
-     * ({@code reason} says why; empty when allowed). The host refuses this way too, at once.
-     */
-    record ViewAnswer(int viewer, int owner, boolean allowed, String reason) implements Message {}
-
-    /**
-     * The viewer's PC to the host: its view ends, for {@code why} (the engine's {@code View.CLOSED} to
-     * {@code View.DESYNC}: closed, not caught up, fell behind, lost step). The host logs the end in the engine.
-     */
-    record ViewClose(int viewer, int why) implements Message {}
-
-    /**
-     * The owner's PC to the host, then the host to the viewer's PC only: {@code bytes} at {@code offset} of the owner's
-     * city for the view freezing at {@code step} ({@code Engine.viewOut}), {@code total} bytes in all, in order.
-     */
-    record ViewCity(int viewer, long step, int total, int offset, byte[] bytes) implements Message {
-        public ViewCity {
-            if (step < 0 || total < 0 || offset < 0 || offset + bytes.length > total)
-                throw new IllegalArgumentException("Polis: a view's city piece at " + offset + " of " + total + " bytes, step " + step);
-            bytes = bytes.clone();
-        }
-
-        @Override
-        public byte[] bytes() {
-            return bytes.clone();
-        }
-
-        /** The byte count without a copy. */
-        public int length() {
-            return bytes.length;
-        }
-
-        @Override
-        public boolean equals(Object o) {
-            return o instanceof ViewCity c && viewer == c.viewer && step == c.step && total == c.total && offset == c.offset
-                    && Arrays.equals(bytes, c.bytes);
-        }
-
-        @Override
-        public int hashCode() {
-            return Objects.hash(viewer, step, total, offset, Arrays.hashCode(bytes));
-        }
-
-        @Override
-        public String toString() {
-            return "ViewCity[viewer=" + viewer + ", step=" + step + ", " + offset + "+" + bytes.length + " of " + total + " bytes]";
-        }
-    }
-
-    /**
-     * The battle's PC to the host, then the host to the watcher's PC only: one piece of the battle's tape for the player
-     * in slot {@code viewer} ({@code Engine.viewTapeOut}), in order (SOS-109).
-     */
-    record ViewTape(int viewer, byte[] bytes) implements Message {
-        public ViewTape {
-            bytes = bytes.clone();
-        }
-
-        @Override
-        public byte[] bytes() {
-            return bytes.clone();
-        }
-
-        @Override
-        public boolean equals(Object o) {
-            return o instanceof ViewTape t && viewer == t.viewer && Arrays.equals(bytes, t.bytes);
-        }
-
-        @Override
-        public int hashCode() {
-            return Objects.hash(viewer, Arrays.hashCode(bytes));
-        }
-
-        @Override
-        public String toString() {
-            return "ViewTape[viewer=" + viewer + ", " + bytes.length + " bytes]";
-        }
-    }
-
-    /**
-     * The owner's PC to the host, then the host to the viewer's PC only: more of the owner's view hashes for the viewer
-     * in slot {@code viewer} ({@code Engine.viewHashOut}), in order.
-     */
-    record ViewHashes(int viewer, byte[] bytes) implements Message {
-        public ViewHashes {
-            bytes = bytes.clone();
-        }
-
-        @Override
-        public byte[] bytes() {
-            return bytes.clone();
-        }
-
-        @Override
-        public boolean equals(Object o) {
-            return o instanceof ViewHashes h && viewer == h.viewer && Arrays.equals(bytes, h.bytes);
-        }
-
-        @Override
-        public int hashCode() {
-            return Objects.hash(viewer, Arrays.hashCode(bytes));
-        }
-
-        @Override
-        public String toString() {
-            return "ViewHashes[viewer=" + viewer + ", " + bytes.length + " bytes]";
-        }
-    }
 
     /**
      * A joining PC to the host: {@code bytes} at {@code offset} of one of its files for the host's reports (SOS-133):

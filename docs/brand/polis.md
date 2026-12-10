@@ -98,8 +98,21 @@ serif in product surfaces; sans is for this document's tables only.
 - Mod folder and launcher name: `Polis`; the script jar is `V71\script\Polis.jar`.
 - Java package `polis.*`; the old `sosgsgmp.*` package is gone.
 - Data folder `%APPDATA%\songsofsyx\polis`, with the old `sosgsgmp` folder moved once at the main
-  menu; campaign, record and log paths follow it, and `layout.txt` records the move.
+  menu; campaign, record and log paths follow it, and `layout.txt` records the move (version 3).
 
-Display strings and internal names now agree. Anything left over is an older install's files, which
-the one-time move handles; a fresh same-files code came with the rename, so every PC must update
-together.
+Display strings and internal names now agree. A fresh same-files code came with the rename, so every
+PC must update together.
+
+**Internal names still to change** (all outside the player's sight, after the co-op-only split):
+
+- The test tools' environment variables keep `SOSGSGMP_` names: `SOSGSGMP_REMOTE`,
+  `SOSGSGMP_HOST_ADDRESS`, `SOSGSGMP_REMOTE_KEY`, `SOSGSGMP_REMOTE_K`, `SOSGSGMP_AUTOPILOT`,
+  `SOSGSGMP_STEAM_NET`, `SOSGSGMP_NETEM`, `SOSGSGMP_LAUNCHER_SETTINGS` (`tools/twopc.py`,
+  `tools/collect.py`, the autopilot's script). The mod's own reader for them still answers to the
+  old names, so both move in one change.
+- `tools/twopc.py` and `tools/collect.py` still look in `sosgsgmp` and `sosgsgmp-logs` for an
+  install that hasn't moved its folder yet, as the mod itself does at the main menu.
+- The old lobby key path `saves/profile/SOSGSGMP-lobby.properties` stays in the one refusal message
+  that tells a player how to get a new key, and in the tools' cleanup; an older install's file is
+  still read where it is.
+

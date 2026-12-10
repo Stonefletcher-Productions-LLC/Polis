@@ -55,8 +55,8 @@ final class MpFactions implements MpFactionScreens {
 	private static final String READY_STATUS = "Press Ready when your city is where you want it.";
 	private static final CharSequence READY_INFO = "While you are ready your picks can't change. The host can initialize the world once every player is ready.";
 	private static final String INITIALIZE_STATUS = "Every player is ready. Initialize World builds the world and starts every player's game; the picks can't change after it.";
-	/** A co-op joiner (spec §5 Co-op): the host picks for the one city every player plays. */
-	private static final String COOP_STATUS = "Co-op: the host picks the faction, its race and where the city goes, and places the landing party. You play that city together. Waiting for the host to initialize the world.";
+	/** A joining PC (spec §5 Co-op): the host picks for the one city every player plays. */
+	private static final String COOP_STATUS = "The host picks the faction, its race and where the city goes, and places the landing party. You play that city together. Waiting for the host to initialize the world.";
 
 	final WorldViewGenerator g;
 	final SetupSession setup;
@@ -113,8 +113,8 @@ final class MpFactions implements MpFactionScreens {
 			new WorldSetupAdapter().wear(setup.keptPick());
 		MpFactions f = new MpFactions(g, setup, rebuild);
 		f.refresh();
-		if (f.coopJoiner()) { // co-op: nothing to pick here, only the host's progress and Leave (spec §5 Co-op)
-			f.showCentred(f.side(null, null), "Co-op");
+		if (f.coopJoiner()) { // nothing to pick here, only the host's progress and Leave (spec §5 Co-op)
+			f.showCentred(f.side(null, null), "The shared city");
 			return f;
 		}
 		f.syncPick();
@@ -244,9 +244,9 @@ final class MpFactions implements MpFactionScreens {
 		return h + UI.FONT().M.height();
 	}
 
-	/** A joining PC of a co-op lobby (spec §5 Co-op): it plays the host's city, so it picks nothing. */
+	/** A joining PC (spec §5 Co-op): it plays the host's city, so it picks nothing. */
 	boolean coopJoiner() {
-		return setup.coop() && !setup.isHost();
+		return !setup.isHost();
 	}
 
 	/**
@@ -415,7 +415,7 @@ final class MpFactions implements MpFactionScreens {
 				row.add(" (you)");
 			FactionStep.PlayerPick pick = find(table, p.id());
 			if (pick == null) {
-				row.add(f.coop() ? ": plays the host's city" : ": picking");
+				row.add(": plays the host's city");
 				continue;
 			}
 			FactionPick fp = pick.pick();

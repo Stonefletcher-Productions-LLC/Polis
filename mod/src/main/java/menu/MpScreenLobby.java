@@ -1,6 +1,5 @@
 package menu;
 
-import java.nio.file.Files;
 import java.util.List;
 
 import init.constant.C;
@@ -13,14 +12,11 @@ import snake2d.util.datatypes.COORDINATE;
 import snake2d.util.gui.GuiSection;
 import snake2d.util.gui.clickable.CLICKABLE;
 import snake2d.util.gui.renderable.RENDEROBJ;
-import polis.campaign.CampaignRecord;
 import polis.lobby.LobbyPlayer;
-import polis.game.DataFolders;
 import polis.game.WorldGenAdapter;
 import polis.game.WorldSetupAdapter;
 import polis.lobby.LobbySettings;
 import polis.lobby.LobbyState;
-import polis.net.Message;
 import polis.net.SteamNode;
 import polis.session.LobbySession;
 import polis.session.SetupSession;
@@ -51,10 +47,6 @@ final class MpScreenLobby extends GUI.Shadower implements SC {
 	private String shownSteamFailure;
 	private SetupSession setup;
 	private WorldGenAdapter world;
-	/** A resume's own save on this PC, once the lobby's settings name it (SOS-64); null for a new game. */
-	private CampaignRecord resumed;
-	/** Why this PC left a resume lobby by itself: it lacks the save. Null otherwise. */
-	private String resumeProblem;
 	private int shownChanges = -1;
 	private int shownPlayers;
 	private final GText[] rows = new GText[LobbySettings.MAX_PLAYERS];
@@ -71,20 +63,6 @@ final class MpScreenLobby extends GUI.Shadower implements SC {
 	private final GuiSection leaveAsk = new GuiSection();
 	private final GText leaveQuestion = new GText(UI.FONT().H2, 64);
 	private boolean askingLeave;
-	/**
-	 * The host's Start of a resume with players missing asks, as Leave does, how they stay out (spec §11 Resuming):
-	 * frozen or removed; with a save of an older version, removed only. The section shown, or null.
-	 */
-	private GuiSection startAsk;
-	private final GuiSection startAskFreeze = new GuiSection();
-	private final GuiSection startAskRemove = new GuiSection();
-	private final GText startQuestion = new GText(UI.FONT().H2, 128);
-	private final GText startInfo = new GText(UI.FONT().M, 512);
-	private static final int START_INFO_WIDTH = 900;
-	private static final String FREEZE_INFO = "Freeze them: their cities wait as this save has them, and they can come back"
-			+ " into the running game. Remove them: their regions become free and their armies disband.";
-	private static final String OLD_SAVE_INFO = "This save is from an older version of the mod, so they can't be frozen."
-			+ " Remove them: their regions become free and their armies disband.";
 
 	MpScreenLobby(MpMenu mp) {
 		this.mp = mp;
@@ -98,12 +76,7 @@ final class MpScreenLobby extends GUI.Shadower implements SC {
 		start = new MenuScreen.ScreenButton("start lobby") {
 			@Override
 			protected void clickA() {
-				if (!session.canStart())
-					return;
-				LobbySettings ls = session.settings();
-				if (ls != null && ls.resume() != null && !missing(ls.resume(), session.players()).isEmpty())
-					askStart(ls.resume());
-				else
+				if (session.canStart())
 					session.start();
 			}
 
@@ -148,13 +121,6 @@ final class MpScreenLobby extends GUI.Shadower implements SC {
 			}
 		});
 		leaveAsk.body().centerIn(C.DIM());
-		startAskFreeze.add(askButton("freeze them", () -> startWithout(true)));
-		startAskFreeze.addRightC(80, askButton("remove them", () -> startWithout(false)));
-		startAskFreeze.addRightC(80, askButton("back", () -> startAsk = null));
-		startAskFreeze.body().centerIn(C.DIM());
-		startAskRemove.add(askButton("remove them", () -> startWithout(false)));
-		startAskRemove.addRightC(80, askButton("back", () -> startAsk = null));
-		startAskRemove.body().centerIn(C.DIM());
 
 		for (int i = 0; i < rows.length; i++)
 			rows[i] = new GText(UI.FONT().H2, 64);
@@ -228,44 +194,15 @@ final class MpScreenLobby extends GUI.Shadower implements SC {
 		steam = steamLobby;
 		shownSteamFailure = null;
 		setup = null;
-		resumed = null;
-		resumeProblem = null;
 		shownChanges = -1;
 		start.visableSet(s.isHost());
 		askingLeave = false;
-		startAsk = null;
 		chat.show(s.chat());
 		refresh();
 	}
 
-	private static CLICKABLE askButton(String name, Runnable action) {
-		return new MenuScreen.ScreenButton(name) {
-			@Override
-			protected void clickA() {
-				action.run();
-			}
-		};
-	}
-
-	/** The host's Start with players of the resume missing: the question, Freeze them only for a save that can freeze. */
-	private void askStart(LobbySettings.Resume r) {
-		boolean canFreeze = resumed != null && resumed.lastReports();
-		startQuestion.clear().add("Start without ").add(missing(r, session.players())).add("?");
-		startQuestion.adjustWidth();
-		startInfo.clear().add(canFreeze ? FREEZE_INFO : OLD_SAVE_INFO);
-		startAsk = canFreeze ? startAskFreeze : startAskRemove;
-	}
-
-	/** The question's answer: the lobby starts, its missing players frozen or removed on every PC. */
-	private void startWithout(boolean freeze) {
-		startAsk = null;
-		if (session != null && session.canStart())
-			session.start(freeze);
-	}
-
 	/** Leave and Escape come here. A lobby already closed has nothing to leave: it goes back at once. */
 	private void askLeave() {
-		startAsk = null;
 		if (session == null || session.state() == LobbyState.CLOSED) {
 			leave();
 			return;
@@ -278,26 +215,18 @@ final class MpScreenLobby extends GUI.Shadower implements SC {
 	@Override
 	public void render(SPRITE_RENDERER r, float ds) {
 		super.render(r, ds);
-		if (!askingLeave && startAsk == null)
+		if (!askingLeave)
 			return;
 		OPACITY.O75.bind();
 		COLOR.BLACK.render(r, 0, C.WIDTH(), 0, C.HEIGHT());
 		OPACITY.unbind();
-		if (askingLeave) {
-			leaveQuestion.renderC(r, C.WIDTH() / 2, leaveAsk.body().y1() - 60);
-			leaveAsk.render(r, ds);
-			return;
-		}
-		startQuestion.renderC(r, C.WIDTH() / 2, startAsk.body().y1() - 130);
-		COLOR.WHITE100.bind();
-		UI.FONT().M.render(r, startInfo, C.WIDTH() / 2 - START_INFO_WIDTH / 2, startAsk.body().y1() - 90, START_INFO_WIDTH, 1.0);
-		COLOR.unbind();
-		startAsk.render(r, ds);
+		leaveQuestion.renderC(r, C.WIDTH() / 2, leaveAsk.body().y1() - 60);
+		leaveAsk.render(r, ds);
 	}
 
 	@Override
 	public boolean click() {
-		return askingLeave ? leaveAsk.click() : startAsk != null ? startAsk.click() : super.click();
+		return askingLeave ? leaveAsk.click() : super.click();
 	}
 
 	/** Called every frame by the menu's update; applies network events and refreshes the texts on change. */
@@ -309,7 +238,6 @@ final class MpScreenLobby extends GUI.Shadower implements SC {
 		} else if (session != null) {
 			session.update();
 			log.frame();
-			findResumed();
 			refresh();
 			steamFailure();
 			if (mp.autopilot != null)
@@ -317,7 +245,7 @@ final class MpScreenLobby extends GUI.Shadower implements SC {
 			if (session.state() == LobbyState.STARTED)
 				startSetup();
 		}
-		return askingLeave ? leaveAsk.hover(mCoo) : startAsk != null ? startAsk.hover(mCoo) : super.hover(mCoo);
+		return askingLeave ? leaveAsk.hover(mCoo) : super.hover(mCoo);
 	}
 
 	/** The test autopilot's GUI preview: shows Leave's prompt or takes it away. */
@@ -326,25 +254,6 @@ final class MpScreenLobby extends GUI.Shadower implements SC {
 			askLeave();
 		else
 			askingLeave = false;
-	}
-
-	/**
-	 * A resume lobby: this PC's own record and game save of the campaign save it resumes, looked up once the settings are
-	 * here. A PC without them can't play the campaign: it leaves, saying why.
-	 */
-	private void findResumed() {
-		LobbySettings ls = session.settings();
-		if (resumed != null || resumeProblem != null || ls == null || ls.resume() == null)
-			return;
-		LobbySettings.Resume r = ls.resume();
-		CampaignRecord own = MpSaves.store().find(r.campaign().id(), r.number());
-		if (own != null && Files.exists(DataFolders.layout().save(own.file()))) {
-			resumed = own;
-			return;
-		}
-		resumeProblem = "You don't have save " + r.number() + " of " + r.campaign().name()
-				+ (own == null ? "." : ": its game save is gone from the saves folder.");
-		session.leave();
 	}
 
 	/** Steam couldn't start or create the lobby: the reason replaces the status, once. */
@@ -360,7 +269,7 @@ final class MpScreenLobby extends GUI.Shadower implements SC {
 	private void startSetup() {
 		world = new WorldGenAdapter();
 		setup = session.handOver(world, new WorldSetupAdapter());
-		if (setup.isHost() && resumed == null && !setup.fromSave()) // co-op from a save has no map to build (spec §5 Co-op)
+		if (setup.isHost() && !setup.fromSave()) // co-op from a save has no map to build (spec §5 Co-op)
 			setup.build(mp.prefs.mapSize);
 	}
 
@@ -385,12 +294,6 @@ final class MpScreenLobby extends GUI.Shadower implements SC {
 				leaveMenu(new MpWorldLoad(setup, save));
 			return;
 		}
-		if (resumed != null) {
-			// a resume: every PC loads its own save once the host's slot map is here
-			if (setup.factions() != null && setup.factions().initialized())
-				leaveMenu(new MpWorldLoad(setup, resumed));
-			return;
-		}
 		if (setup.step().pendingBuild() == 0)
 			return;
 		leaveMenu(new MpGameBuild(setup, world, mp.mapSizeMemory()));
@@ -399,12 +302,10 @@ final class MpScreenLobby extends GUI.Shadower implements SC {
 	private void leaveMenu(snake2d.CORE_STATE.Constructor next) {
 		log = null; // the setup carries the file on
 		askingLeave = false;
-		startAsk = null;
 		session = null;
 		steam = null;
 		setup = null;
 		world = null;
-		resumed = null;
 		shownPlayers = 0;
 		mp.menu.start(next);
 	}
@@ -431,10 +332,6 @@ final class MpScreenLobby extends GUI.Shadower implements SC {
 		LobbySettings ls = session.settings();
 		if (ls != null)
 			settings.add(mp.modes.name(ls.difficulty())).add(",  ").add(shownPlayers).add(" / ").add(ls.maxPlayers()).add(" players");
-		if (ls != null && ls.resume() != null)
-			settings.add(",  ").add(ls.resume().campaign().name()).add(", save ").add(ls.resume().number());
-		if (ls != null && ls.coop())
-			settings.add(",  co-op (shared city)");
 		if (ls != null && ls.fromSave() != null)
 			settings.add(" from the save ").add(ls.fromSave());
 		if (ls != null && ls.titles() != TitlesMode.NONE)
@@ -445,34 +342,14 @@ final class MpScreenLobby extends GUI.Shadower implements SC {
 		status.clear();
 		switch (session.state()) {
 			case CONNECTING -> status.add("Connecting to the host...");
-			case OPEN -> status.add(session.running() && ls != null && ls.coop()
+			case OPEN -> status.add(session.running()
 					? "The game is under way. The host is asked whether you can join it and play the city together."
 					: !session.isHost() ? "Waiting for the host to start."
-					: ls != null && ls.resume() != null && !missing(ls.resume(), players).isEmpty()
-							? "Still missing: " + missing(ls.resume(), players) + (session.canStart()
-									? resumed != null && resumed.lastReports()
-											? ". Wait for them, or start without them: they are removed from the campaign."
-											: ". Wait for them, or start now: they are removed from the campaign, and can join its game again only as a new player."
-									: ". The player in the campaign's first slot has to be in before it can start.")
-							: session.canStart() ? "Start the lobby when everyone is in." : "Waiting for players. Start needs 2 or more.");
-			case STARTED -> status.add(session.running() && ls != null && ls.coop() ? "The host lets you in. Getting the host's game..."
-					: resumed != null ? "The lobby has started. Loading your save of the campaign..."
+					: session.canStart() ? "Start the lobby when everyone is in." : "Waiting for players. Start needs 2 or more.");
+			case STARTED -> status.add(session.running() ? "The host lets you in. Getting the host's game..."
 					: "The lobby has started. Building the game for the map...");
-			case CLOSED -> status.add(resumeProblem != null ? resumeProblem : session.closedReason());
+			case CLOSED -> status.add(session.closedReason());
 		}
-	}
-
-	/** The campaign's players not in the lobby yet, by name. */
-	private static String missing(LobbySettings.Resume r, List<LobbyPlayer> in) {
-		StringBuilder b = new StringBuilder();
-		for (var p : r.campaign().playing()) {
-			boolean here = false;
-			for (LobbyPlayer l : in)
-				here |= l.name().equals(p.name());
-			if (!here)
-				b.append(b.length() == 0 ? "" : ", ").append(p.name());
-		}
-		return b.toString();
 	}
 
 	private void leave() {
@@ -481,7 +358,7 @@ final class MpScreenLobby extends GUI.Shadower implements SC {
 			MpLobbyLog.left(setup, "Leave in the lobby screen" + (setup.closedReason() == null ? "" : ": " + setup.closedReason()));
 		} else if (session != null) {
 			session.leave();
-			log.close(resumeProblem != null ? resumeProblem : "Leave: " + session.closedReason());
+			log.close("Leave: " + session.closedReason());
 		}
 		log = null;
 		setup = null;

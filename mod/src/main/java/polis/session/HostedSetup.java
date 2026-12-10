@@ -37,10 +37,8 @@ public final class HostedSetup implements SetupSession {
     private final FactionWorld factionWorld;
     /** The lobby's difficulty, set on the world the host builds. */
     private final String difficulty;
-    /** The lobby's titles setting, a resume's its campaign's (spec §5 Titles). */
+    /** The lobby's titles setting (spec §5 Titles). */
     private final TitlesMode titles;
-    /** Co-op (spec §5 Co-op): every player plays the one city the host founds. */
-    private final boolean coop;
     /** Co-op from a save (spec §5 Co-op): the city stands in the host's save, which every PC loads; no map, no picks. */
     private final boolean fromSave;
     /** Connected peers in the setup, to their player ids. */
@@ -138,9 +136,8 @@ public final class HostedSetup implements SetupSession {
 
     /**
      * Takes over a started lobby's connection, its joined peers (peer to player id), its players (the host first), their
-     * keys, its settings, its chat and this PC's builds. A resume starts at the world-loaded step: every player has the campaign's slot, and every
-     * PC loads its own save (SOS-64). {@code coopSave}: co-op from a save (spec §5 Co-op), the save the settings name;
-     * null otherwise.
+     * keys, its settings, its chat and this PC's builds. {@code coopSave}: co-op from a save (spec §5 Co-op), the save
+     * the settings name; null otherwise.
      */
     HostedSetup(Node node, Map<Integer, Integer> joined, List<LobbyPlayer> players, Map<Integer, Long> keys, MapWorld world,
             FactionWorld factionWorld, LobbySettings settings, Chat chat, Builds builds, CoopSave coopSave) {
@@ -158,24 +155,11 @@ public final class HostedSetup implements SetupSession {
         this.factionWorld = factionWorld;
         this.difficulty = settings.difficulty();
         this.titles = settings.titles();
-        this.coop = settings.coop();
         this.fromSave = settings.fromSave() != null;
         this.joined = new HashMap<>(joined);
         this.players = new ArrayList<>(players);
         this.keys = new HashMap<>(keys);
         this.step = MapStep.host(players.get(0).id(), joined.values());
-        if (settings.resume() != null) {
-            campaign = settings.resume().campaign();
-            Map<Integer, Integer> slots = new HashMap<>();
-            for (LobbyPlayer p : players)
-                slots.put(p.id(), campaign.player(keys.get(p.id())).slot());
-            // whoever of the campaign is missing is removed at the start (spec §11 Resuming)
-            List<Integer> missing = Campaign.missingSlots(campaign, slots.values());
-            campaign = campaign.removing(missing);
-            factions = FactionStep.resumed(players.get(0).id(), slots);
-            announceLoading(Loading.Kind.WORLD_INITIALIZATION, ++loadingKey, "Loading the campaign. Every PC loads the world.", true);
-            sendAll(new Message.SlotMap(factions.transfer(), factions.slotMap()));
-        }
     }
 
     /**
@@ -195,9 +179,9 @@ public final class HostedSetup implements SetupSession {
             inCampaign.add(new Campaign.Player(keys.get(p.id()), p.name(), i));
         }
         Campaign c = from.campaign();
-        campaign = c != null ? new Campaign(c.id(), c.name(), c.seed(), c.difficulty(), inCampaign, c.titles(), true)
+        campaign = c != null ? new Campaign(c.id(), c.name(), c.seed(), c.difficulty(), inCampaign, c.titles())
                 : new Campaign(Campaign.idOf(bytes), Campaign.nameOfSave(name), Campaign.seedOf(bytes), difficulty, inCampaign,
-                        titles, true);
+                        titles);
         factions = FactionStep.coopFromSave(players.get(0).id(), slots);
         announceLoading(Loading.Kind.WORLD_INITIALIZATION, ++loadingKey, "Loading " + name + ". Every PC loads the shared city.", true);
         sendAll(new Message.SlotMap(factions.transfer(), factions.slotMap()));
@@ -622,7 +606,7 @@ public final class HostedSetup implements SetupSession {
 
     @Override
     public boolean dropIfDesyncing(int pc) {
-        if (!coop || link == null || !coopDrops.desynced(pc))
+        if (link == null || !coopDrops.desynced(pc))
             return false;
         for (Map.Entry<Integer, Integer> p : new ArrayList<>(joined.entrySet()))
             if (factions.slotOf(p.getValue()) == pc) {
@@ -782,15 +766,14 @@ public final class HostedSetup implements SetupSession {
             return;
         }
         candidate = new Candidate(peer, nextPlayerId(), h.name(), h.playerKey());
-        node.send(peer, new Message.Welcome(candidate.id, new LobbySettings(difficulty, LobbySettings.MAX_PLAYERS).withTitles(titles)
-                .withCoop(true)));
-        node.send(peer, new Message.Running(false));
+        node.send(peer, new Message.Welcome(candidate.id, new LobbySettings(difficulty, LobbySettings.MAX_PLAYERS, titles)));
+        node.send(peer, new Message.Running());
         notes.add(h.name() + (known ? " asks to join the running co-op game again" : " asks to join the running co-op game"));
     }
 
     @Override
     public int coopJoinAt(long hold, long startId, int seed) {
-        if (!coop || link == null || candidate == null || !candidate.accepted || coopEntering != null)
+        if (link == null || candidate == null || !candidate.accepted || coopEntering != null)
             throw new IllegalStateException("Polis: a co-op join without a player let in, or during another");
         int pc = factions.coopAdd(candidate.id);
         if (pc < 0)
@@ -911,7 +894,7 @@ public final class HostedSetup implements SetupSession {
             return;
         }
         candidate.accepted = true;
-        node.send(candidate.peer, new Message.Start(false)); // its lobby hands over to a setup that waits for the snapshot
+        node.send(candidate.peer, new Message.Start()); // its lobby hands over to a setup that waits for the snapshot
         notes.add(candidate.name + " may join");
     }
 
@@ -941,9 +924,8 @@ public final class HostedSetup implements SetupSession {
             throw new IllegalStateException("Polis: play before the start, or twice");
         int pc = factions.slotOf(localPlayerId());
         link = new EngineLink(true, pc, pc, port);
-        if (coop)
-            for (int id : joined.values())
-                coopDrops.playing(factions.slotOf(id), nowMs());
+        for (int id : joined.values())
+            coopDrops.playing(factions.slotOf(id), nowMs());
     }
 
     @Override
@@ -1005,12 +987,7 @@ public final class HostedSetup implements SetupSession {
 
     /** Co-op, the world loaded and the game not started: the host's landing goes to every PC as a resync (spec §5 Co-op). */
     private boolean coopLanding() {
-        return coop && factions != null && factions.initialized() && !factions.started();
-    }
-
-    @Override
-    public boolean coop() {
-        return coop;
+        return factions != null && factions.initialized() && !factions.started();
     }
 
     @Override
@@ -1185,8 +1162,7 @@ public final class HostedSetup implements SetupSession {
         List<Integer> joiners = new ArrayList<>();
         for (LobbyPlayer p : players.subList(1, players.size()))
             joiners.add(p.id());
-        factions = coop ? FactionStep.coopHost(step.localPlayerId(), joiners, factionWorld::locationProblem)
-                : FactionStep.host(step.localPlayerId(), joiners, factionWorld::locationProblem);
+        factions = FactionStep.coopHost(step.localPlayerId(), joiners, factionWorld::locationProblem);
         changed();
     }
 
@@ -1248,7 +1224,7 @@ public final class HostedSetup implements SetupSession {
         for (LobbyPlayer p : players)
             inCampaign.add(new Campaign.Player(keys.get(p.id()), p.name(), factions.slotOf(p.id())));
         campaign = new Campaign(Campaign.idOf(built), Campaign.nameFor(players.get(0).name()), choices.seed(), difficulty, inCampaign,
-                titles, coop);
+                titles);
         sendAll(new Message.SlotMap(transfer, factions.slotMap()));
         List<byte[]> pieces = Pieces.split(built);
         for (int i = 0; i < pieces.size(); i++)
