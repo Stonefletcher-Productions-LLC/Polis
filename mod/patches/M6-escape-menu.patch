@@ -6,7 +6,7 @@ index 90d447f..7ef2d0f 100644
  	private final Font big;
  	private final Font small;
  	private final InterManager manager;
-+	/** SOSGSGMP (hook M6): the multiplayer game's column, shown instead of main; null in single player. */
++	/** Polis (hook M6): the multiplayer game's column, shown instead of main; null in single player. */
 +	private GuiSection multiplayer;
  	
  	private static CharSequence ¤¤resume = "resume";
@@ -19,7 +19,7 @@ index 90d447f..7ef2d0f 100644
 +		current = home();
 +	}
 +	
-+	/** SOSGSGMP (hook M6): in a multiplayer game, the mod's column (menu.MpEscapeMenu) replaces the main one. */
++	/** Polis (hook M6): in a multiplayer game, the mod's column (menu.MpEscapeMenu) replaces the main one. */
 +	public void multiplayer(menu.MpEscapeMenu.Actions actions){
 +		multiplayer = menu.MpEscapeMenu.column(actions, new menu.MpEscapeMenu.Vanilla(¤¤resume, ¤¤options, keys.¤¤nameBig,
 +				¤¤quitMenu, ¤¤exit, ¤¤THEMENU, () -> hide(), () -> current = options, () -> current = keys.activate()));

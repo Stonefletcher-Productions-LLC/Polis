@@ -15,13 +15,13 @@ import snake2d.SPRITE_RENDERER;
 import snake2d.util.color.COLOR;
 import snake2d.util.gui.GuiSection;
 import snake2d.util.gui.renderable.RENDEROBJ;
-import sosgsgmp.game.WorldSetupAdapter;
-import sosgsgmp.lobby.LobbyPlayer;
-import sosgsgmp.lobby.LobbySettings;
-import sosgsgmp.session.SetupSession;
-import sosgsgmp.setup.FactionPick;
-import sosgsgmp.setup.TitlesMode;
-import sosgsgmp.setup.FactionStep;
+import polis.game.WorldSetupAdapter;
+import polis.lobby.LobbyPlayer;
+import polis.lobby.LobbySettings;
+import polis.session.SetupSession;
+import polis.setup.FactionPick;
+import polis.setup.TitlesMode;
+import polis.setup.FactionStep;
 import util.colors.GCOLOR;
 import util.gui.misc.GButt;
 import util.gui.misc.GHeader;
@@ -34,7 +34,7 @@ import world.WORLD;
 import world.map.regions.Region;
 
 /**
- * SOSGSGMP: a living world's settling (spec §5 World, SOS-187). Every PC loads the world the host built around a stand-in
+ * Polis: a living world's settling (spec §5 World, SOS-187). Every PC loads the world the host built around a stand-in
  * capital (SOS-214), outside any engine session, and the game stays paused: it is a map to pick on, not a game. Every
  * player, the host too, places a 3x3 city-state on its real map, with its kingdoms, borders and roads, by the engine's
  * carving rule (the host checks again), and presses Ready. The host's Initialize World then carves them in on this
@@ -67,13 +67,13 @@ public final class MpSettle implements CORE_STATE.Constructor {
 		}
 		GAME.SPEED.speedSet(0);
 		WORLD.FOW().toggled.set(false); // the whole map to pick on, not the host's fog; the host's final save turns it on
-		LOG.ln("SOSGSGMP: the world to settle on loaded in " + (System.nanoTime() - t) / 1_000_000 + " ms");
+		LOG.ln("Polis: the world to settle on loaded in " + (System.nanoTime() - t) / 1_000_000 + " ms");
 		Region standIn = FACTIONS.getByIndex(0).capitolRegion();
 		int cx = standIn == null ? WORLD.TWIDTH() / 2 : standIn.cx();
 		int cy = standIn == null ? WORLD.THEIGHT() / 2 : standIn.cy();
 		FactionPick own = setup.factions().ownPick();
 		if (own == null)
-			throw new IllegalStateException("SOSGSGMP: settling with no picks of this PC's");
+			throw new IllegalStateException("Polis: settling with no picks of this PC's");
 		game.wear(own); // race, faction and banner can change until Ready, as before the world was built
 		Settle settle = new Settle(setup, rebuild);
 		MpJoinScreens.settle(settle, cx, cy);
@@ -258,7 +258,7 @@ public final class MpSettle implements CORE_STATE.Constructor {
 				return;
 			FactionPick mine = setup.factions().ownPick();
 			if (mine == null)
-				throw new IllegalStateException("SOSGSGMP: settling with no picks of this PC's");
+				throw new IllegalStateException("Polis: settling with no picks of this PC's");
 			ownX = x;
 			ownY = y;
 			setup.pick(mine.at(x, y));

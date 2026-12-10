@@ -7,7 +7,7 @@ import snake2d.util.gui.renderable.RENDEROBJ;
 import util.gui.misc.GButt;
 
 /**
- * SOSGSGMP (owner, 2026-11-19): the capital where this player's army is stationed is invaded. Watch views the city,
+ * Polis (owner, 2026-11-19): the capital where this player's army is stationed is invaded. Watch views the city,
  * where they command their soldiers; Decline gives the host command of them. No answer in 30 seconds declines. A window,
  * not vanilla's full-screen prompt: the game goes on behind it.
  */

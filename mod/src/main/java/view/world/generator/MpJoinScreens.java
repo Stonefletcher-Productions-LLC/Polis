@@ -9,9 +9,9 @@ import snake2d.util.datatypes.COORDINATE;
 import snake2d.util.gui.GuiSection;
 import snake2d.util.gui.renderable.RENDEROBJ;
 import snake2d.util.sets.LISTE;
-import sosgsgmp.game.MinimapAdapter;
-import sosgsgmp.session.Cursors;
-import sosgsgmp.setup.TitlesMode;
+import polis.game.MinimapAdapter;
+import polis.session.Cursors;
+import polis.setup.TitlesMode;
 import util.gui.misc.GBox;
 import util.gui.misc.GButt;
 import util.gui.panel.GPanel;
@@ -19,7 +19,7 @@ import view.interrupter.Interrupter;
 import view.tool.ToolConfig;
 
 /**
- * SOSGSGMP: picking a city-state's spot on a built world, on vanilla's world generator view (no game bar, no city to
+ * Polis: picking a city-state's spot on a built world, on vanilla's world generator view (no game bar, no city to
  * enter, no fog), with the side panel on the left, as {@link MpLocationStage} shows it. Hot-join (SOS-198): the race
  * screen, Customize Faction, then the location screen, on the host's snapshot. A living world's settling (SOS-213):
  * the location screen alone, on every PC, the host's too; race and faction were picked before the world was built.

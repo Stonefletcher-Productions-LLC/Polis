@@ -22,31 +22,31 @@ import settlement.main.SETT;
 import settlement.stats.POP;
 import snake2d.CORE;
 import snake2d.LOG;
-import sosgsgmp.campaign.Campaign;
-import sosgsgmp.campaign.CampaignRecord;
-import sosgsgmp.campaign.SaveOrder;
-import sosgsgmp.game.DataFolders;
-import sosgsgmp.game.EnginePlay;
-import sosgsgmp.game.FactionIdentity;
-import sosgsgmp.game.PlayerDeals;
-import sosgsgmp.lobby.LobbyPlayer;
-import sosgsgmp.lobby.LobbySettings;
-import sosgsgmp.lobby.LobbyState;
-import sosgsgmp.game.SteamworksPort;
-import sosgsgmp.net.SteamNode;
-import sosgsgmp.net.SteamPort;
-import sosgsgmp.session.HostedLobby;
-import sosgsgmp.session.JoinedLobby;
-import sosgsgmp.session.LobbySession;
-import sosgsgmp.session.Loading;
-import sosgsgmp.session.Departures;
-import sosgsgmp.session.SetupSession;
-import sosgsgmp.session.ViewRequests;
-import sosgsgmp.setup.FactionPick;
-import sosgsgmp.setup.FactionStep;
-import sosgsgmp.setup.MapOptions;
-import sosgsgmp.setup.MapStep;
-import sosgsgmp.setup.TitlesMode;
+import polis.campaign.Campaign;
+import polis.campaign.CampaignRecord;
+import polis.campaign.SaveOrder;
+import polis.game.DataFolders;
+import polis.game.EnginePlay;
+import polis.game.FactionIdentity;
+import polis.game.PlayerDeals;
+import polis.lobby.LobbyPlayer;
+import polis.lobby.LobbySettings;
+import polis.lobby.LobbyState;
+import polis.game.SteamworksPort;
+import polis.net.SteamNode;
+import polis.net.SteamPort;
+import polis.session.HostedLobby;
+import polis.session.JoinedLobby;
+import polis.session.LobbySession;
+import polis.session.Loading;
+import polis.session.Departures;
+import polis.session.SetupSession;
+import polis.session.ViewRequests;
+import polis.setup.FactionPick;
+import polis.setup.FactionStep;
+import polis.setup.MapOptions;
+import polis.setup.MapStep;
+import polis.setup.TitlesMode;
 import sosdet.Assault;
 import sosdet.DesyncHold;
 import sosdet.Stats;
@@ -59,11 +59,11 @@ import view.tool.PlacableFixed;
 import world.WORLD;
 
 /**
- * SOSGSGMP test tooling, never active in play: with {@code SOSGSGMP_AUTOPILOT} set, the mod plays its own setup and
+ * Polis test tooling, never active in play: with {@code SOSGSGMP_AUTOPILOT} set, the mod plays its own setup and
  * game for the two-PC test (game-over-network.md §6). It calls the session methods the buttons call, from the same
  * per-frame points, and never from inside a render. Each call looks at the session's state and acts on it, so the
  * driver keeps no state of its own beyond throttles. Every milestone goes to
- * {@code %APPDATA%/songsofsyx/sosgsgmp/autopilot/events.jsonl} for the runner.
+ * {@code %APPDATA%/songsofsyx/polis/autopilot/events.jsonl} for the runner.
  *
  * <p>The variable is {@code key=value} pairs separated by commas: {@code role=host|join}, {@code name}, {@code port},
  * {@code address} (join), {@code players} (host: start with this many), {@code seed} (host: the map's),
@@ -135,7 +135,7 @@ public final class MpAutopilot {
 	/** Host: the game save's file name co-op starts from (spec §5 Co-op); empty for none. */
 	private final String fromSave;
 	/** Host: the save a co-op lobby starts from, once its settings are made; null otherwise. */
-	private sosgsgmp.session.CoopSave coopSave;
+	private polis.session.CoopSave coopSave;
 	/** Host: the lobby's titles setting (spec §5 Titles). */
 	private final TitlesMode titles;
 	/** Join: the step to set a 50% tariff on what the host sells this player at (SOS-77); -1 for none. */
@@ -225,7 +225,7 @@ public final class MpAutopilot {
 		for (String part : v.split(",")) {
 			String[] kv = part.split("=", 2);
 			if (kv.length != 2)
-				throw new IllegalArgumentException("SOSGSGMP: " + VARIABLE + " part '" + part + "' isn't key=value");
+				throw new IllegalArgumentException("Polis: " + VARIABLE + " part '" + part + "' isn't key=value");
 			m.put(kv[0].trim(), kv[1].trim());
 		}
 		return new MpAutopilot(m);
@@ -256,7 +256,7 @@ public final class MpAutopilot {
 	private MpAutopilot(Map<String, String> m) {
 		String role = m.getOrDefault("role", "");
 		if (!role.equals("host") && !role.equals("join"))
-			throw new IllegalArgumentException("SOSGSGMP: " + VARIABLE + " role '" + role + "', not host or join");
+			throw new IllegalArgumentException("Polis: " + VARIABLE + " role '" + role + "', not host or join");
 		host = role.equals("host");
 		name = m.getOrDefault("name", host ? "Host" : "Joiner");
 		port = Integer.parseInt(m.getOrDefault("port", "47510"));
@@ -281,7 +281,7 @@ public final class MpAutopilot {
 		fromSave = m.getOrDefault("fromsave", "");
 		titles = TitlesMode.byName(m.getOrDefault("titles", "NONE"));
 		if (titles == null)
-			throw new IllegalArgumentException("SOSGSGMP: " + VARIABLE + " titles=" + m.get("titles") + "; NONE, HOST or UNIQUE");
+			throw new IllegalArgumentException("Polis: " + VARIABLE + " titles=" + m.get("titles") + "; NONE, HOST or UNIQUE");
 		tariff = Long.parseLong(m.getOrDefault("tariff", "-1"));
 		quit = Long.parseLong(m.getOrDefault("quit", "-1"));
 		freeze = Long.parseLong(m.getOrDefault("freeze", "-1"));
@@ -289,37 +289,37 @@ public final class MpAutopilot {
 		guiPreview = Long.parseLong(m.getOrDefault("guipreview", "-1"));
 		String[] view = m.getOrDefault("view", "-1:-1").split(":");
 		if (view.length != 2)
-			throw new IllegalArgumentException("SOSGSGMP: " + VARIABLE + " view '" + m.get("view") + "', not STEP:CLOSE");
+			throw new IllegalArgumentException("Polis: " + VARIABLE + " view '" + m.get("view") + "', not STEP:CLOSE");
 		viewAt = Long.parseLong(view[0]);
 		viewClose = Long.parseLong(view[1]);
 		viewAnswer = m.getOrDefault("viewanswer", "allow");
 		refuseJoin = m.getOrDefault("joinanswer", "accept").equals("refuse");
 		if (!viewAnswer.equals("allow") && !viewAnswer.equals("refuse") && !viewAnswer.equals("none"))
-			throw new IllegalArgumentException("SOSGSGMP: " + VARIABLE + " viewanswer '" + viewAnswer + "', not allow, refuse or none");
+			throw new IllegalArgumentException("Polis: " + VARIABLE + " viewanswer '" + viewAnswer + "', not allow, refuse or none");
 		String[] capital = m.getOrDefault("capital", "-1:-1").split(":");
 		if (capital.length != 2)
-			throw new IllegalArgumentException("SOSGSGMP: " + VARIABLE + " capital '" + m.get("capital") + "', not X:Y");
+			throw new IllegalArgumentException("Polis: " + VARIABLE + " capital '" + m.get("capital") + "', not X:Y");
 		capitalX = Integer.parseInt(capital[0]);
 		capitalY = Integer.parseInt(capital[1]);
 		startAfterNanos = Long.parseLong(m.getOrDefault("startafter", "0")) * 1_000_000_000L;
 		onGone = m.getOrDefault("ongone", "continue");
 		String onMissing = m.getOrDefault("onmissing", "remove");
 		if (!onMissing.equals("remove") && !onMissing.equals("freeze"))
-			throw new IllegalArgumentException("SOSGSGMP: " + VARIABLE + " onmissing '" + onMissing + "', not remove or freeze");
+			throw new IllegalArgumentException("Polis: " + VARIABLE + " onmissing '" + onMissing + "', not remove or freeze");
 		freezeMissing = onMissing.equals("freeze");
 		if (!onGone.equals("continue") && !onGone.equals("freeze") && !onGone.equals("return"))
-			throw new IllegalArgumentException("SOSGSGMP: " + VARIABLE + " ongone '" + onGone + "', not continue, freeze or return");
+			throw new IllegalArgumentException("Polis: " + VARIABLE + " ongone '" + onGone + "', not continue, freeze or return");
 		if (!onDesync.equals("resync") && !onDesync.equals("exit"))
-			throw new IllegalArgumentException("SOSGSGMP: " + VARIABLE + " ondesync '" + onDesync + "', not resync or exit");
+			throw new IllegalArgumentException("Polis: " + VARIABLE + " ondesync '" + onDesync + "', not resync or exit");
 		String net = m.getOrDefault("net", "ip");
 		if (!net.equals("ip") && !net.equals("steam"))
-			throw new IllegalArgumentException("SOSGSGMP: " + VARIABLE + " net '" + net + "', not ip or steam");
+			throw new IllegalArgumentException("Polis: " + VARIABLE + " net '" + net + "', not ip or steam");
 		steam = net.equals("steam");
 		events = DataFolders.layout().autopilot().resolve("events.jsonl");
 		if (!host && !steam && address.isEmpty())
-			throw new IllegalArgumentException("SOSGSGMP: " + VARIABLE + " role=join needs address=");
+			throw new IllegalArgumentException("Polis: " + VARIABLE + " role=join needs address=");
 		if (resumeOldest && (!host || steam))
-			throw new IllegalArgumentException("SOSGSGMP: " + VARIABLE + " resume=oldest is for role=host over IP");
+			throw new IllegalArgumentException("Polis: " + VARIABLE + " resume=oldest is for role=host over IP");
 		commands = new MpAutopilotCommands(events, host, m.getOrDefault("battles", "").equals("auto"), this::event);
 	}
 
@@ -473,7 +473,7 @@ public final class MpAutopilot {
 	 */
 	private void steamMenu(MpMenu mp) {
 		if (host) {
-			SteamNode node = SteamNode.host(SteamworksPort::lease, sosgsgmp.lobby.LobbySettings.MAX_PLAYERS); // as the screens (SOS-190)
+			SteamNode node = SteamNode.host(SteamworksPort::lease, polis.lobby.LobbySettings.MAX_PLAYERS); // as the screens (SOS-190)
 			hostSteam = node;
 			lobbyOpened = true;
 			mp.openLobby(hosted(new HostedLobby(hostSettings(mp), name, mp.prefs.playerKey, mp.builds, node)), node);
@@ -551,7 +551,7 @@ public final class MpAutopilot {
 					Math.max(players, 2)).withLivingWorld(living).withTitles(titles).withCoop(coop);
 		List<CampaignRecord> all = MpSaves.store().all();
 		if (all.isEmpty())
-			throw new IllegalStateException("SOSGSGMP: " + VARIABLE + " resume=1, but this data folder has no campaign save");
+			throw new IllegalStateException("Polis: " + VARIABLE + " resume=1, but this data folder has no campaign save");
 		CampaignRecord r = all.get(0);
 		event("resume", "\"campaign\":\"" + Long.toHexString(r.campaign().id()) + "\",\"number\":" + r.number() + ",\"file\":\""
 				+ clean(r.file()) + "\",\"coop\":" + r.campaign().coop());
@@ -568,7 +568,7 @@ public final class MpAutopilot {
 				mp.prefs.maxPlayers = Math.max(players, 2);
 				return coopSettings(() -> MpCoopSave.ofGameSave(mp, f.path, f.name));
 			}
-		throw new IllegalStateException("SOSGSGMP: " + VARIABLE + " fromsave=" + fromSave + ", but vanilla's saves folder has no such save");
+		throw new IllegalStateException("Polis: " + VARIABLE + " fromsave=" + fromSave + ", but vanilla's saves folder has no such save");
 	}
 
 	/** A co-op lobby's settings from a save, its save kept for {@link #hosted}. */
@@ -578,7 +578,7 @@ public final class MpAutopilot {
 			coopSave = c.save();
 			return c.settings();
 		} catch (IOException e) {
-			throw new java.io.UncheckedIOException("SOSGSGMP: " + VARIABLE + ": can't read the save co-op starts from", e);
+			throw new java.io.UncheckedIOException("Polis: " + VARIABLE + ": can't read the save co-op starts from", e);
 		}
 	}
 
@@ -1191,7 +1191,7 @@ public final class MpAutopilot {
 			double[] t = (double[]) timer.get(GAME.events().rebellion);
 			t[1] += 1000;
 		} catch (ReflectiveOperationException e) {
-			throw new IllegalStateException("SOSGSGMP autopilot: corrupt", e);
+			throw new IllegalStateException("Polis autopilot: corrupt", e);
 		}
 		event("corrupt", "\"step\":" + step);
 	}
@@ -1225,7 +1225,7 @@ public final class MpAutopilot {
 	/** Each human's titles in this world, as "slot:title/races ..." per human, ";" between humans. */
 	private static String heldTitles() {
 		StringBuilder b = new StringBuilder();
-		sosgsgmp.game.WorldSetupAdapter adapter = new sosgsgmp.game.WorldSetupAdapter();
+		polis.game.WorldSetupAdapter adapter = new polis.game.WorldSetupAdapter();
 		for (int s = 0; s < FACTIONS.MAX(); s++) {
 			if (!(FACTIONS.getByIndex(s) instanceof game.faction.player.Player))
 				continue;
@@ -1371,7 +1371,7 @@ public final class MpAutopilot {
 				f.setAccessible(true);
 				return f;
 			} catch (NoSuchFieldException e) {
-				throw new IllegalStateException("SOSGSGMP autopilot: no snake2d.CORE.newState (V71, build 71.44)", e);
+				throw new IllegalStateException("Polis autopilot: no snake2d.CORE.newState (V71, build 71.44)", e);
 			}
 		}
 
@@ -1379,7 +1379,7 @@ public final class MpAutopilot {
 			try {
 				return NEW_STATE.get(null) != null;
 			} catch (IllegalAccessException e) {
-				throw new IllegalStateException("SOSGSGMP autopilot: snake2d.CORE.newState unreadable (V71, build 71.44)", e);
+				throw new IllegalStateException("Polis autopilot: snake2d.CORE.newState unreadable (V71, build 71.44)", e);
 			}
 		}
 	}
@@ -1680,7 +1680,7 @@ public final class MpAutopilot {
 	 */
 	void event(String event, String fields) {
 		String line = "{\"t\":" + System.currentTimeMillis() + ",\"event\":\"" + event + "\"" + (fields.isEmpty() ? "" : "," + fields) + "}\n";
-		LOG.ln("SOSGSGMP autopilot: " + line.trim());
+		LOG.ln("Polis autopilot: " + line.trim());
 		unwritten.append(line);
 		try {
 			Files.createDirectories(events.getParent());
@@ -1688,7 +1688,7 @@ public final class MpAutopilot {
 			unwritten.setLength(0);
 		} catch (IOException e) {
 			if (first("unwritten"))
-				LOG.ln("SOSGSGMP autopilot: can't write " + events + " now, kept for the next event: " + e);
+				LOG.ln("Polis autopilot: can't write " + events + " now, kept for the next event: " + e);
 		}
 	}
 

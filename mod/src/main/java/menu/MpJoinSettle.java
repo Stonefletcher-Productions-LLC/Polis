@@ -15,12 +15,12 @@ import snake2d.LOG;
 import snake2d.SPRITE_RENDERER;
 import snake2d.util.gui.GuiSection;
 import snake2d.util.gui.renderable.RENDEROBJ;
-import sosgsgmp.campaign.CampaignRecord;
-import sosgsgmp.game.WorldSetupAdapter;
-import sosgsgmp.net.Message;
-import sosgsgmp.session.SetupSession;
-import sosgsgmp.setup.FactionPick;
-import sosgsgmp.setup.TitlesMode;
+import polis.campaign.CampaignRecord;
+import polis.game.WorldSetupAdapter;
+import polis.net.Message;
+import polis.session.SetupSession;
+import polis.setup.FactionPick;
+import polis.setup.TitlesMode;
 import util.colors.GCOLOR;
 import util.gui.misc.GButt;
 import util.gui.misc.GHeader;
@@ -32,7 +32,7 @@ import view.world.generator.MpSpotPlacer;
 import world.WORLD;
 
 /**
- * SOSGSGMP hot-join (SOS-190, docs/archive/hot-join-restart.md): a PC that joins a running game picks its race, faction
+ * Polis hot-join (SOS-190, docs/archive/hot-join-restart.md): a PC that joins a running game picks its race, faction
  * and the spot of its city-state on the host's snapshot, loaded outside any engine session and paused, while everyone
  * else plays on. It picks through the setup's own screens ({@link MpJoinScreens}, SOS-198): race, Customize Faction,
  * then the location. The host checks the spot on the live world; once it takes it, the founding save is made and every
@@ -71,7 +71,7 @@ public final class MpJoinSettle implements CORE_STATE.Constructor {
 		else
 			p.name.clear();
 		game.dropTitles();
-		LOG.ln("SOSGSGMP: the host's snapshot to join on loaded in " + (System.nanoTime() - t) / 1_000_000 + " ms");
+		LOG.ln("Polis: the host's snapshot to join on loaded in " + (System.nanoTime() - t) / 1_000_000 + " ms");
 		MpJoinScreens screens = MpJoinScreens.open(join, hostX, hostY);
 		if (join.autopilot != null) // the autopilot goes to the location screen as a newcomer would, after the game's update
 			GAME.addAfterUpdate(() -> join.autopilot.joinScreens(screens::customize, () -> {
@@ -304,7 +304,7 @@ public final class MpJoinSettle implements CORE_STATE.Constructor {
 				SetupSession next = setup.takeRestart();
 				if (next != null) {
 					restarted = next;
-					LOG.ln("SOSGSGMP: the host restarts every PC from save " + next.restartInfo().number() + " with this PC in it");
+					LOG.ln("Polis: the host restarts every PC from save " + next.restartInfo().number() + " with this PC in it");
 					showStatus();
 				}
 				if (setup.closed())
@@ -322,7 +322,7 @@ public final class MpJoinSettle implements CORE_STATE.Constructor {
 					return;
 				}
 				if (restarted.closed())
-					throw new IllegalStateException("SOSGSGMP: the connection ended during the restart: " + restarted.closedReason());
+					throw new IllegalStateException("Polis: the connection ended during the restart: " + restarted.closedReason());
 			}
 			if (autopilot != null && restarted == null && atLocation) {
 				autopilot.joinSettle(hostX, hostY, ownX != FactionPick.NONE, game::joinProblem, (x, y) -> {

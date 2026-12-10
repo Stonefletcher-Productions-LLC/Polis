@@ -7,7 +7,7 @@ index 1c927c7..3ee92a7 100644
  				protected void hoverResource(RESOURCE res, GBox b) {
  					
 -					FACTIONS.player().seller(TR.get(res)).hover(b);
-+					menu.MpDepotMessages.exportHover(b, TR.get(res)); // SOSGSGMP hook M13 (docs/hooks.md): player traders count (SOS-210)
++					menu.MpDepotMessages.exportHover(b, TR.get(res)); // Polis hook M13 (docs/hooks.md): player traders count (SOS-210)
  					
  					
  				}
@@ -20,7 +20,7 @@ index 90d8295..69449fa 100644
  			protected void hoverResource(RESOURCE res, GBox b) {
  
 -				FACTIONS.player().buyer(TR.get(res)).hover(b);
-+				menu.MpDepotMessages.importHover(b, TR.get(res)); // SOSGSGMP hook M13 (docs/hooks.md): player traders count (SOS-210)
++				menu.MpDepotMessages.importHover(b, TR.get(res)); // Polis hook M13 (docs/hooks.md): player traders count (SOS-210)
  				
  			}
  		};
@@ -33,14 +33,14 @@ index 3837a64..1a2c3a6 100644
  			if (res.pb().importing()) {
  				GText t = b.text();
 -				CharSequence p = FACTIONS.player().buyer(res).problem();
-+				CharSequence p = menu.MpDepotMessages.importProblem(res); // SOSGSGMP hook M13 (docs/hooks.md): player traders count (SOS-210)
++				CharSequence p = menu.MpDepotMessages.importProblem(res); // Polis hook M13 (docs/hooks.md): player traders count (SOS-210)
  				if (p != null) {
  					b.add(res.icon());
  					b.add(t.errorify().add(p));
  					b.NL();
  				}else {
 -					p = FACTIONS.player().buyer(res).warning();
-+					p = menu.MpDepotMessages.importWarning(res); // SOSGSGMP hook M13 (docs/hooks.md): player traders count (SOS-210)
++					p = menu.MpDepotMessages.importWarning(res); // Polis hook M13 (docs/hooks.md): player traders count (SOS-210)
  					if (p != null) {
  						b.add(res.icon());
  						b.add(t.warnify().add(p));
@@ -49,7 +49,7 @@ index 3837a64..1a2c3a6 100644
  			if (res.ps().exporting() == null) {
  				GText t = b.text();
 -				CharSequence p = FACTIONS.player().seller(res).problem();
-+				CharSequence p = menu.MpDepotMessages.exportProblem(res); // SOSGSGMP hook M13 (docs/hooks.md): player traders count (SOS-210)
++				CharSequence p = menu.MpDepotMessages.exportProblem(res); // Polis hook M13 (docs/hooks.md): player traders count (SOS-210)
  				
  				
  				if (p != null) {
@@ -58,7 +58,7 @@ index 3837a64..1a2c3a6 100644
  					b.NL();
  				}else {
 -					p = FACTIONS.player().seller(res).warning();
-+					p = menu.MpDepotMessages.exportWarning(res); // SOSGSGMP hook M13 (docs/hooks.md): player traders count (SOS-210)
++					p = menu.MpDepotMessages.exportWarning(res); // Polis hook M13 (docs/hooks.md): player traders count (SOS-210)
  					if (p != null) {
  						b.add(res.icon());
  						b.add(t.warnify().add(p));

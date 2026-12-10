@@ -7,7 +7,7 @@ import snake2d.util.gui.renderable.RENDEROBJ;
 import util.gui.misc.GButt;
 
 /**
- * SOSGSGMP: the host's popup when a PC asks to join the running game (hot-join, SOS-190), or a frozen player wants to
+ * Polis: the host's popup when a PC asks to join the running game (hot-join, SOS-190), or a frozen player wants to
  * come back (SOS-195): Accept or Refuse. It never pauses the game; the PC waits for the answer.
  */
 final class MpJoinAsk extends MpWindow {

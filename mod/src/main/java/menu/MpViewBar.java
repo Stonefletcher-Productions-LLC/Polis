@@ -18,7 +18,7 @@ import view.interrupter.Interrupter;
 import view.main.VIEW;
 
 /**
- * SOSGSGMP: the viewer's bar at the top of the screen while it views another player's city (spec §10 Viewing, SOS-82):
+ * Polis: the viewer's bar at the top of the screen while it views another player's city (spec §10 Viewing, SOS-82):
  * "Viewing Ann's city" and Close view. The player watches and chats; the engine drops every order meanwhile, but an
  * assault's attacker's and the orders of an ally in a battle against NPCs (SOS-165). It never
  * pauses the game, and stays on top of every view until the view is over.

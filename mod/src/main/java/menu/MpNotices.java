@@ -8,12 +8,12 @@ import sosdet.BattleOutcome;
 import sosdet.Notice;
 import sosdet.OwnBattle;
 import sosdet.game.station.StationBook;
-import sosgsgmp.game.EnginePlay;
-import sosgsgmp.lobby.LobbyPlayer;
-import sosgsgmp.session.SetupSession;
+import polis.game.EnginePlay;
+import polis.lobby.LobbyPlayer;
+import polis.session.SetupSession;
 
 /**
- * SOSGSGMP: the engine's events as chat lines (spec §12, SOS-110). Every PC gets them at the same step in the same order;
+ * Polis: the engine's events as chat lines (spec §12, SOS-110). Every PC gets them at the same step in the same order;
  * a tariff tells only the player it is set on. English only. Once per frame from {@link MpPlay}, between steps.
  */
 final class MpNotices {
@@ -116,7 +116,7 @@ final class MpNotices {
 			case Notice.STATION_SUPPLIED -> a + " supplied the army of " + b + " stationed at its capital.";
 			case Notice.STATION_GRANT -> n.value() == 1 ? a + " gave " + b + " command of its soldiers stationed in " + b
 					+ "'s city." : a + " took back the command of its soldiers stationed in " + b + "'s city.";
-			default -> throw new IllegalArgumentException("SOSGSGMP: a notice of kind " + n.kind());
+			default -> throw new IllegalArgumentException("Polis: a notice of kind " + n.kind());
 		};
 	}
 }

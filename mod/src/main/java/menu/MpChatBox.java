@@ -14,10 +14,10 @@ import snake2d.util.gui.GUI_BOX;
 import snake2d.util.gui.GuiSection;
 import snake2d.util.gui.clickable.CLICKABLE;
 import snake2d.util.sprite.text.Font;
-import sosgsgmp.session.Chat;
+import polis.session.Chat;
 
 /**
- * SOSGSGMP: the chat's lines and field (spec §12), shown by the lobby's screen and by {@link MpChat} in the running
+ * Polis: the chat's lines and field (spec §12), shown by the lobby's screen and by {@link MpChat} in the running
  * game. Each line wraps into rows, with the speaker's name in their cursor colour. The wheel over it scrolls back; the
  * view stays where it is while new lines arrive. The rows are rebuilt only when a line arrives, never while rendering.
  * In the running game a notice about a player is shown as a link: a click opens their window (SOS-144).

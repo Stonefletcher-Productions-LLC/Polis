@@ -5,13 +5,13 @@ import java.util.function.IntConsumer;
 import game.GAME;
 import game.GameSpec;
 import snake2d.CORE_STATE;
-import sosgsgmp.game.WorldGenAdapter;
-import sosgsgmp.session.SetupSession;
+import polis.game.WorldGenAdapter;
+import polis.session.SetupSession;
 import view.main.VIEW;
 import view.world.generator.MpMapStage;
 
 /**
- * SOSGSGMP: builds the game for the map step's pending build (setup-map-step.md §3, steps 2 and 5): the world size
+ * Polis: builds the game for the map step's pending build (setup-map-step.md §3, steps 2 and 5): the world size
  * from the host, GAME.create as vanilla's random game screen calls it, then the map stage takes over the world
  * generator. The lobby screen leaves the menu with it; the map stage rebuilds with the same instance on a size change.
  * The session reaches the new game through this object, never through a static.

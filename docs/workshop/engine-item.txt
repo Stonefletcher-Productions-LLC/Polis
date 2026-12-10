@@ -1,0 +1,71 @@
+RETIRED FOR PLAYERS — kept for modders. (This block is not part of the page text below it.)
+
+Since ADR 0017 (2026-12-10) the engine ships inside Polis: one item, one enable,
+one version. Players must not subscribe to a separate SOSDET item, because two
+engine copies on the class path make the game refuse multiplayer with a message.
+
+The text below is the old standalone SOSDET item text, unchanged, for a modder
+who publishes an engine build of their own, or for a reference page. A publisher
+who does use it must say on the page that it must not be enabled with Polis.
+
+---
+
+Title
+SOSDET — Deterministic Engine for Songs of Syx
+
+Short description
+The deterministic simulation engine Polis runs on. On its own it adds nothing you can see.
+
+Long description
+[h1]What it is[/h1]
+
+SOSDET is a deterministic simulation engine for [i]Songs of Syx[/i] V71, build 71.44. The same save, seed, commands and AI log give a bit-identical game on every PC, so several PCs can run one game in lockstep. It has no network code: it hands out bytes and takes them in, and a mod carries them.
+
+[b]Open source.[/b] SOSDET is open source under the MIT licence: [url=https://github.com/Stonefletcher-Productions-LLC/Songs-of-Syx-Deterministic-Engine]github.com/Stonefletcher-Productions-LLC/Songs-of-Syx-Deterministic-Engine[/url]. The co-op mod it serves is open source too: [url=https://github.com/Stonefletcher-Productions-LLC/Polis]github.com/Stonefletcher-Productions-LLC/Polis[/url].
+
+[h1]What it does[/h1]
+
+[list]
+[*][b]Fixed steps.[/b] The simulation runs at a fixed step, whatever the frame rate, so every PC takes the same steps.
+[*][b]Seeded random streams.[/b] The simulation draws from the game's seeded generator, on its own thread and only inside the step. Rendering, UI, sound and other threads draw from a separate cosmetic stream.
+[*][b]Commands.[/b] Player actions are commands. Each one applies at a step the host confirmed, in the same order and at the same step on every PC.
+[*][b]City and world hashes.[/b] Every PC hashes the shared city and the world every 30 steps and compares them. The first difference names the part that differs: a tile layer, the rooms, the stats, the people or a block of the world.
+[*][b]Resync.[/b] When the hashes differ, play holds at that step and the host can send their whole game to every PC. The engine never resyncs by itself.
+[*][b]Pace.[/b] The slowest PC caps the speed, and the engine tells a slow PC from a slow connection.
+[/list]
+
+[h1]Why Polis needs it[/h1]
+
+Polis sends only the players' clicks. SOSDET makes those clicks do exactly the same thing on every PC, and makes the shared city comparable at every hash. Without it, Polis stops at start-up and says so. Enable SOSDET before Polis in the launcher's mod list.
+
+[h1]You need[/h1]
+
+[list]
+[*][b]Songs of Syx V71, build 71.44[/b], on Steam, on Windows, Linux (the Steam Deck too) or macOS. Other builds are not supported.
+[*][b]Polis[/b], the co-op mod that drives the engine.
+[*][b]The same version of both mods on every PC[/b], in the same load order.
+[*]No other mods unless every player has the same ones. Mods that change the same game code may not work with it; other mods are untested.
+[/list]
+
+[h1]Installing[/h1]
+
+Subscribe to both items, then in the launcher's mod list enable SOSDET first and Polis second, and start the game. Its name in the launcher is SOSDET.
+
+[h1]What it does not do[/h1]
+
+[list]
+[*]It adds no menu, no lobby and no visible feature of its own. With no mod driving it, a game runs as vanilla, apart from the few game hooks listed in its documentation.
+[*]It has no network code and starts no session by itself.
+[*]It is not a general compatibility layer. It replaces some of the game's own classes with patched copies, so mods that change the same code may conflict.
+[*]It runs only on the game build above. On another build it stops the game at start-up and says so.
+[/list]
+
+[h1]For modders[/h1]
+
+The engine fork is open source under the MIT licence: [url=https://github.com/Stonefletcher-Productions-LLC/Songs-of-Syx-Deterministic-Engine]github.com/Stonefletcher-Productions-LLC/Songs-of-Syx-Deterministic-Engine[/url]. The co-op mod it serves is at [url=https://github.com/Stonefletcher-Productions-LLC/Polis]github.com/Stonefletcher-Productions-LLC/Polis[/url]. The API may still change, and nothing about it is promised. The game's own source lines in the patches remain Gamatron AB's, under its modding licence. The project is not affiliated with Gamatron AB.
+
+[h1]Credits[/h1]
+
+SOSDET is by FighterX2500. This build is Stonefletcher Productions' fork, carrying the shared-city hash and co-op pacing work that the co-op mod needs. Songs of Syx is by Gamatron AB; the mod is made with the developer's permission, is free, and must not be sold. The engine's own code is MIT licensed, with FighterX2500's copyright notice kept. The game's source lines in the patches remain the developer's.
+
+Not affiliated with Gamatron AB.

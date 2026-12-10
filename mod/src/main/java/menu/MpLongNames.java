@@ -6,7 +6,7 @@ import snake2d.util.color.COLOR;
 import util.colors.GCOLOR;
 
 /**
- * SOSGSGMP (owner, 2026-11-19): a player's faction name can be longer than any NPC's, so where vanilla draws a name on
+ * Polis (owner, 2026-11-19): a player's faction name can be longer than any NPC's, so where vanilla draws a name on
  * one line, a name too wide for it goes on two. Hooks M4 (the faction list) and M16 (the region buttons) call here.
  * No allocation.
  */

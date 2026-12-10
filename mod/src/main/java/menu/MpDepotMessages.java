@@ -8,15 +8,15 @@ import settlement.trade.PBuyer;
 import settlement.trade.PSeller;
 import snake2d.util.gui.GUI_BOX;
 import snake2d.util.sets.LIST;
-import sosgsgmp.game.DepotTexts;
-import sosgsgmp.game.PlayerDeals;
-import sosgsgmp.trade.DepotMessages;
+import polis.game.DepotTexts;
+import polis.game.PlayerDeals;
+import polis.trade.DepotMessages;
 import util.gui.misc.GBox;
 import util.info.GFORMAT;
 import util.text.Dic;
 
 /**
- * SOSGSGMP hooks M12 and M13: the depots' messages, counting the players this player trades with (spec §7; SOS-210).
+ * Polis hooks M12 and M13: the depots' messages, counting the players this player trades with (spec §7; SOS-210).
  * Vanilla's {@code PBuyer} and {@code PSeller} work them out from the NPCs alone; they are the engine's (patch 13),
  * so the windows that show them call here instead: the depots' problem box, their goods' alert icons and hovers, the
  * depot rooms' goods picker and the treasury's hover. In single player, or with no player partner, each gives

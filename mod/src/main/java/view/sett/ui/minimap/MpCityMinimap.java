@@ -2,7 +2,7 @@ package view.sett.ui.minimap;
 
 import snake2d.util.datatypes.RECTANGLE;
 
-/** SOSGSGMP: the city minimap's map, package-private in the game (SOS-124). */
+/** Polis: the city minimap's map, package-private in the game (SOS-124). */
 public final class MpCityMinimap {
 
 	private MpCityMinimap() {

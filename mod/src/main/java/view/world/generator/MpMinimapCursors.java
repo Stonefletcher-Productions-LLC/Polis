@@ -12,7 +12,7 @@ import view.interrupter.Interrupter;
 import view.main.VIEW;
 
 /**
- * SOSGSGMP: the other players' cursors on the setup's minimap (SOS-124). The minimap draws over the screens' side panel,
+ * Polis: the other players' cursors on the setup's minimap (SOS-124). The minimap draws over the screens' side panel,
  * so these draw from the manager above it. It takes no mouse.
  */
 final class MpMinimapCursors extends Interrupter {

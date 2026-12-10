@@ -13,24 +13,24 @@ import snake2d.util.datatypes.COORDINATE;
 import snake2d.util.gui.GuiSection;
 import snake2d.util.gui.clickable.CLICKABLE;
 import snake2d.util.gui.renderable.RENDEROBJ;
-import sosgsgmp.campaign.CampaignRecord;
-import sosgsgmp.lobby.LobbyPlayer;
-import sosgsgmp.game.DataFolders;
-import sosgsgmp.game.WorldGenAdapter;
-import sosgsgmp.game.WorldSetupAdapter;
-import sosgsgmp.lobby.LobbySettings;
-import sosgsgmp.lobby.LobbyState;
-import sosgsgmp.net.Message;
-import sosgsgmp.net.SteamNode;
-import sosgsgmp.session.LobbySession;
-import sosgsgmp.session.SetupSession;
-import sosgsgmp.setup.TitlesMode;
+import polis.campaign.CampaignRecord;
+import polis.lobby.LobbyPlayer;
+import polis.game.DataFolders;
+import polis.game.WorldGenAdapter;
+import polis.game.WorldSetupAdapter;
+import polis.lobby.LobbySettings;
+import polis.lobby.LobbyState;
+import polis.net.Message;
+import polis.net.SteamNode;
+import polis.session.LobbySession;
+import polis.session.SetupSession;
+import polis.setup.TitlesMode;
 import util.colors.GCOLOR;
 import util.gui.misc.GText;
 import view.menu.MenuScreen;
 
 /**
- * SOSGSGMP: the lobby: who is in it, the settings, Start Lobby for the host, Leave (spec §5, lobby step 4).
+ * Polis: the lobby: who is in it, the settings, Start Lobby for the host, Leave (spec §5, lobby step 4).
  * Its texts are rebuilt only when the session reports a change, never while rendering. Once the lobby has started,
  * its session hands over to the setup, and every PC leaves the menu to build the game for the map step when the
  * host's first build arrives (setup-map-step.md §3).
@@ -39,6 +39,8 @@ final class MpScreenLobby extends GUI.Shadower implements SC {
 
 	private static final int CHAT_WIDTH = 520;
 	private static final int CHAT_ROWS = 6;
+	/** The line over the game-files code: every PC in the lobby runs the same build or can't join (spec §5, lobby step 6). */
+	private static final String FILES_LINE = "Everyone needs the same Polis build; the lobby shows the game-files code.";
 
 	private final MpMenu mp;
 	private LobbySession session;
@@ -169,18 +171,27 @@ final class MpScreenLobby extends GUI.Shadower implements SC {
 
 		int rowH = UI.FONT().H2.height() + 4;
 		GuiSection content = new GuiSection();
-		content.addDown(0, new RENDEROBJ.RenderImp(420, rowH * rows.length) {
+		RENDEROBJ playersHead = MpMenu.heading("players");
+		RENDEROBJ rowsBox = new RENDEROBJ.RenderImp(420, rowH * rows.length) {
 			@Override
 			public void render(SPRITE_RENDERER r, float ds) {
 				for (int i = 0; i < shownPlayers; i++)
 					rows[i].render(r, body.x1(), body.y1() + i * rowH);
 			}
-		});
-		content.addRightC(40, new RENDEROBJ.RenderImp(SETTINGS_WIDTH, rowH * rows.length) {
+		};
+		content.add(playersHead);
+		content.addDown(4, rowsBox);
+		GuiSection game = new GuiSection();
+		game.add(MpMenu.heading("this game"));
+		game.addDown(4, new RENDEROBJ.RenderImp(SETTINGS_WIDTH, rowH * rows.length) {
 			@Override
 			public void render(SPRITE_RENDERER r, float ds) {
 				settings.render(r, body.x1(), body.y1());
-				int y = body.y1() + settings.height() + 4;
+				int y = body.y1() + settings.height() + 6;
+				COLORS.label.bind();
+				y += UI.FONT().M.render(r, FILES_LINE, body.x1(), y, body.width(), 1.0);
+				COLOR.unbind();
+				y += 4;
 				files.render(r, body.x1(), y);
 				y += files.height() + 12;
 				if (unsupported.length() > 0) {
@@ -192,6 +203,7 @@ final class MpScreenLobby extends GUI.Shadower implements SC {
 				COLOR.unbind();
 			}
 		});
+		content.add(game, rowsBox.body().x2() + 40, playersHead.body().y1()); // both headings on one line
 		chat.body().moveX1(content.getLastX1()).moveY2(content.body().y2());
 		content.add(chat);
 		content.body().centerIn(MenuScreen.inner);
@@ -418,7 +430,7 @@ final class MpScreenLobby extends GUI.Shadower implements SC {
 		Message.Restart r = restarted.restartInfo();
 		CampaignRecord own = MpSaves.store().latest(r.campaign().id());
 		if (own == null || own.slot() != r.rejoinSlot() || !Files.exists(DataFolders.layout().save(own.file())))
-			throw new IllegalStateException("SOSGSGMP: this PC has no save of " + r.campaign().name() + " in slot "
+			throw new IllegalStateException("Polis: this PC has no save of " + r.campaign().name() + " in slot "
 					+ r.rejoinSlot() + " to come back from" + (own == null ? "" : " (its latest: save " + own.number() + ")"));
 		SetupSession next = restarted;
 		restarted = null;

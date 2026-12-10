@@ -5,12 +5,12 @@ import snake2d.SPRITE_RENDERER;
 import snake2d.util.color.COLOR;
 import snake2d.util.gui.GUI_BOX;
 import snake2d.util.gui.renderable.RENDEROBJ;
-import sosgsgmp.game.PlayerSieges;
+import polis.game.PlayerSieges;
 import util.gui.misc.GBox;
 import util.gui.misc.GButt;
 
 /**
- * SOSGSGMP: the siege of this PC's player's capital has begun (spec §9, owner 2026-10-29; SOS-92): a reminder that they
+ * Polis: the siege of this PC's player's capital has begun (spec §9, owner 2026-10-29; SOS-92): a reminder that they
  * can sally out at any time before the assault, with Sally out at hand. A window, not vanilla's full-screen prompt:
  * that one takes the game's time while it shows.
  */

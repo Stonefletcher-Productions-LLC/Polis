@@ -10,7 +10,7 @@ import snake2d.util.sprite.text.StringInputSprite;
 import util.colors.GCOLOR;
 
 /**
- * SOSGSGMP: a one-line text field for the main menu. Works like the game's util.gui.misc.GInput, which reads the
+ * Polis: a one-line text field for the main menu. Works like the game's util.gui.misc.GInput, which reads the
  * mouse through the in-game VIEW and so can't be used before a game is loaded.
  */
 final class MpInput extends CLICKABLE.ClickableAbs {

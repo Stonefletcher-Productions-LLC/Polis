@@ -1,11 +1,11 @@
 package view.world.generator;
 
 import snake2d.util.gui.GuiSection;
-import sosgsgmp.setup.TitlesMode;
+import polis.setup.TitlesMode;
 import util.gui.misc.GButt;
 
 /**
- * SOSGSGMP: what the race and Customize Faction screens ({@link MpFactionStage}) need from the flow that shows them:
+ * Polis: what the race and Customize Faction screens ({@link MpFactionStage}) need from the flow that shows them:
  * the setup's factions step ({@link MpFactions}) or a hot-join's pick of its city-state ({@link MpJoinScreens},
  * SOS-198). Both show the same screens, each with its own side panel.
  */

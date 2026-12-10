@@ -8,13 +8,13 @@ import game.faction.FCredits.CTYPE;
 import init.trade.TR;
 import init.trade.TRADE_TYPE;
 import sosdet.txn.TransferLog;
-import sosgsgmp.campaign.Campaign;
-import sosgsgmp.game.PlayerDeals;
-import sosgsgmp.lobby.LobbyPlayer;
-import sosgsgmp.session.SetupSession;
+import polis.campaign.Campaign;
+import polis.game.PlayerDeals;
+import polis.lobby.LobbyPlayer;
+import polis.session.SetupSession;
 
 /**
- * SOSGSGMP: the playtest log's goods and money lines (SOS-81). It runs between steps, a few times a second from
+ * Polis: the playtest log's goods and money lines (SOS-81). It runs between steps, a few times a second from
  * {@link MpLog}, and only reads the engine's record of transfers. Every PC records every player's transfers alike, so
  * the logs match line for line. It writes every transfer, NPC trade included.
  */
@@ -68,7 +68,7 @@ final class MpTransferLog {
 					.append(t.price()).append(' ').append(TR.ALL().get(t.goods()).name);
 			break;
 		default:
-			throw new IllegalStateException("SOSGSGMP: unknown transfer kind " + t.kind());
+			throw new IllegalStateException("Polis: unknown transfer kind " + t.kind());
 		}
 		b.append(" (").append(reason(t)).append(", txn ").append(t.txnId()).append(')');
 		return b.toString();

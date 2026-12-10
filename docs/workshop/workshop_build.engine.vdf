@@ -1,0 +1,46 @@
+// Steam Workshop build file for SOSDET, the deterministic engine.
+//
+// RETIRED FOR PLAYERS (ADR 0017, 2026-12-10). The engine now ships inside
+// Polis: one item, one enable, one version. Do not upload this as a player
+// item; two engine copies on the class path make the game refuse multiplayer.
+// It is kept for a modder publishing an engine build of their own, and as the
+// record of how the standalone item was built. Such a page must say that the
+// item must not be enabled with Polis.
+//
+// App 1162750 is Songs of Syx. Run it from steamcmd:
+//   steamcmd.exe +login <account> +workshop_build_item "<this file>" +quit
+//
+// Build and upload the engine before the mod, so the engine item's id exists
+// when the mod item is told what it requires.
+//
+// This template leaves the title and description to the item page: paste them
+// from docs/workshop/engine-item.txt there (Steam BBCode works on the page).
+//
+// publishedfileid "0" creates a new item. After a successful first upload
+// steamcmd writes the new id into this file. Keep that id, and never set it
+// back to 0 when updating an existing item.
+//
+// contentfolder is the engine's mod folder: _Info.txt, V71/script/SOSDET.jar
+// and the engine's LICENSE. It is the SOSDET repository's own build output.
+//
+// previewfile must exist before the upload. If there is only one Workshop
+// image, point this at docs\assets\polis-workshop.jpg as well, or make a
+// separate engine image.
+//
+// visibility: 0 public, 1 friends only, 2 private, 3 unlisted. Start at 3 so
+// the second PC can subscribe from the item link without the item being
+// public; private (2) is visible only to the owner. Set 0 on the item page
+// when the pair is tested.
+//
+// The engine has no required items of its own; Polis requires the engine, not
+// the other way round. Required items cannot be set in the Workshop build
+// file; they are set on the item page.
+"workshopitem"
+{
+	"appid"			"1162750"
+	"publishedfileid"	"0"
+	"contentfolder"		"E:\\GameModding\\Songs-of-Syx-Deterministic-Engine\\build\\mod\\SOSDET"
+	"previewfile"		"E:\\Other_DevWork\\SoSMP\\SOSGSGMP\\docs\\assets\\sosdet-workshop.jpg"
+	"visibility"		"3"
+	"changenote"		"First release of the Stonefletcher engine fork: shared-city hash and co-op pacing for Polis."
+}

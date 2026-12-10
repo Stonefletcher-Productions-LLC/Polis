@@ -13,8 +13,8 @@ import snake2d.util.sets.ArrayList;
 import snake2d.util.sets.LIST;
 import snake2d.util.sets.Tree;
 import sosdet.Engine;
-import sosgsgmp.game.PlayerDeals;
-import sosgsgmp.trade.DepotPrice;
+import polis.game.PlayerDeals;
+import polis.trade.DepotPrice;
 import util.gui.misc.GBox;
 import util.gui.misc.GText;
 import util.info.GFORMAT;
@@ -23,7 +23,7 @@ import view.main.VIEW;
 import world.region.RD;
 
 /**
- * SOSGSGMP: another player in vanilla's faction screens (spec §6; SOS-76). Hooks M2 to M5 call here where vanilla
+ * Polis: another player in vanilla's faction screens (spec §6; SOS-76). Hooks M2 to M5 call here where vanilla
  * handles only an NPC: the map click, the region's banner, the faction list and the hover box. Each does nothing for an
  * NPC or in single player, so vanilla's own code runs on. Hook M7 adds players to Economy & Trade's partners, with the
  * tariffs between players (SOS-77), and hook M12 adds them to the depots' partner lists (SOS-136), with their price in

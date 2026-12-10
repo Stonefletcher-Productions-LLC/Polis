@@ -4,10 +4,10 @@ import init.sprite.UI.UI;
 import snake2d.SPRITE_RENDERER;
 import snake2d.util.color.COLOR;
 import snake2d.util.gui.renderable.RENDEROBJ;
-import sosgsgmp.session.Loading;
+import polis.session.Loading;
 
 /**
- * SOSGSGMP: the loading window (SOS-158): what the game is doing while the PCs freeze, and for how long so far. The size
+ * Polis: the loading window (SOS-158): what the game is doing while the PCs freeze, and for how long so far. The size
  * and look of the game's own popup (its titled panel, as wide as its yes/no prompt), with no buttons; it is a mod window
  * because the game's prompt stops the game's time.
  */

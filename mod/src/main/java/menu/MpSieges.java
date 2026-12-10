@@ -1,9 +1,9 @@
 package menu;
 
-import sosgsgmp.game.PlayerSieges;
+import polis.game.PlayerSieges;
 
 /**
- * SOSGSGMP: the siege of this PC's player's capital (spec §9; SOS-92): the notice when one begins, once per siege. The
+ * Polis: the siege of this PC's player's capital (spec §9; SOS-92): the notice when one begins, once per siege. The
  * engine keeps the siege; a new one has a new start, which is how this tells it from the last. Called from the session
  * panel's refresh while playing.
  */

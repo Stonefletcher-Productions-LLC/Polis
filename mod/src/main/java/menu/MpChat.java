@@ -6,15 +6,15 @@ import snake2d.MButt;
 import snake2d.Renderer;
 import snake2d.util.datatypes.COORDINATE;
 import snake2d.util.gui.GuiSection;
-import sosgsgmp.session.Chat;
-import sosgsgmp.session.SetupSession;
+import polis.session.Chat;
+import polis.session.SetupSession;
 import util.gui.misc.GBox;
 import util.gui.panel.GPanel;
 import view.interrupter.Interrupter;
 import view.main.VIEW;
 
 /**
- * SOSGSGMP: the chat's box in the running game and the setup (spec §12, SOS-110): movable by its title bar, and the top
+ * Polis: the chat's box in the running game and the setup (spec §12, SOS-110): movable by its title bar, and the top
  * bar's button collapses and expands it. Like the multiplayer panel it stays on top of every view and never hides
  * others. A load rebuilds the view, so this is made again after each one; the lines and the box's place live in the
  * session's {@link Chat}.

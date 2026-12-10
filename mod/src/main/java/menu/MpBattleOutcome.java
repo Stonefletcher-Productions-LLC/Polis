@@ -9,7 +9,7 @@ import sosdet.BattleOutcome;
 import util.gui.misc.GButt;
 
 /**
- * SOSGSGMP: the loser's window after a battle between two players (spec §8; SOS-83, decision 3a): information only. The
+ * Polis: the loser's window after a battle between two players (spec §8; SOS-83, decision 3a): information only. The
  * winner chooses captives and spoils in vanilla's result prompt; the loser reads here what was lost.
  */
 final class MpBattleOutcome extends MpWindow {

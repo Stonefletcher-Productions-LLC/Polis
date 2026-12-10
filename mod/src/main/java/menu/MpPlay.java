@@ -6,18 +6,18 @@ import snake2d.util.misc.ACTION;
 import sosdet.Assault;
 import sosdet.game.siege.AssaultTerms;
 import sosdet.BattleOutcome;
-import sosgsgmp.game.EnginePlay;
-import sosgsgmp.game.PlacerCaches;
-import sosgsgmp.game.PlayerStations;
-import sosgsgmp.game.WorldSetupAdapter;
-import sosgsgmp.lobby.LobbyPlayer;
-import sosgsgmp.lobby.LobbySettings;
-import sosgsgmp.session.SetupSession;
+import polis.game.EnginePlay;
+import polis.game.PlacerCaches;
+import polis.game.PlayerStations;
+import polis.game.WorldSetupAdapter;
+import polis.lobby.LobbyPlayer;
+import polis.lobby.LobbySettings;
+import polis.session.SetupSession;
 
 import view.main.VIEW;
 
 /**
- * SOSGSGMP: the game over the network, once per frame after the game's update, outside the step
+ * Polis: the game over the network, once per frame after the game's update, outside the step
  * (game-over-network.md §3): what arrived goes to the engine, and once every PC placed its landing party
  * ({@code Go}) this PC's engine starts and its streams go out every frame. The setup panel shows the state; this does
  * the work, so it runs whatever view or window is open.
@@ -70,7 +70,7 @@ final class MpPlay implements ACTION {
 	/** Co-op: a player who joins the running game, and the hold every PC loads the host's game at for them. */
 	private final MpCoopJoin coopJoin;
 	/** Whether the next frame runs: not once this PC's engine session ended in play (a Leave, a save that ended it). */
-	private final sosgsgmp.session.PlayGate gate = new sosgsgmp.session.PlayGate();
+	private final polis.session.PlayGate gate = new polis.session.PlayGate();
 	/** Host, co-op: the PCs the pace waits for, as last set; a player who leaves is dropped from it, one who joins added. */
 	private int[] pacedPcs = new int[0];
 

@@ -6,21 +6,21 @@ import java.time.Clock;
 import java.util.List;
 
 import snake2d.LOG;
-import sosgsgmp.game.DataFolders;
-import sosgsgmp.lobby.Builds;
-import sosgsgmp.lobby.LobbyPlayer;
-import sosgsgmp.lobby.LobbyState;
-import sosgsgmp.log.IncidentCopies;
-import sosgsgmp.log.PlayLog;
-import sosgsgmp.log.Recorder;
-import sosgsgmp.log.SessionCopy;
-import sosgsgmp.log.SessionLog;
-import sosgsgmp.report.CrashCopies;
-import sosgsgmp.session.LobbySession;
-import sosgsgmp.session.SetupSession;
+import polis.game.DataFolders;
+import polis.lobby.Builds;
+import polis.lobby.LobbyPlayer;
+import polis.lobby.LobbyState;
+import polis.log.IncidentCopies;
+import polis.log.PlayLog;
+import polis.log.Recorder;
+import polis.log.SessionCopy;
+import polis.log.SessionLog;
+import polis.report.CrashCopies;
+import polis.session.LobbySession;
+import polis.session.SetupSession;
 
 /**
- * SOSGSGMP: the playtest log from Host, Join, a resume or a Steam join on (SOS-246), before any world loads: the system
+ * Polis: the playtest log from Host, Join, a resume or a Steam join on (SOS-246), before any world loads: the system
  * line, the lobby's players, its refusals, its start and its end. A lobby that starts gives its file to the setup, and
  * the game's {@link MpLog} goes on in it; a lobby or a setup left without a game closes it. Each frame compares a
  * counter; it builds text only when it writes.
@@ -48,9 +48,9 @@ final class MpLobbyLog {
 		String role = session.isHost() ? "host-" : "join-";
 		PlayLog log = PlayLog.open(DataFolders.layout().logs(), role + name, Clock.systemDefaultZone());
 		if (log.failure() == null)
-			LOG.ln("SOSGSGMP: playtest log " + log.file());
+			LOG.ln("Polis: playtest log " + log.file());
 		else
-			LOG.err("SOSGSGMP: the playtest log " + log.file() + " can't be written: " + log.failure());
+			LOG.err("Polis: the playtest log " + log.file() + " can't be written: " + log.failure());
 		log.line(MpLog.system(builds));
 		log.line("lobby: " + (session.isHost() ? "hosting" : "joining") + " as " + name + ", network: " + session.network());
 		try {

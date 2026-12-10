@@ -16,7 +16,7 @@ import view.world.generator.tools.UIWorldToolCapitolPlaceInfo;
 import world.map.regions.centre.WCentre;
 
 /**
- * SOSGSGMP: the factions step's location screen (setup-factions-step.md §2): vanilla's capital placer on the world map,
+ * Polis: the factions step's location screen (setup-factions-step.md §2): vanilla's capital placer on the world map,
  * as StageCapitol makes it, but placing only sends this PC's pick; the world is built later, once, by the host. A spot
  * the engine's rule refuses (the terrain, or 6 tiles from another player's location as this PC knows them) can't be
  * placed, and the tooltip says why. The players' capitals are {@link MpSpotMarks}', drawn from the side panel.

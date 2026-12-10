@@ -2,12 +2,12 @@ package menu;
 
 import init.constant.C;
 import snake2d.util.color.COLOR;
-import sosgsgmp.game.PromptBox;
+import polis.game.PromptBox;
 import util.gui.misc.GButt;
 import view.main.VIEW;
 
 /**
- * SOSGSGMP: vanilla's full-screen prompt with its buttons centred and none of its text cut. Vanilla's IPromtScreen
+ * Polis: vanilla's full-screen prompt with its buttons centred and none of its text cut. Vanilla's IPromtScreen
  * centres a row of buttons only when there are two of the same width: a lone button sits half a slot left of the
  * centre, three half a slot right. Its text box is 100 high and draws five lines; here it is as high as the text
  * ({@link PromptBox}). Every full-screen window of the mod goes through here.

@@ -4,8 +4,8 @@
  	private boolean can = false;
  	private Region bReg = null;
  	private WArmy incept = null;
-+	private Region sReg = null; // SOSGSGMP hook M15 (docs/hooks.md)
-+	private CharSequence sBlocked = null; // SOSGSGMP hook M15: a stationed army with divisions in the host's city stays (owner, 2026-11-19)
++	private Region sReg = null; // Polis hook M15 (docs/hooks.md)
++	private CharSequence sBlocked = null; // Polis hook M15: a stationed army with divisions in the host's city stays (owner, 2026-11-19)
  	
  	public ToolMove() {
  		super(Dic.¤¤Move, "");
@@ -22,13 +22,13 @@
  		
  		if (Army.army.ctx() == tx && Army.army.cty() == ty)
  			return E;
-+		CharSequence sMove = menu.MpStationFlow.moveRefusal(Army.army); // SOSGSGMP hook M15
++		CharSequence sMove = menu.MpStationFlow.moveRefusal(Army.army); // Polis hook M15
  		
  		
  		if (!WORLD.FOW().is(tx, ty)) {
  			for (WEntity e : WORLD.ENTITIES().fill(tx*C.TILE_SIZE+C.TILE_SIZEH, ty*C.TILE_SIZE+C.TILE_SIZEH)) {
  				if (e instanceof WArmy && e != Army.army) {
-+					if (menu.MpStationFlow.attackRefusal((WArmy) e) != null) // SOSGSGMP hook M15: a stationed army can't be attacked (owner, 2026-11-19)
++					if (menu.MpStationFlow.attackRefusal((WArmy) e) != null) // Polis hook M15: a stationed army can't be attacked (owner, 2026-11-19)
 +						return menu.MpStationFlow.attackRefusal((WArmy) e);
 +					if (sMove != null)
 +						return blocked(sMove);
@@ -39,7 +39,7 @@
  		
  		
  		Region reg = WORLD.REGIONS().centre.get(tx, ty);
-+		if (reg != null && menu.MpStationFlow.offers(Army.army, reg)) { // SOSGSGMP hook M15: a partner's capital
++		if (reg != null && menu.MpStationFlow.offers(Army.army, reg)) { // Polis hook M15: a partner's capital
 +			WORLD.OVERLAY().hoverBox(reg);
 +			VIEW.hoverBox().text(menu.MpStationFlow.HOVER);
 +			sReg = reg;
@@ -55,7 +55,7 @@
  	}
  
  
-+	private CharSequence blocked(CharSequence why) { // SOSGSGMP hook M15: the click opens a popup saying why
++	private CharSequence blocked(CharSequence why) { // Polis hook M15: the click opens a popup saying why
 +		sBlocked = why;
 +		can = true;
 +		VIEW.hoverBox().text(why);
@@ -79,14 +79,14 @@
  			return;
  		
 +		if (sBlocked != null) {
-+			menu.MpStationFlow.blocked(sBlocked); // SOSGSGMP hook M15
++			menu.MpStationFlow.blocked(sBlocked); // Polis hook M15
 +			return;
 +		}
  		if (incept != null) {
  			Army.army.intercept(incept);
  			return;
 +		}else if (sReg != null) {
-+			menu.MpStationFlow.order(Army.army, sReg); // SOSGSGMP hook M15
++			menu.MpStationFlow.order(Army.army, sReg); // Polis hook M15
  		}else if (bReg != null) {
  			Army.army.besiege(bReg);
  		}else {

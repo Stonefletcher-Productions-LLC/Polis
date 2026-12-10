@@ -7,13 +7,13 @@ import init.constant.C;
 import sosdet.LocalBattle;
 import sosdet.OwnBattle;
 import sosdet.View;
-import sosgsgmp.game.EnginePlay;
-import sosgsgmp.lobby.LobbyPlayer;
-import sosgsgmp.session.Loading;
-import sosgsgmp.session.SetupSession;
+import polis.game.EnginePlay;
+import polis.lobby.LobbyPlayer;
+import polis.session.Loading;
+import polis.session.SetupSession;
 
 /**
- * SOSGSGMP: the loading window on screen (SOS-158), in the setup's screens and in the game. In the game it also opens
+ * Polis: the loading window on screen (SOS-158), in the setup's screens and in the game. In the game it also opens
  * the window for each freeze the lockstep announces, on every PC at the same step, so it is up before the freeze: a
  * battle's load, a view's start and end. The host closes it on every PC once every PC has passed the freeze step.
  * Setup's windows open and close in the session. Per frame: it allocates only when a window opens.
@@ -117,7 +117,7 @@ public final class MpLoading {
 	private String joining(View v) {
 		StringBuilder b = new StringBuilder();
 		int n = 0;
-		for (int slot = 0; slot < sosgsgmp.lobby.LobbySettings.MAX_PLAYERS; slot++) {
+		for (int slot = 0; slot < polis.lobby.LobbySettings.MAX_PLAYERS; slot++) {
 			View o = engine.view(slot);
 			if (o != null && o.owner == v.owner && o.freeze == v.freeze && o.state() != View.CANCELLED && o.state() != View.ENDED) {
 				b.append(n++ == 0 ? "" : " and ").append(name(o.viewer));
@@ -128,7 +128,7 @@ public final class MpLoading {
 
 	/** True when a view of {@code owner} loads at {@code step}: a player joins, rather than a vote restarting the battle. */
 	private boolean joinsAt(int owner, long step) {
-		for (int slot = 0; slot < sosgsgmp.lobby.LobbySettings.MAX_PLAYERS; slot++) {
+		for (int slot = 0; slot < polis.lobby.LobbySettings.MAX_PLAYERS; slot++) {
 			View o = engine.view(slot);
 			if (o != null && o.owner == owner && o.freeze == step && o.state() != View.CANCELLED && o.state() != View.ENDED)
 				return true;
@@ -138,7 +138,7 @@ public final class MpLoading {
 
 	private boolean joiningMany(View v) {
 		int n = 0;
-		for (int slot = 0; slot < sosgsgmp.lobby.LobbySettings.MAX_PLAYERS; slot++) {
+		for (int slot = 0; slot < polis.lobby.LobbySettings.MAX_PLAYERS; slot++) {
 			View o = engine.view(slot);
 			if (o != null && o.owner == v.owner && o.freeze == v.freeze && o.state() != View.CANCELLED && o.state() != View.ENDED)
 				n++;

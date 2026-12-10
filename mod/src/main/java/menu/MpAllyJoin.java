@@ -4,11 +4,11 @@ import init.sprite.UI.UI;
 import snake2d.SPRITE_RENDERER;
 import snake2d.util.color.COLOR;
 import snake2d.util.gui.renderable.RENDEROBJ;
-import sosgsgmp.game.EnginePlay;
+import polis.game.EnginePlay;
 import util.gui.misc.GButt;
 
 /**
- * SOSGSGMP: an ally's battle starts within reach of this player's army (spec §8, SOS-118): Join or Stay out. No answer
+ * Polis: an ally's battle starts within reach of this player's army (spec §8, SOS-118): Join or Stay out. No answer
  * in 30 seconds stays out. A window, not vanilla's full-screen prompt: this player's own game goes on behind it.
  */
 final class MpAllyJoin extends MpWindow {

@@ -14,18 +14,18 @@ import snake2d.util.gui.GuiSection;
 import snake2d.util.gui.clickable.CLICKABLE;
 import snake2d.util.gui.renderable.RENDEROBJ;
 import snake2d.util.sprite.text.Font;
-import sosgsgmp.lobby.Lobby;
-import sosgsgmp.lobby.LobbyPrefs;
-import sosgsgmp.lobby.LobbySettings;
-import sosgsgmp.game.SteamworksPort;
-import sosgsgmp.net.SteamNode;
-import sosgsgmp.session.HostedLobby;
-import sosgsgmp.setup.TitlesMode;
+import polis.lobby.Lobby;
+import polis.lobby.LobbyPrefs;
+import polis.lobby.LobbySettings;
+import polis.game.SteamworksPort;
+import polis.net.SteamNode;
+import polis.session.HostedLobby;
+import polis.setup.TitlesMode;
 import util.data.INT.IntImp;
 import util.gui.misc.GText;
 import view.menu.MenuScreen;
 
-/** SOSGSGMP: Create Lobby: the host's name, port, player limit and difficulty (spec §5, lobby step 2). */
+/** Polis: Create Lobby: the host's name, port, player limit and difficulty (spec §5, lobby step 2). */
 final class MpScreenCreate extends GUI.Shadower implements SC {
 
 	private final MpMenu mp;
@@ -48,6 +48,8 @@ final class MpScreenCreate extends GUI.Shadower implements SC {
 	private CharSequence tipText;
 	private static final int TIP_WIDTH = 420;
 	private static final int TIP_PAD = 8;
+	/** The width of the form's rules and explanations. */
+	private static final int TEXT_WIDTH = 640;
 
 	MpScreenCreate(MpMenu mp) {
 		this.mp = mp;
@@ -94,7 +96,8 @@ final class MpScreenCreate extends GUI.Shadower implements SC {
 
 		GuiSection form = new GuiSection();
 		name = new MpInput(Lobby.MAX_NAME, false, mp.prefs.name);
-		form.addDown(0, MpMenu.row("your name", name));
+		form.add(MpMenu.heading("hosting"));
+		form.addDown(6, MpMenu.row("your name", name));
 		port = new MpInput(5, true, Integer.toString(mp.prefs.port));
 		form.addDown(8, MpMenu.row("port", port));
 
@@ -115,16 +118,23 @@ final class MpScreenCreate extends GUI.Shadower implements SC {
 			}
 		});
 
+		form.addDown(22, MpMenu.rule(TEXT_WIDTH));
+		form.addDown(14, MpMenu.heading("the world"));
 		GuiSection world = new GuiSection();
 		world.add(worldButton("Vanilla", false, false));
 		world.addRightC(24, worldButton("Living world", true, false));
 		world.addRightC(24, worldButton("Co-op (shared city)", false, true));
-		form.addDown(16, MpMenu.row("world", world));
+		form.addDown(4, MpMenu.row("world", world));
+		form.addDown(6, MpMenu.para("Vanilla builds a world around every player's capital. A living world is built around"
+				+ " yours, and the others settle city-states on it. Co-op is one shared city, played by everyone.", TEXT_WIDTH));
 
+		form.addDown(14, MpMenu.heading("titles"));
 		GuiSection titleRow = new GuiSection();
 		for (TitlesMode m : TitlesMode.values())
 			titleRow.addRightC(m.ordinal() == 0 ? 0 : 24, titlesButton(m));
-		form.addDown(8, MpMenu.row("titles", titleRow));
+		form.addDown(4, MpMenu.row("titles", titleRow));
+		form.addDown(6, MpMenu.para("No titles for anyone; the host's titles for every faction; or each player's own.",
+				TEXT_WIDTH));
 
 		error.color(COLORS.error);
 		form.addDown(24, new RENDEROBJ.RenderImp(600, UI.FONT().M.height() * 2) {

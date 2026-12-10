@@ -3,14 +3,14 @@ package menu;
 import game.GAME;
 import snake2d.CORE;
 import sosdet.report.ReportMismatch;
-import sosgsgmp.game.EnginePlay;
-import sosgsgmp.game.WorldSetupAdapter;
-import sosgsgmp.lobby.LobbyPlayer;
-import sosgsgmp.session.SetupSession;
+import polis.game.EnginePlay;
+import polis.game.WorldSetupAdapter;
+import polis.lobby.LobbyPlayer;
+import polis.session.SetupSession;
 import util.gui.misc.GButt;
 
 /**
- * SOSGSGMP: another PC's game data isn't this one's (SOS-159): its city report has other sizes, so the world can't read
+ * Polis: another PC's game data isn't this one's (SOS-159): its city report has other sizes, so the world can't read
  * it. The lobby's game files check keeps such PCs out; this ends the session if one gets past it, with what differs
  * instead of a crash. Every PC finds it in the others' reports by itself.
  */

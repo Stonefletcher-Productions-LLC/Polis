@@ -21,21 +21,21 @@ import snake2d.util.color.COLOR;
 import snake2d.util.color.OPACITY;
 import snake2d.util.gui.GuiSection;
 import snake2d.util.gui.renderable.RENDEROBJ;
-import sosgsgmp.game.MinimapAdapter;
-import sosgsgmp.game.WorldSetupAdapter;
-import sosgsgmp.lobby.LobbyPlayer;
-import sosgsgmp.lobby.LobbySettings;
-import sosgsgmp.session.SetupSession;
-import sosgsgmp.setup.FactionPick;
-import sosgsgmp.setup.FactionStep;
-import sosgsgmp.setup.TitlesMode;
+import polis.game.MinimapAdapter;
+import polis.game.WorldSetupAdapter;
+import polis.lobby.LobbyPlayer;
+import polis.lobby.LobbySettings;
+import polis.session.SetupSession;
+import polis.setup.FactionPick;
+import polis.setup.FactionStep;
+import polis.setup.TitlesMode;
 import util.colors.GCOLOR;
 import util.gui.misc.GButt;
 import util.gui.misc.GHeader;
 import util.gui.misc.GText;
 
 /**
- * SOSGSGMP: the factions step on the world generator (setup-factions-step.md §2): race, Customize Faction and the
+ * Polis: the factions step on the world generator (setup-factions-step.md §2): race, Customize Faction and the
  * world location, at each player's own pace. This owns what the three screens share: the session pump, this PC's
  * picks sent whenever the game's change, every player's row, the status line and Leave. The screens themselves are
  * {@link MpFactionStage} and {@link MpLocationStage}; they switch from clicks, as vanilla's stages do.
@@ -117,7 +117,7 @@ final class MpFactions implements MpFactionScreens {
 	 */
 	static MpFactions open(WorldViewGenerator g, SetupSession setup, CORE_STATE.Constructor rebuild) {
 		if (setup.factions() == null)
-			throw new IllegalStateException("SOSGSGMP: the factions step before the map is confirmed");
+			throw new IllegalStateException("Polis: the factions step before the map is confirmed");
 		if (setup.keptPick() != null)
 			new WorldSetupAdapter().wear(setup.keptPick());
 		MpFactions f = new MpFactions(g, setup, rebuild);
@@ -166,7 +166,7 @@ final class MpFactions implements MpFactionScreens {
 					marks.render(r, g.window, ownX, ownY);
 				super.render(r, ds);
 				if (onLocation && !leaving)
-					cursors.render(r, g.window, sosgsgmp.session.Cursors.WORLD);
+					cursors.render(r, g.window, polis.session.Cursors.WORLD);
 			}
 		};
 		s.add(new GHeader("players"), 0, 0);
@@ -395,7 +395,7 @@ final class MpFactions implements MpFactionScreens {
 			CORE.setCurrentState(new MpSettle(setup, settle, rebuild));
 			return;
 		}
-		cursors.send(g.window, onLocation ? sosgsgmp.session.Cursors.WORLD : sosgsgmp.session.Cursors.OFF);
+		cursors.send(g.window, onLocation ? polis.session.Cursors.WORLD : polis.session.Cursors.OFF);
 		sincePickCheck += ds;
 		if (sincePickCheck >= PICK_CHECK_SECONDS) {
 			sincePickCheck = 0;

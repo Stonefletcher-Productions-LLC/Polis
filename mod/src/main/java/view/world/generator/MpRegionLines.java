@@ -10,7 +10,7 @@ import world.WORLD;
 import world.map.regions.Region;
 
 /**
- * SOSGSGMP: a thin line between every two regions while a player places a city-state on a built world (a living world's
+ * Polis: a thin line between every two regions while a player places a city-state on a built world (a living world's
  * settling, hot-join; owner, 2026-11-26). Vanilla draws a border only where the holder changes, so the regions of one
  * state show none and every piece of unowned land shares one; here each region is outlined, in its holder's colour
  * (vanilla's border colour, the banner's background) or grey when nobody holds it. Drawn from the side panel's render

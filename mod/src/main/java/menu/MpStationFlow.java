@@ -4,13 +4,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 import snake2d.util.datatypes.COORDINATE;
-import sosgsgmp.game.PlayerStations;
-import sosgsgmp.session.SetupSession;
+import polis.game.PlayerStations;
+import polis.session.SetupSession;
 import world.entity.army.WArmy;
 import world.map.regions.Region;
 
 /**
- * SOSGSGMP (owner, 2026-11-19): this PC's player's stationing outside the Armies tab, for one session; {@link MpViews}
+ * Polis (owner, 2026-11-19): this PC's player's stationing outside the Armies tab, for one session; {@link MpViews}
  * owns it.
  * <ul>
  * <li>Hook M15: over the capital of another player this player can station an army at, the world map's move tool says

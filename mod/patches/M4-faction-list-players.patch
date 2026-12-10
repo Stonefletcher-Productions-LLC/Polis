@@ -5,10 +5,10 @@
  final class UIFactionList extends ISidePanel{
  
 -	private final ArrayList<FactionNPC> sorted = new ArrayList<>(FACTIONS.MAX());
-+	private final ArrayList<Faction> sorted = new ArrayList<>(FACTIONS.MAX()); // SOSGSGMP hook M4 (docs/hooks.md): players too
++	private final ArrayList<Faction> sorted = new ArrayList<>(FACTIONS.MAX()); // Polis hook M4 (docs/hooks.md): players too
  	
  	public static int ROW_HEIGHT = 30;
-+	/** SOSGSGMP hook M4: the name's width, the meters' and the stance icon's beside them (owner, 2026-11-19). */
++	/** Polis hook M4: the name's width, the meters' and the stance icon's beside them (owner, 2026-11-19). */
 +	private static final int LONG_NAME_WIDTH = 100 + 8 + Icon.S*2;
  	private final int width = C.SG*264;
  	
@@ -17,11 +17,11 @@
  	private Faction hovered;
  
 -	private final Tree<FactionNPC> sorter = new Tree<FactionNPC>(FACTIONS.MAX()) {
-+	private final Tree<Faction> sorter = new Tree<Faction>(FACTIONS.MAX()) { // SOSGSGMP hook M4 (docs/hooks.md)
++	private final Tree<Faction> sorter = new Tree<Faction>(FACTIONS.MAX()) { // Polis hook M4 (docs/hooks.md)
  
  		@Override
 -		protected boolean isGreaterThan(FactionNPC current, FactionNPC cmp) {
-+		protected boolean isGreaterThan(Faction current, Faction cmp) { // SOSGSGMP hook M4 (docs/hooks.md)
++		protected boolean isGreaterThan(Faction current, Faction cmp) { // Polis hook M4 (docs/hooks.md)
  			return value(current) > value(cmp);
  		}
  		
@@ -30,7 +30,7 @@
  			if (DIP.get(FACTIONS.player(), f).trades)
  				return FACTIONS.MAX()+d;
 -			if (RD.DIST().reachable(f))
-+			if (menu.MpPlayers.reachable(f)) // SOSGSGMP hook M4 (docs/hooks.md): a player by the trade rule (SOS-134)
++			if (menu.MpPlayers.reachable(f)) // Polis hook M4 (docs/hooks.md): a player by the trade rule (SOS-134)
  				return FACTIONS.MAX()*2+d;
  			if (RD.DIST().factionHasRegionBorderingPlayer(f))
  				return FACTIONS.MAX()*3+d;
@@ -38,10 +38,10 @@
  				sorted.clear();
  				for (FactionNPC f : FACTIONS.NPCs())
  					sorter.add(f);
-+				menu.MpPlayers.addOthers(sorter); // SOSGSGMP hook M4 (docs/hooks.md): the other players
++				menu.MpPlayers.addOthers(sorter); // Polis hook M4 (docs/hooks.md): the other players
  				while(sorter.hasMore()) {
 -					FactionNPC f = sorter.pollSmallest();
-+					Faction f = sorter.pollSmallest(); // SOSGSGMP hook M4 (docs/hooks.md)
++					Faction f = sorter.pollSmallest(); // Polis hook M4 (docs/hooks.md)
  					if (filter.text().length() > 0) {
  						if (f.name.containsText(filter.text()))
  							sorted.add(f);
@@ -50,12 +50,12 @@
  				@Override
  				public void render(SPRITE_RENDERER r, float ds) {
 -					FactionNPC f = g();
-+					Faction f = g(); // SOSGSGMP hook M4 (docs/hooks.md)
++					Faction f = g(); // Polis hook M4 (docs/hooks.md)
  					if (f == null)
  						return;
  					f.banner().HUGE.render(r,  body().x1(), body().y1());
 -					Royalty ro = f.court().king().roy();
-+					if (!(f instanceof FactionNPC)) // SOSGSGMP hook M4 (docs/hooks.md): a player has no king
++					if (!(f instanceof FactionNPC)) // Polis hook M4 (docs/hooks.md): a player has no king
 +						return;
 +					Royalty ro = ((FactionNPC) f).court().king().roy();
  					int x1 = body().x1()+Icon.L+Icon.L/2;
@@ -67,7 +67,7 @@
  			
 -			o = new GStat() {
 -				
-+			o = new RENDEROBJ.RenderImp(LONG_NAME_WIDTH, menu.MpLongNames.listHeight()) { // SOSGSGMP hook M4: a player's long name on two lines (owner, 2026-11-19)
++			o = new RENDEROBJ.RenderImp(LONG_NAME_WIDTH, menu.MpLongNames.listHeight()) { // Polis hook M4: a player's long name on two lines (owner, 2026-11-19)
 +
  				@Override
 -				public void update(GText text) {
@@ -88,7 +88,7 @@
  				@Override
  				public double getD() {
 -					FactionNPC f = g();
-+					Faction f = g(); // SOSGSGMP hook M4 (docs/hooks.md)
++					Faction f = g(); // Polis hook M4 (docs/hooks.md)
  					if (f == null)
  						return 0;
  					return RD.RACES().population.faction().get(f)/(10*RD.RACES().maxPopReg());
@@ -97,7 +97,7 @@
  				public void update(GText text) {
  					text.darkBG();
 -					FactionNPC f = g();
-+					Faction f = g(); // SOSGSGMP hook M4 (docs/hooks.md)
++					Faction f = g(); // Polis hook M4 (docs/hooks.md)
  					if (f == null)
  						return;
  					
@@ -107,8 +107,8 @@
  				public void render(SPRITE_RENDERER r, int X1, int X2, int Y1, int Y2) {
 -					FactionNPC f = g();
 -					if (f == null)
-+					Faction f = g(); // SOSGSGMP hook M4 (docs/hooks.md)
-+					if (!(f instanceof FactionNPC)) // SOSGSGMP hook M4 (docs/hooks.md): no opinion between players
++					Faction f = g(); // Polis hook M4 (docs/hooks.md)
++					if (!(f instanceof FactionNPC)) // Polis hook M4 (docs/hooks.md): no opinion between players
  						return;
 -					double c = ROPINION.get(f.court().king().roy());
 -					GMeterCol col = c < DIP.get(f).opinionNeeded ? GMeter.C_RED : GMeter.C_BLUE;
@@ -119,7 +119,7 @@
  					GMeter.render(r, col, c, X1, X2, Y1, Y2);
  					
 -					int x1 = (int) (X1 + (X2-X1)*DIP.get(f).opinionNeeded/(DIP.ALLY().opinionNeeded + 1));
-+					int x1 = (int) (X1 + (X2-X1)*DIP.get(FACTIONS.player(), f).opinionNeeded/(DIP.ALLY().opinionNeeded + 1)); // SOSGSGMP hook M4 (docs/hooks.md)
++					int x1 = (int) (X1 + (X2-X1)*DIP.get(FACTIONS.player(), f).opinionNeeded/(DIP.ALLY().opinionNeeded + 1)); // Polis hook M4 (docs/hooks.md)
  					GCOLOR.UI().border().render(r, x1-2, x1+2, Y1, Y2);
  					
  					
@@ -130,7 +130,7 @@
 -					FactionNPC f = g();
 -					if (DIP.get(f) != DIP.NEUTRAL())
 -						DIP.get(f).icon.render(r, X1, X2, Y1, Y2);
-+					Faction f = g(); // SOSGSGMP hook M4 (docs/hooks.md)
++					Faction f = g(); // Polis hook M4 (docs/hooks.md)
 +					if (DIP.get(FACTIONS.player(), f) != DIP.NEUTRAL())
 +						DIP.get(FACTIONS.player(), f).icon.render(r, X1, X2, Y1, Y2);
  				}
@@ -141,7 +141,7 @@
  			
  			boolean hovered = hoveredIs();
 -			FactionNPC f = g();
-+			Faction f = g(); // SOSGSGMP hook M4 (docs/hooks.md)
++			Faction f = g(); // Polis hook M4 (docs/hooks.md)
  			boolean selected = VIEW.world().UI.factions.openIs(f);
  			boolean active = f.capitolRegion() != null;
  			
@@ -150,7 +150,7 @@
  			
  			
 -			if (!RD.DIST().reachable(f)) {
-+			if (!menu.MpPlayers.reachable(f)) { // SOSGSGMP hook M4 (docs/hooks.md): a player by the trade rule (SOS-134)
++			if (!menu.MpPlayers.reachable(f)) { // Polis hook M4 (docs/hooks.md): a player by the trade rule (SOS-134)
  				OPACITY.O50.bind();
  				COLOR.BLACK.render(r, body(),-4);
  				OPACITY.unbind();
@@ -159,10 +159,10 @@
  		
  		private void bg(SPRITE_RENDERER r) {
 -			FactionNPC f = g();
-+			Faction f = g(); // SOSGSGMP hook M4 (docs/hooks.md)
++			Faction f = g(); // Polis hook M4 (docs/hooks.md)
  			
 -			double v = ROPINION.trust().get(f);
-+			double v = f instanceof FactionNPC ? ROPINION.trust().get((FactionNPC) f) : 1; // SOSGSGMP hook M4 (docs/hooks.md): no trust between players
++			double v = f instanceof FactionNPC ? ROPINION.trust().get((FactionNPC) f) : 1; // Polis hook M4 (docs/hooks.md): no trust between players
  			
  			COLOR c = cbad;
  			if (v < 1)
@@ -171,7 +171,7 @@
  		}
  		
 -		private FactionNPC g() {
-+		private Faction g() { // SOSGSGMP hook M4 (docs/hooks.md)
++		private Faction g() { // Polis hook M4 (docs/hooks.md)
  			return sorted.get(ier.get());
  		}
  		
@@ -180,13 +180,13 @@
  	}
  	
 -	void open(FactionNPC f, boolean shove) {
-+	void open(Faction f, boolean shove) { // SOSGSGMP hook M4 (docs/hooks.md)
++	void open(Faction f, boolean shove) { // Polis hook M4 (docs/hooks.md)
  
  		if (f != null) {
  			if (shove)
  				builder.set(sorted.indexOf(f));
 -			VIEW.world().UI.factions.open(f);
-+			if (f instanceof FactionNPC) // SOSGSGMP hook M4 (docs/hooks.md)
++			if (f instanceof FactionNPC) // Polis hook M4 (docs/hooks.md)
 +				VIEW.world().UI.factions.open((FactionNPC) f);
 +			else
 +				menu.MpPlayers.open(f);

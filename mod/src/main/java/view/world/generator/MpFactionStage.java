@@ -13,7 +13,7 @@ import snake2d.util.gui.GuiSection;
 import snake2d.util.gui.clickable.CLICKABLE;
 import snake2d.util.gui.renderable.RENDEROBJ;
 import snake2d.util.sets.ArrayList;
-import sosgsgmp.setup.TitlesMode;
+import polis.setup.TitlesMode;
 import util.data.GETTER;
 import util.gui.misc.GBox;
 import util.gui.misc.GButt;
@@ -26,7 +26,7 @@ import util.text.Dic;
 import view.ui.profile.UIProfile;
 
 /**
- * SOSGSGMP: the factions step's race and Customize Faction screens (setup-factions-step.md §2), with every player's
+ * Polis: the factions step's race and Customize Faction screens (setup-factions-step.md §2), with every player's
  * row beside them; a hot-join's pick shows them too (SOS-198). They are built as vanilla's StagePickRace and StageVisuals build theirs, from the same parts, but
  * without their Confirm: it runs WorldViewGenerator.set(), which goes on to vanilla's one-player capital stage.
  */

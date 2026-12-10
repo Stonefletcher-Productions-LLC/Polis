@@ -18,11 +18,11 @@ import snake2d.util.gui.clickable.CLICKABLE;
 import snake2d.util.gui.renderable.RENDEROBJ;
 import snake2d.util.sprite.SPRITE;
 import sosdet.game.deal.DealBook;
-import sosgsgmp.game.PlayerDeals;
-import sosgsgmp.session.PlayerTerms;
-import sosgsgmp.session.PlayerTerms.Kind;
-import sosgsgmp.session.PlayerTerms.Term;
-import sosgsgmp.session.TariffSteps;
+import polis.game.PlayerDeals;
+import polis.session.PlayerTerms;
+import polis.session.PlayerTerms.Kind;
+import polis.session.PlayerTerms.Term;
+import polis.session.TariffSteps;
 import util.colors.GCOLOR;
 import util.data.INT;
 import util.data.INT_O.INT_OE;
@@ -41,7 +41,7 @@ import world.WORLD;
 import world.map.regions.Region;
 
 /**
- * SOSGSGMP: the faction window's Diplomacy tab for another player (spec §6; SOS-76), laid out as vanilla's: its terms
+ * Polis: the faction window's Diplomacy tab for another player (spec §6; SOS-76), laid out as vanilla's: its terms
  * in its order, Offer and Demand with regions, resources and money (and how much each side has), vanilla's list of the
  * deal's parts beside them, then why it can't go yet and Propose (SOS-100). Protector and Vassal carry the tribute rate
  * set below them (SOS-73). The terms not built between players are greyed out with the reason; Cancel All Agreements

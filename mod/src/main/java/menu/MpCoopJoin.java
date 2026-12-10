@@ -2,13 +2,13 @@ package menu;
 
 import java.util.Locale;
 
-import sosgsgmp.game.EnginePlay;
-import sosgsgmp.game.WorldSetupAdapter;
-import sosgsgmp.session.SetupSession;
-import sosgsgmp.session.WorldResync;
+import polis.game.EnginePlay;
+import polis.game.WorldSetupAdapter;
+import polis.session.SetupSession;
+import polis.session.WorldResync;
 
 /**
- * SOSGSGMP: co-op's join while the game runs (spec §5 Co-op), a returning player's or a new one's, once per frame from
+ * Polis: co-op's join while the game runs (spec §5 Co-op), a returning player's or a new one's, once per frame from
  * {@link MpPlay}. On the host, a PC that asks is answered in a popup. On Accept, once nothing else holds the game (a
  * campaign save, a battle, an assault, a desync), the host picks a step no PC can have passed and every PC holds there;
  * at that step the host's whole game goes to every PC as the co-op resync, the newcomer's too, and every PC loads it
@@ -96,7 +96,7 @@ final class MpCoopJoin implements MpJoinAsk.Answer {
 			return;
 		closePopup();
 		String name = setup.joinAsk();
-		setup.answerJoin(accept ? null : sosgsgmp.lobby.Refusal.DECLINED);
+		setup.answerJoin(accept ? null : polis.lobby.Refusal.DECLINED);
 		log.line("co-op: " + name + (accept ? " may join" : " turned away"));
 		if (!accept) {
 			phase = Phase.IDLE;

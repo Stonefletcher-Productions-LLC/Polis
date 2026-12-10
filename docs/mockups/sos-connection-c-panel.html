@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Session wizard and in-game panel — Songs of Syx style</title>
+<style>
+  :root{
+    --gold:#d9b76b; --gold-bright:#f4d795; --gold-dim:#a98f57;
+    --body:#c6b487; --faint:#8d7c55; --line:#7a6237; --line-soft:rgba(122,98,55,.55);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:#050403;color:var(--body);
+    font-family:Georgia,"Palatino Linotype","Book Antiqua",serif}
+  .wrap{width:1180px;margin:0 auto;padding:28px 0 40px}
+  .doc-head{margin:0 2px 6px}
+  .doc-head .tag{font-size:10px;letter-spacing:3px;color:var(--gold-dim);text-transform:uppercase;font-family:"Bahnschrift","Segoe UI",sans-serif}
+  .doc-head h1{margin:6px 0 4px;font-size:26px;font-weight:400;letter-spacing:.5px;color:#e7d3a4}
+  .doc-head p{margin:0;font-size:13px;color:#9a8a63}
+  .label{display:flex;align-items:center;gap:10px;margin:22px 2px 7px;
+    font-size:10.5px;letter-spacing:2.6px;text-transform:uppercase;color:#7c6c48;font-family:"Bahnschrift","Segoe UI",sans-serif}
+  .label b{color:var(--gold);font-weight:600}
+  .label i{flex:1;height:1px;background:linear-gradient(90deg,#4a3d24,transparent)}
+
+  .screen{position:relative;width:1180px;overflow:hidden;border-radius:2px;
+    background:#070604;border:1px solid #2a2316}
+  .backdrop{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;
+    filter:sepia(.8) saturate(1.35) brightness(.74) contrast(1.04)}
+  .screen::before{content:"";position:absolute;inset:0;z-index:1;
+    background:
+      radial-gradient(80% 70% at 50% 45%, rgba(4,4,3,.56) 0%, rgba(4,4,3,.84) 62%, rgba(2,2,2,.95) 100%),
+      linear-gradient(180deg, rgba(3,3,2,.86), rgba(3,3,2,.34) 22%, rgba(3,3,2,.4) 78%, rgba(2,2,1,.94))}
+  .inside{position:absolute;inset:0;padding:16px 34px 14px;display:flex;flex-direction:column;z-index:2}
+
+  .top{display:flex;align-items:center;justify-content:center;position:relative;height:46px}
+  .top .back{position:absolute;right:0;top:2px;font-size:19px;color:var(--gold);letter-spacing:1px}
+  .title{display:flex;align-items:center;gap:14px;font-size:22px;letter-spacing:11px;color:var(--gold-bright);
+    text-shadow:0 2px 0 rgba(0,0,0,.8), 0 0 22px rgba(217,183,107,.22)}
+  .title .f{font-size:11px;letter-spacing:0;color:var(--gold);opacity:.9}
+  .rule{position:relative;height:1px;background:linear-gradient(90deg,transparent,var(--line) 12%,var(--line) 88%,transparent)}
+  .rule::before,.rule::after{content:"❖";position:absolute;top:-7px;font-size:9px;color:var(--line);background:#0a0906;padding:0 4px}
+  .rule::before{left:-4px}.rule::after{right:-4px}
+  .subrule{height:1px;background:linear-gradient(90deg,transparent,rgba(122,98,55,.35) 20%,rgba(122,98,55,.35) 80%,transparent);margin-top:3px}
+
+  .body{flex:1;min-height:0;padding-top:14px}
+  h4{margin:0 0 2px;font-size:11.5px;letter-spacing:3.2px;color:var(--gold);font-weight:400;text-transform:uppercase}
+  .note{font-size:11.5px;color:var(--faint);margin:0 0 10px;line-height:1.5}
+  .field{display:grid;grid-template-columns:92px 1fr;align-items:center;gap:10px;margin-bottom:8px}
+  .field label{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--gold-dim);font-family:"Bahnschrift","Segoe UI",sans-serif}
+  .input{height:26px;border:1px solid #6f5a33;background:rgba(0,0,0,.42);display:flex;align-items:center;
+    padding:0 9px;font-size:12.5px;color:#e8d5a4;box-shadow:inset 0 1px 6px rgba(0,0,0,.6)}
+  .input .ph{color:#7e6d47}
+  .btn{display:inline-flex;align-items:center;justify-content:center;height:29px;padding:0 16px;
+    border:1px solid #8a6f3d;background:linear-gradient(180deg,rgba(64,51,26,.35),rgba(10,9,6,.25));
+    color:var(--gold-bright);font-size:11px;letter-spacing:2.4px;text-transform:uppercase;
+    font-family:Georgia,serif;user-select:none;white-space:nowrap}
+  .btn.primary{border-color:var(--gold);box-shadow:inset 0 0 14px rgba(217,183,107,.14)}
+  .btn.small{height:22px;padding:0 9px;font-size:9px;letter-spacing:1.8px}
+  .btn.wide{width:100%}
+  .check{display:flex;align-items:center;gap:8px;font-size:11.5px;color:#b8a276;margin:2px 0 0}
+  .box{width:12px;height:12px;border:1px solid #7a6237;background:rgba(0,0,0,.4);position:relative}
+  .box.on::after{content:"❖";position:absolute;inset:-4px 0 0 0;text-align:center;font-size:10px;color:var(--gold-bright)}
+
+  .plate{display:flex;align-items:center;gap:14px;border:1px solid var(--line-soft);
+    background:linear-gradient(180deg,rgba(40,32,16,.4),rgba(8,7,4,.5));padding:10px 14px}
+  .thumb{width:104px;height:58px;flex:0 0 104px;border:1px solid #6f5a33;overflow:hidden;background:#0a0906}
+  .thumb img{width:100%;height:100%;object-fit:cover;filter:sepia(.7) brightness(.85)}
+  .plate .name{font-size:17px;letter-spacing:2.5px;color:var(--gold-bright)}
+  .plate .meta{font-size:11px;color:var(--faint);margin-top:3px}
+  .plate .right{margin-left:auto}
+
+  .steps{display:flex;align-items:center;justify-content:center;gap:26px;margin:14px 0 4px;
+    font-size:10.5px;letter-spacing:2.6px;text-transform:uppercase;color:#6f603f}
+  .steps .on{color:var(--gold-bright)}
+  .steps .done{color:var(--gold-dim)}
+  .steps .f{font-size:9px;margin-right:6px}
+  .cols{display:grid;grid-template-columns:1fr 1px 1fr;gap:24px}
+  .vrule{background:linear-gradient(180deg,transparent,var(--line-soft),transparent)}
+  .foot{margin-top:auto;padding-top:8px;border-top:1px solid rgba(122,98,55,.35);
+    display:flex;align-items:center;gap:14px;font-size:10.5px;color:#7e6d47}
+  .foot .right{margin-left:auto}
+
+  /* in-game panel */
+  .game{height:520px}
+  .center{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:2}
+  .panel{width:660px;border:1px solid var(--line-soft);background:linear-gradient(180deg,rgba(12,10,6,.82),rgba(6,5,3,.9));
+    box-shadow:0 30px 70px rgba(0,0,0,.7), inset 0 0 40px rgba(0,0,0,.6)}
+  .panel .ph{position:relative;display:flex;align-items:center;justify-content:center;height:44px}
+  .panel .ph .t{display:flex;align-items:center;gap:12px;font-size:17px;letter-spacing:8px;color:var(--gold-bright)}
+  .panel .ph .t .f{font-size:9px;letter-spacing:0;color:var(--gold);opacity:.9}
+  .panel .ph .x{position:absolute;right:12px;top:10px;font-size:15px;color:var(--gold)}
+  .panel .pb{padding:10px 20px 14px}
+  .sync{display:flex;align-items:center;gap:10px;padding:7px 10px;border-top:1px solid rgba(122,98,55,.4);
+    border-bottom:1px solid rgba(122,98,55,.4);font-size:11px;letter-spacing:1.6px;color:#cdb887;text-transform:uppercase}
+  .sync .ok{color:#9fd3a6}
+  .sync .right{margin-left:auto;color:#7e6d47;letter-spacing:1px}
+  .prow{display:flex;align-items:center;gap:10px;padding:6px 2px;border-bottom:1px solid rgba(122,98,55,.2);font-size:12.5px}
+  .prow .sw{width:9px;height:9px;transform:rotate(45deg);border:1px solid rgba(0,0,0,.6)}
+  .prow .name{color:#e2c78e;letter-spacing:.6px}
+  .prow .tag{font-size:9px;letter-spacing:1.6px;text-transform:uppercase;color:#7e6d47}
+  .prow .ping{margin-left:auto;font-size:10.5px;color:#8d7c55}
+  .row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}
+  .row.two{grid-template-columns:1fr 1fr}
+  .addr{font-size:10.5px;color:#7e6d47;line-height:1.7;margin-top:10px;letter-spacing:.6px}
+
+  .notes{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:20px}
+  .note-box{border:1px solid #2a2316;padding:12px 14px;background:rgba(20,16,9,.5)}
+  .note-box h5{margin:0 0 6px;font-size:10px;letter-spacing:2.4px;text-transform:uppercase;color:var(--gold-dim);font-weight:400}
+  .note-box p{font-size:11.5px;color:#a99a72;line-height:1.55;margin:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="doc-head">
+    <div class="tag">Stonefletcher · mockup</div>
+    <h1>Session wizard and in-game panel</h1>
+    <p>Same gold-on-black language. “Concord” is a sample name only.</p>
+  </div>
+
+  <!-- C -->
+  <div class="label"><b>C</b> Three steps: save, session, invite <i></i></div>
+  <div class="screen" style="height:640px">
+    <img class="backdrop" src="E:\Other_DevWork\SoSMP\SOSGSGMP\docs\mockups\assets\menu-frieze.jpg" alt="">
+    <div class="inside">
+      <div class="top">
+        <div class="title"><span class="f">❖</span> MULTIPLAYER <span class="f">❖</span></div>
+        <div class="back"><span>‹</span> BACK</div>
+      </div>
+      <div class="rule"></div>
+
+      <div class="steps">
+        <span class="done"><span class="f">❖</span>1 · Save</span>
+        <span class="on"><span class="f">❖</span>2 · Session</span>
+        <span><span class="f">❖</span>3 · Invite</span>
+      </div>
+
+      <div class="body">
+        <div class="cols" style="margin-top:10px">
+          <div>
+            <h4>The city you are opening</h4>
+            <div class="note">Pick a different save to start from another city.</div>
+            <div class="plate">
+              <div class="thumb"><img src="E:\Other_DevWork\SoSMP\SOSGSGMP\docs\mockups\assets\menu-frieze.jpg" alt=""></div>
+              <div>
+                <div class="name">MP-HAVENBROOK</div>
+                <div class="meta">Day 214 · 12:41 · 2 players · 3 regions</div>
+              </div>
+              <div class="right"><button class="btn small">Change</button></div>
+            </div>
+            <div class="note" style="margin-top:12px">Your friends will load this city when they join. Nothing in your own saves is changed.</div>
+          </div>
+          <div class="vrule"></div>
+          <div>
+            <h4>How it runs</h4>
+            <div class="note">Everyone plays the same settlement.</div>
+            <div class="field"><label>Your name</label><div class="input">Alex</div></div>
+            <div class="field"><label>Password</label><div class="input"><span class="ph">optional</span></div></div>
+            <div class="field"><label>Max players</label><div class="input">8</div></div>
+            <div class="check"><span class="box on"></span> Pause the city while someone joins</div>
+            <div style="height:12px"></div>
+            <div class="field"><label>Port</label><div class="input">27183</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="foot" style="gap:12px">
+        <button class="btn">Back</button>
+        <span class="right" style="display:flex;align-items:center;gap:12px">
+          <span class="quill" style="color:#7e6d47">Step 3 shows the invite code and your friends.</span>
+          <button class="btn primary">Next</button>
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- D -->
+  <div class="label"><b>D</b> In game — Esc → Multiplayer <i></i></div>
+  <div class="screen game">
+    <img class="backdrop" src="E:\Other_DevWork\SoSMP\SOSGSGMP\docs\mockups\assets\menu-frieze.jpg" alt="">
+    <div class="center">
+      <div class="panel">
+        <div class="ph">
+          <div class="t"><span class="f">❖</span> MULTIPLAYER <span class="f">❖</span></div>
+          <div class="x">✕</div>
+        </div>
+        <div class="rule" style="margin:0 14px"></div>
+        <div class="pb">
+          <div class="sync">
+            <span class="ok">◆</span> Synced · tick 12,340 · 25×
+            <span class="right">next check 12,370</span>
+          </div>
+          <div class="prow"><span class="sw" style="background:#c8752f"></span><span class="name">Alex</span><span class="tag">host</span><span class="ping">12 ms</span></div>
+          <div class="prow"><span class="sw" style="background:#6f8fbe"></span><span class="name">Rockette</span><span class="ping">48 ms</span></div>
+          <div class="prow"><span class="sw" style="background:#7fa070"></span><span class="name">Tom</span><span class="ping">61 ms</span></div>
+          <div class="row">
+            <button class="btn small">Invite</button>
+            <button class="btn small">Copy code</button>
+            <button class="btn small">Pause</button>
+          </div>
+          <div class="row two">
+            <button class="btn small">Save the city</button>
+            <button class="btn small">End session</button>
+          </div>
+          <div class="addr">
+            Direct 192.168.1.24:27183 · Radmin 26.14.8.99:27183 · Code QK4-9W2<br>
+            Everyone needs Concord 0.6.0
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <div class="note-box">
+      <h5>C — the wizard</h5>
+      <p>Hosting is the only path that needs settings, so it gets its own step. The save is shown as a plate, not a list row, and the invite is a separate page: code, friends, done. Nothing like the single join form.</p>
+    </div>
+    <div class="note-box">
+      <h5>D — the in-game panel</h5>
+      <p>Uses the pause-menu darkness with gold rules. The sync line is honest: “synced” for the tick fingerprint, with the next full state check named beside it. Player colours are banner diamonds, not modern dots.</p>
+    </div>
+  </div>
+</div>
+</body>
+</html>

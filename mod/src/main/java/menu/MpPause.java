@@ -1,15 +1,15 @@
 package menu;
 
 import game.GAME;
-import sosgsgmp.game.EnginePlay;
-import sosgsgmp.lobby.LobbyPlayer;
-import sosgsgmp.net.Message;
-import sosgsgmp.session.Pauses;
-import sosgsgmp.session.PauseSync;
-import sosgsgmp.session.SetupSession;
+import polis.game.EnginePlay;
+import polis.lobby.LobbyPlayer;
+import polis.net.Message;
+import polis.session.Pauses;
+import polis.session.PauseSync;
+import polis.session.SetupSession;
 
 /**
- * SOSGSGMP: the pause every PC shares (spec §4, SOS-110). Any player's pause or unpause goes through the host and sets
+ * Polis: the pause every PC shares (spec §4, SOS-110). Any player's pause or unpause goes through the host and sets
  * every PC's game speed, so any player can unpause, and the chat says who it was. Once per frame from {@link MpPlay},
  * between steps. In a battle every PC runs, the shared pause pauses the battle; a battle against NPCs keeps its own
  * pause, and while one runs a pause of the world waits for its end; after a battle or a load, every PC comes back to

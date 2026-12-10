@@ -7,7 +7,7 @@ import snake2d.util.gui.renderable.RENDEROBJ;
 import util.gui.misc.GButt;
 
 /**
- * SOSGSGMP: the owner's popup when another player asks to view their city (spec §10 Asking, SOS-82): Allow or Refuse.
+ * Polis: the owner's popup when another player asks to view their city (spec §10 Asking, SOS-82): Allow or Refuse.
  * No answer within 30 seconds counts as Refuse ({@link MpViews}). It never pauses the game.
  */
 final class MpViewAsk extends MpWindow {

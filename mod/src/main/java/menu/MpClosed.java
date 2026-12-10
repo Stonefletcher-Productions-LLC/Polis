@@ -3,13 +3,13 @@ package menu;
 import game.GAME;
 import snake2d.CORE;
 import snake2d.LOG;
-import sosgsgmp.game.EnginePlay;
-import sosgsgmp.game.WorldSetupAdapter;
-import sosgsgmp.session.SetupSession;
+import polis.game.EnginePlay;
+import polis.game.WorldSetupAdapter;
+import polis.session.SetupSession;
 import util.gui.misc.GButt;
 
 /**
- * SOSGSGMP: the window when the session closed under this PC's player in play and no other window says so (spec §11
+ * Polis: the window when the session closed under this PC's player in play and no other window says so (spec §11
  * Host disconnect): the host disconnected or closed the game, the host removed or dropped this PC, or a stream broke.
  * It shows the session's reason once, ends the engine and stops the game, as {@link MpGone}'s Return to the last save
  * does, and offers the main menu. Every other end of the session ends the engine with its own window (Return to the
@@ -37,7 +37,7 @@ final class MpClosed {
 		ended = true;
 		game.endSession();
 		GAME.SPEED.speedSet(0);
-		LOG.ln("SOSGSGMP: the session ended under this player: " + setup.closedReason());
+		LOG.ln("Polis: the session ended under this player: " + setup.closedReason());
 		MpPrompt.show(setup.closedReason() + "\nThe session has ended.",
 				new GButt.ButtPanel("Main menu") {
 					@Override

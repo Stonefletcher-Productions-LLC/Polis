@@ -7,12 +7,12 @@ import game.faction.FACTIONS;
 import game.faction.Faction;
 import game.faction.diplomacy.DIP;
 import sosdet.game.deal.DealBook;
-import sosgsgmp.game.PlayerDeals;
-import sosgsgmp.lobby.LobbyPlayer;
-import sosgsgmp.session.SetupSession;
+import polis.game.PlayerDeals;
+import polis.lobby.LobbyPlayer;
+import polis.session.SetupSession;
 
 /**
- * SOSGSGMP: the playtest log's diplomacy and trade lines (owner, 2026-10-27). It runs between steps, a few times a
+ * Polis: the playtest log's diplomacy and trade lines (owner, 2026-10-27). It runs between steps, a few times a
  * second from {@link MpLog}, and only reads. It writes a line for each proposal when it opens and when it is answered,
  * for each change of a treaty or tariff between two players, and for each change of a player's region count or
  * overlord. The first look writes the state as it stands, so a log that starts at a resume has its baseline.

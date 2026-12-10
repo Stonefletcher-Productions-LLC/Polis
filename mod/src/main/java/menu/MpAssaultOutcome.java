@@ -12,7 +12,7 @@ import sosdet.game.siege.AssaultTerms;
 import util.gui.misc.GButt;
 
 /**
- * SOSGSGMP: how the assault on a player's capital ended, for the attacker and the defender (spec §9; SOS-92 C):
+ * Polis: how the assault on a player's capital ended, for the attacker and the defender (spec §9; SOS-92 C):
  * information only. After a taken throne the attacker chooses in {@link MpAssaultTerms} (step D).
  */
 final class MpAssaultOutcome extends MpWindow {

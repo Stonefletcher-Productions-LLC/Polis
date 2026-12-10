@@ -2,15 +2,15 @@ package menu;
 
 import snake2d.LOG;
 import sosdet.DesyncHold;
-import sosgsgmp.game.EnginePlay;
-import sosgsgmp.lobby.LobbyPlayer;
-import sosgsgmp.session.SetupSession;
-import sosgsgmp.session.WorldResync;
+import polis.game.EnginePlay;
+import polis.lobby.LobbyPlayer;
+import polis.session.SetupSession;
+import polis.session.WorldResync;
 import util.gui.misc.GButt;
 import view.main.VIEW;
 
 /**
- * SOSGSGMP: the desync window (spec §11 World desyncs, SOS-59). When the engine holds every PC at a world desync, every
+ * Polis: the desync window (spec §11 World desyncs, SOS-59). When the engine holds every PC at a world desync, every
  * player sees which player's world differs; the host chooses Resync (its world goes to every PC, each keeping its own
  * city, and play continues) or Save and exit (the same resync, then a campaign save on every PC, and the session ends;
  * SOS-68); the others wait. Once per frame from {@link MpPlay}, between steps. The window is vanilla's full-screen
@@ -50,7 +50,7 @@ final class MpDesync {
 		if (r != null)
 			pending = r;
 		if (setup.isHost() && shown == null && pending == null && engine.battle() == null && engine.holdForUncarve())
-			LOG.ln("SOSGSGMP: a gone player's city-state comes off the map: every PC holds for it");
+			LOG.ln("Polis: a gone player's city-state comes off the map: every PC holds for it");
 		DesyncHold h = engine.desyncHold();
 		if (h != null && h != shown) {
 			shown = h;
@@ -64,12 +64,12 @@ final class MpDesync {
 			} else if (engine.battle() != null) { // a battle recovers by itself (spec §8 Desyncs): no window, no choice
 				message = null;
 				resyncChosen = setup.isHost();
-				LOG.ln("SOSGSGMP: the battle desynced at step " + h.desyncStep + ": every PC reloads the host's battle");
+				LOG.ln("Polis: the battle desynced at step " + h.desyncStep + ": every PC reloads the host's battle");
 			} else if (setup.isHost() && setup.coop() && setup.dropIfDesyncing(h.pc)) {
 				// co-op (spec §5 Co-op): a PC that keeps desyncing is dropped, and every PC left reloads the host's game
 				message = null;
 				resyncChosen = true;
-				LOG.ln("SOSGSGMP: PC " + h.pc + " desynced again at step " + h.desyncStep + ": dropped; every other PC resyncs");
+				LOG.ln("Polis: PC " + h.pc + " desynced again at step " + h.desyncStep + ": dropped; every other PC resyncs");
 			} else {
 			String part = setup.coop() ? engine.desyncCityPart() : null; // co-op: the shared city's part, as this PC saw it
 			String title = part == null ? "The world desynced" : "The shared city desynced (" + part + ")";
@@ -89,7 +89,7 @@ final class MpDesync {
 		}
 		if (setup.isHost() && resyncChosen && !resyncSent && shown != null && engine.step() == shown.holdStep) {
 			if (shown.edit())
-				LOG.ln("SOSGSGMP: un-carved region " + engine.uncarveGone() + " at step " + shown.holdStep);
+				LOG.ln("Polis: un-carved region " + engine.uncarveGone() + " at step " + shown.holdStep);
 			setup.resync(engine.worldResyncSave());
 			resyncSent = true;
 		}
@@ -107,7 +107,7 @@ final class MpDesync {
 		if (pending == null)
 			return;
 		if (engine.step() > pending.step()) {
-			LOG.ln("SOSGSGMP: a world resync for step " + pending.step() + " came at step " + engine.step() + "; dropped");
+			LOG.ln("Polis: a world resync for step " + pending.step() + " came at step " + engine.step() + "; dropped");
 			pending = null;
 			return;
 		}
@@ -116,7 +116,7 @@ final class MpDesync {
 		long t = System.nanoTime();
 		engine.worldResyncLoad(pending);
 		resyncedStep = pending.step();
-		LOG.ln("SOSGSGMP: world resync loaded at step " + resyncedStep + " in " + (System.nanoTime() - t) / 1_000_000 + " ms");
+		LOG.ln("Polis: world resync loaded at step " + resyncedStep + " in " + (System.nanoTime() - t) / 1_000_000 + " ms");
 		pending = null;
 		if (engine.desyncHold() == null && shown != null) { // a co-op join's resync comes with no hold or window of its own
 			shown = null;

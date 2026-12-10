@@ -6,12 +6,12 @@ import java.util.List;
 import game.faction.FACTIONS;
 import sosdet.Applied;
 import sosdet.ArmyOrder;
-import sosgsgmp.game.EnginePlay;
-import sosgsgmp.log.Recorder;
-import sosgsgmp.log.SameLine;
+import polis.game.EnginePlay;
+import polis.log.Recorder;
+import polis.log.SameLine;
 
 /**
- * SOSGSGMP: the engine's applied ring and army decisions ring (SOSDET 0022, E1 and E2; SOS-249), read between steps a
+ * Polis: the engine's applied ring and army decisions ring (SOSDET 0022, E1 and E2; SOS-249), read between steps a
  * few times a second (reading allocates; the rings hold seconds). Every entry goes into the recorder at its own step;
  * the rare kinds are lines of the playtest log every PC writes alike: a world, military or diplomacy command (ids {@value #WORLD_COMMANDS} to {@value #LAST_WORLD_COMMAND})
  * and an army's creation, siege or disband. A command's line leaves out whether it was skipped: that is not the same

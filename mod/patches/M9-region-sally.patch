@@ -6,7 +6,7 @@ index b3840aa..be052d8 100644
  		s.addRelBody(0, DIR.S, GFrame.separator(sep));
  		mi = new PlayMilitary(g, w);
  		s.addRelBody(0, DIR.S, mi);
-+		s.addRelBody(0, DIR.S, new menu.MpSiegeRow(g, sep)); // SOSGSGMP hook M9 (docs/hooks.md)
++		s.addRelBody(0, DIR.S, new menu.MpSiegeRow(g, sep)); // Polis hook M9 (docs/hooks.md)
  		s.addRelBody(0, DIR.S, GFrame.separator(sep));
  		
  		s.addRelBody(0, DIR.S, new PlayReligion(g, w));
