@@ -16,6 +16,11 @@ public final class Cosmetic {
         return ThreadLocalRandom.current().nextInt(max);
     }
 
+    /** Same odds as RND.oneIn, including the game's always-true case for values at or below one. */
+    public static boolean oneIn(int odds) {
+        return odds <= 1 || rInt(odds) == odds - 1;
+    }
+
     /** 0 to d, like {@code RND.rFloat(d)}. */
     public static float rFloat(double d) {
         return (float) (ThreadLocalRandom.current().nextFloat() * d);

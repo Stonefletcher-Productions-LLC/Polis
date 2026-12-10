@@ -104,7 +104,7 @@ public enum Field {
     BOOST_CLP(Shape.BOOST),
     /** {@code RAID_SECURITY} on the city's population class, as raiders' ransom reads it. */
     RAID_SECURITY(Shape.ONE),
-    /** Whether the city may build barracks ({@code BARRACKS.reqs.passes}): a raider takes interest only then. */
+    /** Whether the city may build any military trainer: a raider takes interest only then. */
     BARRACKS_UNLOCKED(Shape.ONE),
     /** The proximity toll boost on the city's citizens, as the toll on the player's trade reads it. */
     PROXIMITY_TOLL(Shape.ONE),
@@ -122,7 +122,9 @@ public enum Field {
      * Every PC draws every human's capital from it, its own included. A field of one value at the end: a report saved
      * before it (a frozen human's) reads 0 ({@link CityReport#fromBytes}).
      */
-    CAPITAL_WALLS(Shape.ONE);
+    CAPITAL_WALLS(Shape.ONE),
+    /** City guard strength used to compute the faction's offensive power. */
+    GUARD_POWER(Shape.ONE);
 
     public final Shape shape;
 

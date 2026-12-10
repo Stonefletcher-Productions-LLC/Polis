@@ -18,7 +18,7 @@ final class PlanRecord {
 
     /** The furniture item indices a furnisher can hold (one byte per tile in {@code MapDataF}). */
     private static final int MAX_ITEM = 255;
-    /** The wall bits of {@code ConstructionData.dWall}, V71.44. */
+    /** The wall bits of {@code ConstructionData.dWall}, V71.94. */
     private static final int MAX_WALL_BITS = 0xFF;
 
     final int blueprint;

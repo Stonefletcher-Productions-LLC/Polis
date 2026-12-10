@@ -4,7 +4,7 @@ import sosdet.ai.CmdReader;
 import sosdet.ai.CmdWriter;
 
 /**
- * The contents of a saved blueprint ({@code SavedPrints.SavedPrint}, V71.44) as a command argument (ADR 0003): a print
+ * The contents of a saved blueprint ({@code SavedPrints.SavedPrint}, V71.94) as a command argument (ADR 0003): a print
  * lives in the issuer's profile, which no other PC has, so it travels in the command. Game-free, so the codec is tested
  * on its own.
  *

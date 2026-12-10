@@ -125,7 +125,7 @@ public final class GameCity {
             return MethodHandles.lookup().unreflect(m);
         } catch (ReflectiveOperationException | RuntimeException e) {
             throw new IllegalStateException("SOSDET: no method " + owner.getName() + "." + name
-                    + "(FilePutter) in this game build (SOSDET supports Songs of Syx V71, build 71.44)", e);
+                    + "(FilePutter) in this game build (SOSDET supports Songs of Syx V71, build 71.94)", e);
         }
     }
 
@@ -166,7 +166,7 @@ public final class GameCity {
             return f;
         } catch (ReflectiveOperationException | RuntimeException e) {
             throw new IllegalStateException("SOSDET: no field " + owner.getName() + "." + name
-                    + " in this game build (SOSDET supports Songs of Syx V71, build 71.44)", e);
+                    + " in this game build (SOSDET supports Songs of Syx V71, build 71.94)", e);
         }
     }
 

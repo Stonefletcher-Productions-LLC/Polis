@@ -7,7 +7,7 @@ package sosdet.game.cmd;
  */
 final class PlanTiles {
 
-    /** The bits of the room data that hold the planned doorways ({@code ConstructionData.dWall}, V71.44). */
+    /** The bits of the room data that hold the planned doorways ({@code ConstructionData.dWall}, V71.94). */
     private static final int WALL_SHIFT = 4;
     private static final int WALL_MASK = 0xFF;
 

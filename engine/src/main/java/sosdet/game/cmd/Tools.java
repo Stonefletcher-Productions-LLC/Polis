@@ -68,7 +68,7 @@ public final class Tools {
     private static final int UNROADIFY = -3;
     private static final int NOT_A_COMMAND = Integer.MIN_VALUE;
 
-    /** The bottom bar's road matching tool and its undo: anonymous classes of V71.44's {@code Options}. */
+    /** The bottom bar's road matching tool and its undo: anonymous classes of V71.94's {@code Options}. */
     private static final String ROADIFY_CLASS = "view.sett.ui.bottom.Options$6";
     private static final String UNROADIFY_CLASS = "view.sett.ui.bottom.Options$5";
     private static final String HOME_ODD_CLASS = "view.sett.ui.home.UIHomeOdd";
@@ -241,7 +241,7 @@ public final class Tools {
         set(fConvert, SETT.JOBS().roads, convert);
         setInt(fFood, foodTool, food);
         try {
-            // PlacableMultiTool.place, V71.44
+            // PlacableMultiTool.place, V71.94
             tool.finishChecking(area);
             if (tool.isPlacable(area, type) != null) {
                 return true;
@@ -313,7 +313,7 @@ public final class Tools {
 
     /**
      * Build on an area room: the issuer's plan rebuilt in the shared room placer, then created if it still has no problem
-     * at this step ({@code SFrame}'s create action, V71.44); skipped on every PC alike otherwise. This PC's own plan is
+     * at this step ({@code SFrame}'s create action, V71.94); skipped on every PC alike otherwise. This PC's own plan is
      * recorded first and rebuilt after the steps; its wall material and wall options go back at once.
      */
     private static boolean applyRoomBuild(CmdReader r) {
@@ -353,7 +353,7 @@ public final class Tools {
         }
     }
 
-    /** {@code UIHomeAssign.settingSet}, V71.44: a house, or a house still under construction. */
+    /** {@code UIHomeAssign.settingSet}, V71.94: a house, or a house still under construction. */
     private static boolean applyHomeAssign(CmdReader r) {
         int tx = r.i();
         int ty = r.i();
@@ -380,7 +380,7 @@ public final class Tools {
         return false;
     }
 
-    /** {@code UIRoomRaceAssign.place}, V71.44. */
+    /** {@code UIRoomRaceAssign.place}, V71.94. */
     private static boolean applyWorkGroups(CmdReader r) {
         int tx = r.i();
         int ty = r.i();
@@ -402,7 +402,7 @@ public final class Tools {
         return true;
     }
 
-    /** {@code UIHomeOdd.place}, V71.44, from the issuer's cursor; the issuer's tool gets the moved cursor back. */
+    /** {@code UIHomeOdd.place}, V71.94, from the issuer's cursor; the issuer's tool gets the moved cursor back. */
     private static boolean applyHomeOdd(CmdReader r) {
         int tx = r.i();
         int ty = r.i();
@@ -444,7 +444,7 @@ public final class Tools {
     // ------------------------------------------------------------------ the tools' own loops and targets
 
     /**
-     * {@code PlacableFixedTool.click}, V71.44, from the footprint's first tile: every tile checked, then every tile
+     * {@code PlacableFixedTool.click}, V71.94, from the footprint's first tile: every tile checked, then every tile
      * placed. False when the footprint no longer fits (a held button's repeat, or the map changed), on every PC alike.
      * {@code PlacableFixed.init} is left out: a placer that overrides it (the mass copier's) is set up by its caller.
      */
@@ -587,7 +587,7 @@ public final class Tools {
     }
 
     /**
-     * The bottom bar's road matching ({@code Options$6}) and its undo ({@code Options$5}), V71.44: anonymous classes
+     * The bottom bar's road matching ({@code Options$6}) and its undo ({@code Options$5}), V71.94: anonymous classes
      * the engine can't construct, so their two lines here. Sets {@code floorundernot} on each tile that differs.
      */
     private static PlacableMulti roadMatching(boolean notUnder) {
@@ -667,18 +667,18 @@ public final class Tools {
 
     // ------------------------------------------------------------------ the issuer's tool options (reflection)
 
-    /** {@code JobBuildRoads.convert}, V71.44: the road tool's "convert existing roads" button. */
+    /** {@code JobBuildRoads.convert}, V71.94: the road tool's "convert existing roads" button. */
     static Field roadConvert() {
         return field(JobBuildRoad.JobBuildRoads.class, "convert");
     }
 
-    /** {@code gi} of the forage tool ({@code JobClears.food.placer()}), V71.44: the crop it marks, -1 for all. */
+    /** {@code gi} of the forage tool ({@code JobClears.food.placer()}), V71.94: the crop it marks, -1 for all. */
     private static Field foodFilter() {
         return field(SETT.JOBS().clearss.food.placer().getClass(), "gi");
     }
 
     /**
-     * A private field of the game, V71.44. Resolved per use, not once at start-up: a tool command is a rare UI action,
+     * A private field of the game, V71.94. Resolved per use, not once at start-up: a tool command is a rare UI action,
      * and this class's static initializer must not touch game classes (the menu's script scan runs it).
      */
     static Field field(Class<?> c, String name) {
@@ -687,7 +687,7 @@ public final class Tools {
             f.setAccessible(true);
             return f;
         } catch (NoSuchFieldException e) {
-            throw new IllegalStateException("SOSDET: no field " + c.getName() + "." + name + " (game V71.44 expected)", e);
+            throw new IllegalStateException("SOSDET: no field " + c.getName() + "." + name + " (game V71.94 expected)", e);
         }
     }
 

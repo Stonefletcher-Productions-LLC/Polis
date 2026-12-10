@@ -33,6 +33,7 @@ RUNS = ROOT / "build" / "rig" / "runs"
 HOST_LOG = ROOT / "build" / "rig" / "inst" / "1" / "songsofsyx" / "sosdet-rig" / "ai-host.log"
 SAVES = pathlib.Path(os.environ["APPDATA"]) / "songsofsyx" / "saves" / "saves"  # as rig.py's
 MOGUS = "Mogus-72-19f86f1e048-47002c-0-121c.save"
+SHORT_CITY = "SOSDET-River-Kings.save"  # River Kings from the 71.94 installation (see rig/README.md)
 EVERY = 300  # steps between expected hashes
 FORMATS = {"ai": ("src/main/java/sosdet/ai/AiLog.java", "FORMAT_VERSION"),
            "hash": ("src/main/java/sosdet/hash/HashLog.java", "FORMAT_VERSION")}
@@ -42,10 +43,10 @@ SCENARIOS = [
     ("field", "field --copies 3 --speeds 5,7,10 --steps 36000",
      "field --copies 3 --speeds 5,7,10 --steps 3000", True),
     ("assault", "city --save %s --copies 3 --speeds 5,7,7 --steps 36000" % MOGUS,
-     "city --save %s --copies 3 --speeds 5,7,7 --steps 6000" % MOGUS, True),
+     "city --save %s --copies 3 --speeds 5,7,7 --steps 6000" % SHORT_CITY, True),
     ("ownworld", "city --save %s --copies 3 --speeds 5,7,7 --steps 108000 --no-invade --follow --world-resync 3000"
                  " --cmds @rig\\cmds\\m3.txt" % MOGUS,
-     "city --save %s --copies 3 --speeds 5,7,7 --steps 6000 --no-invade --follow --world-resync 1500" % MOGUS, False),
+     "city --save %s --copies 3 --speeds 5,7,7 --steps 6000 --no-invade --follow --world-resync 1500" % SHORT_CITY, False),
     ("mapbattle", "city --save %s --copies 2 --speeds 5,7 --steps 36000 --no-invade --engage 900"
                   " --cmds \"wbesiegenear 0 stronger\"" % MOGUS, None, True),
 ]

@@ -26,13 +26,13 @@ final class PathWorkers {
     /** Runs every queued job and empties the queue. Returns how many jobs ran. */
     int run(PathQueue q) {
         int n = q.queued();
-        if (n == 0) {
-            return 0;
-        }
         try {
+            if (n == 0) {
+                return q.runLargeJobs();
+            }
             if (n == 1) {
                 q.run(0, SHARES);
-                return 1;
+                return 1 + q.runLargeJobs();
             }
             start();
             waiter = Thread.currentThread();
@@ -54,7 +54,7 @@ final class PathWorkers {
                 failure = null;
                 throw new IllegalStateException("SOSDET: a path job failed on a path thread", f);
             }
-            return n;
+            return n + q.runLargeJobs();
         } finally {
             q.clear();
         }

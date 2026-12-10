@@ -13,8 +13,8 @@ body:
     id: syx-build
     attributes:
       label: Songs of Syx build
-      description: The version in the game's main menu. Polis is built for V71, build 71.44.
-      placeholder: 71.44
+      description: The version in the game's main menu. Polis is built for V71, build 71.94.
+      placeholder: 71.94
     validations:
       required: true
 

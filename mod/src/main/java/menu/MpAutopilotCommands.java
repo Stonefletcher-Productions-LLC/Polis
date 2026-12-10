@@ -25,6 +25,9 @@ import init.resources.RESOURCES;
 import init.trade.TR;
 import init.trade.TRADABLE;
 import init.trade.TRADE_TYPE;
+import init.type.CRIME_PUNISHMENTS;
+import init.type.HCLASS_RACE;
+import init.type.HTYPES;
 import settlement.entity.ENTITY;
 import settlement.entity.humanoid.Humanoid;
 import settlement.main.SETT;
@@ -32,7 +35,7 @@ import settlement.room.home.house.HomeInstance;
 import settlement.room.main.Room;
 import settlement.stats.STATS;
 import snake2d.CORE;
-import snake2d.PathTile;
+import snake2d.pathing.PathTile;
 import snake2d.util.datatypes.DIR;
 import snake2d.util.sets.LIST;
 import sosdet.Engine;
@@ -345,6 +348,8 @@ final class MpAutopilotCommands {
 		}
 		case "pop":
 			return "population " + STATS.POP().POP.data().get(null);
+		case "justice":
+			return justice();
 		case "target":
 			target = Integer.parseInt(a[1]);
 			return "acting on " + other().name + " (slot " + target + ")";
@@ -1347,4 +1352,33 @@ final class MpAutopilotCommands {
 	private static String clean(String s) {
 		return s == null ? "" : s.replace('"', '\'').replace('\\', '/').replace('\n', ' ');
 	}
+
+	private static String justice() {
+		var people = HCLASS_RACE.clP();
+		int crimes = 0;
+		int caught = 0;
+		int pardonedByCurrentLaw = 0;
+		for (var crime : STATS.LAW().crimes) {
+			crimes += crime.occurence().history(people).getPeriodSum(-16, 0);
+			caught += crime.caught().history(people).getPeriodSum(-16, 0);
+			for (Race race : RACES.all()) {
+				if (crime.punishment(crime.crime.cl, race).punish == CRIME_PUNISHMENTS.PARDON()) {
+					var group = HCLASS_RACE.clP(race, crime.crime.cl);
+					pardonedByCurrentLaw += crime.occurence().history(group).getPeriodSum(-16, 0);
+				}
+			}
+		}
+		int onDuty = 0;
+		for (Div division : GAME.ARMIES().player().divisions()) {
+			if (SETT.ROOMS().GUARD.activeDuty.is(division)) {
+				onDuty++;
+			}
+		}
+		return "last 16 days: crimes " + crimes + ", caught " + caught + ", covered by current pardons " + pardonedByCurrentLaw
+				+ ", divisions on guard duty " + onDuty + ", guards " + STATS.POP().pop(HTYPES.GUARD())
+				+ ", guard coverage " + Math.round(100 * SETT.ENV().map.GUARD.stat().data().getD(null)) + "%"
+				+ ", stockade occupied " + SETT.ROOMS().STOCKADE.punishUsed() + "/" + SETT.ROOMS().STOCKADE.punishTotal()
+				+ ", prison occupied " + SETT.ROOMS().PRISON.punishUsed() + "/" + SETT.ROOMS().PRISON.punishTotal();
+	}
+
 }

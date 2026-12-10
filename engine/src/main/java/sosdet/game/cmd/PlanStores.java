@@ -15,7 +15,7 @@ import snake2d.util.sets.Bitmap1D;
 
 /**
  * The game side of {@link PlanStash}: the shared tile stores that hold the room placer's plan, read and written as raw
- * arrays (V71.44: {@code RoomsMap.roomI}, {@code MapRoomData.Data.dataI}, and {@code MapDataF}'s furniture bytes and
+ * arrays (V71.94: {@code RoomsMap.roomI}, {@code MapRoomData.Data.dataI}, and {@code MapDataF}'s furniture bytes and
  * bits). Their setters can't be used: {@code RoomsMap.set} and {@code clear} throw on a mismatch and wipe the other
  * stores. The fields are resolved once per session, the arrays again whenever the game's room stores change (a new
  * game); a lift reads them per tile without allocating.
@@ -141,7 +141,7 @@ final class PlanStores {
         return SETT.ROOMS().placement.placer;
     }
 
-    /** The placer's plan: a singleton room of the hidden blueprint {@code _PLACEMENT} (V71.44, package-private). */
+    /** The placer's plan: a singleton room of the hidden blueprint {@code _PLACEMENT} (V71.94, package-private). */
     static Room.RoomInstanceImp instance() {
         return (Room.RoomInstanceImp) SETT.ROOMS().placement.embryo;
     }
@@ -162,12 +162,12 @@ final class PlanStores {
         rooms = r;
     }
 
-    /** {@code MapRoomData.Data}, package-private in V71.44: the class of {@code ROOMS.data}. */
+    /** {@code MapRoomData.Data}, package-private in V71.94: the class of {@code ROOMS.data}. */
     private static Class<?> dataClass() {
         try {
             return Class.forName("settlement.room.main.MapRoomData$Data", false, RoomsMap.class.getClassLoader());
         } catch (ClassNotFoundException e) {
-            throw new IllegalStateException("SOSDET: no class settlement.room.main.MapRoomData$Data (game V71.44 expected)",
+            throw new IllegalStateException("SOSDET: no class settlement.room.main.MapRoomData$Data (game V71.94 expected)",
                     e);
         }
     }

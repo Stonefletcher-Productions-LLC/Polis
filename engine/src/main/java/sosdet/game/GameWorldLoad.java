@@ -76,7 +76,9 @@ public final class GameWorldLoad {
     /** Saved and loaded with only the world's events ({@link StepParts#worldEvent}): the city's are each PC's own. */
     private static final String EVENTS_KEY = "EVENTS";
 
-    private static final String VERSION = " (SOSDET supports Songs of Syx V71, build 71.44)";
+    private static final String VERSION = " (SOSDET supports Songs of Syx V71, build 71.94)";
+    private static final Field GAME_INSTANCE = field(GAME.class, "game");
+    private static final Field SAVE_VERSION = field(GAME.class, "version");
     private static final Field SMAP = field(GameSaver.class, "smap");
     private static final Method SECTION_LOAD = method(Savable.class, "load", FileGetter.class);
     private static final Method SECTION_SAVE = method(Savable.class, "save", FilePutter.class);
@@ -132,7 +134,23 @@ public final class GameWorldLoad {
      * own part of the player faction meanwhile, and is deleted after.
      */
     public static void load(Path save, Path scratch) {
-        layoutSavers();
+        // This partial snapshot and the scratch data are written by the running build, even in an old campaign.
+        int original = GAME.version();
+        try {
+            Object owner = GAME_INSTANCE.get(null);
+            SAVE_VERSION.setInt(owner, game.VERSION.VERSION);
+            try {
+                loadCurrentSnapshot(save, scratch);
+            } finally {
+                SAVE_VERSION.setInt(owner, original);
+            }
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException("SOSDET: cannot select the world snapshot's save version" + VERSION, e);
+        }
+    }
+
+    private static void loadCurrentSnapshot(Path save, Path scratch) {
+        layoutSavers(true);
         Player p = FACTIONS.player();
         FilePutter keep = new FilePutter(scratch, KEEP_BYTES);
         save(p.credits(), keep);
@@ -182,7 +200,7 @@ public final class GameWorldLoad {
      * each PC's own draws (found by a probe in the S3 smoke run).
      */
     public static void save(Path file) {
-        layoutSavers();
+        layoutSavers(false);
         try {
             @SuppressWarnings("unchecked") // GameSaver.before and .all are ArrayListGrower<Savable>
             LIST<Savable> before = (LIST<Savable>) BEFORE.get(GAME.saver());
@@ -629,16 +647,19 @@ public final class GameWorldLoad {
      * (goods and trade through {@code TR.MAP()}, for one), and a PC that hasn't saved since it loaded has none
      * (SOS-38, found by the M3 smoke test). Only the header savers run; the list's other sections hold state.
      */
-    private static void layoutSavers() {
+    private static void layoutSavers(boolean readingSnapshot) {
         try {
             @SuppressWarnings("unchecked") // GameSaver.before is an ArrayListGrower<Savable>
             LIST<Savable> before = (LIST<Savable>) BEFORE.get(GAME.saver());
-            FilePutter headers = new GameCodec(1 << 22).hashBegin();
+            GameCodec headers = new GameCodec(1 << 22);
             for (int i = 0; i < before.size(); i++) {
                 Savable s = before.get(i);
                 Class<?> owner = s.getClass().getEnclosingClass();
                 if (owner == DataO.class || owner == RMAPS.class) {
-                    SECTION_SAVE.invoke(s, headers);
+                    SECTION_SAVE.invoke(s, headers.hashBegin());
+                    if (readingSnapshot) {
+                        SECTION_LOAD.invoke(s, headers.reader(headers.written()));
+                    }
                 }
             }
         } catch (IllegalAccessException | InvocationTargetException e) {

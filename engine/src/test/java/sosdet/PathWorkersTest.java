@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 class PathWorkersTest {
 
     /** Records which share ran each job; job {@code failing} throws. */
-    private static final class Jobs implements PathQueue {
+    private static class Jobs implements PathQueue {
         final int[] share;
         final int[] runs;
         final int failing;
@@ -59,6 +59,30 @@ class PathWorkersTest {
             }
         } finally {
             w.shutdown();
+        }
+    }
+
+    @Test
+    void settlementWideJobsRunOnceOnTheCallingThreadAfterEveryPath() {
+        Thread simulation = Thread.currentThread();
+        PathWorkers workers = new PathWorkers();
+        try {
+            for (int n : new int[] {0, 1, 7}) {
+                Jobs jobs = new Jobs(n, -1) {
+                    @Override
+                    public int runLargeJobs() {
+                        assertEquals(simulation, Thread.currentThread());
+                        for (int run : runs) {
+                            assertEquals(1, run);
+                        }
+                        return 2;
+                    }
+                };
+                assertEquals(n + 2, workers.run(jobs));
+                assertEquals(0, jobs.queued);
+            }
+        } finally {
+            workers.shutdown();
         }
     }
 

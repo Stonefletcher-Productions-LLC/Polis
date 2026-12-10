@@ -29,7 +29,7 @@ import view.main.VIEW;
  */
 public final class GameResync {
 
-    private static final String VERSION = " (SOSDET supports Songs of Syx V71, build 71.44)";
+    private static final String VERSION = " (SOSDET supports Songs of Syx V71, build 71.94)";
     private static final Method SAVE = method(GameSaver.class, "save", FilePutter.class);
     private static final Field PUTTER_OBJECT = field(FilePutter.class, "object");
     private static final Field PUTTER_BUFFER = field(FilePutter.class, "buffer");

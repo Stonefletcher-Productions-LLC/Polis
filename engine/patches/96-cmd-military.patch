@@ -10,45 +10,37 @@ diff -ru -U2 a/game/battle/Army.java b/game/battle/Army.java
  		if (ordered.removeOrdered(replacer) == -1)
  			throw new RuntimeException();
  		int oi = ordered.indexOf(toBeReplaced);
-diff -ru -U2 a/game/battle/div/DivInfo.java b/game/battle/div/DivInfo.java
---- a/game/battle/div/DivInfo.java	2025-11-22 08:36:34.000000000 +0500
-+++ b/game/battle/div/DivInfo.java	2026-11-18 14:40:21.878686100 +0500
-@@ -52,6 +52,8 @@
- 	
+diff --git a/game/battle/div/DivInfo.java b/game/battle/div/DivInfo.java
+--- a/game/battle/div/DivInfo.java
++++ b/game/battle/div/DivInfo.java
+@@ -54,4 +54,6 @@
  	@Override
  	public void menSet(int am) {
 +		if (sosdet.game.cmd.Military.menSet(div, am)) // SOSDET: the player's division size is a command (ADR 0002)
 +			return;
  		if (div.army() == GAME.ARMIES().player()) {
  			SETT.BATTLE().info.clearTargets();
- 			
-@@ -76,6 +78,8 @@
- 	
+@@ -78,4 +80,6 @@
  	@Override
  	public void trainingSet(StatTraining e, double d) {
 +		if (sosdet.game.cmd.Military.trainingSet(div, e, d)) // SOSDET: the player's division training is a command (ADR 0002)
 +			return;
- 		trains[e.room.INDEX_TRAINING].setD(d);
+ 		trains[e.room.INDEX_TRAINING] = d;
  	}
- 	
-@@ -100,6 +104,8 @@
- 	
+@@ -102,4 +106,6 @@
  	@Override
  	public void raceSet(Race race) {
 +		if (sosdet.game.cmd.Military.raceSet(div, race)) // SOSDET: the player's division race is a command (ADR 0002)
 +			return;
  		int men = men();
  		menSet(0);
- 		raceI = race.index;
-@@ -194,6 +200,8 @@
- 
+@@ -202,4 +208,6 @@
  	@Override
  	public void bannerISet(int bannerI) {
 +		if (sosdet.game.cmd.Military.bannerSet(div, bannerI)) // SOSDET: the player's division banner is a command (ADR 0002)
 +			return;
  		symbolI = bannerI;
  	}
- 
 diff -ru -U2 a/settlement/battle/ArmyTrainingInfo.java b/settlement/battle/ArmyTrainingInfo.java
 --- a/settlement/battle/ArmyTrainingInfo.java	2026-06-17 10:48:04.000000000 +0500
 +++ b/settlement/battle/ArmyTrainingInfo.java	2026-11-18 14:40:21.882676800 +0500

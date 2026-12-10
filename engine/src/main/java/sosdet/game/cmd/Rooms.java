@@ -278,7 +278,7 @@ public final class Rooms {
                 try {
                     max = ((Number) STATION_MAX_PREP.invoke(ins)).doubleValue();
                 } catch (ReflectiveOperationException e) {
-                    throw new IllegalStateException("SOSDET: StationInstance.maxPrep failed (V71.44 expected)", e);
+                    throw new IllegalStateException("SOSDET: StationInstance.maxPrep failed (V71.94 expected)", e);
                 }
                 invoke(STATION_SET_PREPARED, ins, max);
                 return true;
@@ -1079,7 +1079,7 @@ public final class Rooms {
         try {
             return Class.forName(name, false, Rooms.class.getClassLoader());
         } catch (ClassNotFoundException e) {
-            throw new IllegalStateException("SOSDET: no game class " + name + " (V71.44 expected)", e);
+            throw new IllegalStateException("SOSDET: no game class " + name + " (V71.94 expected)", e);
         }
     }
 
@@ -1089,7 +1089,7 @@ public final class Rooms {
             m.setAccessible(true);
             return m;
         } catch (NoSuchMethodException e) {
-            throw new IllegalStateException("SOSDET: no method " + c.getName() + "." + name + " (V71.44 expected)", e);
+            throw new IllegalStateException("SOSDET: no method " + c.getName() + "." + name + " (V71.94 expected)", e);
         }
     }
 
@@ -1099,7 +1099,7 @@ public final class Rooms {
             f.setAccessible(true);
             return f;
         } catch (NoSuchFieldException e) {
-            throw new IllegalStateException("SOSDET: no field " + c.getName() + "." + name + " (V71.44 expected)", e);
+            throw new IllegalStateException("SOSDET: no field " + c.getName() + "." + name + " (V71.94 expected)", e);
         }
     }
 

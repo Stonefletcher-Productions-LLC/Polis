@@ -8,7 +8,7 @@
 **One city, tick for tick.** Play Songs of Syx with friends: two to eight players run one settlement together, and everyone sees the same city.
 
 [![Status: beta](https://img.shields.io/badge/status-beta-d9b76b?style=flat-square&labelColor=0b0906)](#known-limits)
-[![Songs of Syx: V71, build 71.44](https://img.shields.io/badge/songs%20of%20syx-V71%20%C2%B7%2071.44-a98f57?style=flat-square&labelColor=0b0906)](#what-you-need)
+[![Songs of Syx: V71, build 71.94](https://img.shields.io/badge/songs%20of%20syx-V71%20%C2%B7%2071.94-a98f57?style=flat-square&labelColor=0b0906)](#what-you-need)
 [![Players: 2 to 8](https://img.shields.io/badge/players-2%20to%208-d9b76b?style=flat-square&labelColor=0b0906)](#start-a-game)
 [![Platforms: Windows, Linux, macOS](https://img.shields.io/badge/platform-windows%20%C2%B7%20linux%20%C2%B7%20macOS-a98f57?style=flat-square&labelColor=0b0906)](#what-you-need)
 
@@ -81,7 +81,7 @@ The game checks periodically that the shared state still matches. A difference c
 
 | | |
 | --- | --- |
-| **Game** | Songs of Syx V71, **build 71.44**, on Steam |
+| **Game** | Songs of Syx V71, **build 71.94**, on Steam |
 | **Mod** | **Polis** — one item, one entry in the launcher. Everything it needs is inside it |
 | **Version** | The same Polis build on every PC. The lobby shows a shared file code and refuses a PC that differs |
 | **System** | Windows, Linux (Steam Deck too) or macOS, through Steam |
