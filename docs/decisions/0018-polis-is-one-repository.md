@@ -30,7 +30,7 @@ Upstream collaboration has ended. The co-op fork of SOSDET is ours alone: its `m
 - **Two `gradle.properties`.** Gradle reads only the root project's, so `engine/gradle.properties` is inert. Both carry the same SSL line; the root one is the one that counts.
 - **Blast radius.** An engine change and its mod-side adapter can now land in one commit and one review, which is why the split existed for review discipline; that discipline is now a PR convention, not a repository boundary.
 - **Licensing.** Unchanged: the engine is MIT (`engine/LICENSE`, `engine/THIRD-PARTY-NOTICES.md`), the game's source lines in both patch sets remain Gamatron AB's under its modding licence.
-- **Docs.** `AGENTS.md`, `README.md`, this ADR and `docs/plan/build-setup.md` describe the single build. Older ADRs, `docs/archive/`, `docs/plan/HANDOFF.md` and the Workshop upload notes still mention the two repositories as history; `tools/twopc.py` and `tools/view11.py` still take `--mods-from` for the engine's built mod folder.
+- **Docs.** `AGENTS.md`, `README.md`, this ADR and `docs/plan/build-setup.md` describe the single build. Older ADRs and `docs/archive/` preserve the two-repository history. The two-PC tools accept a built Polis checkout with `--mods-from` and stage its `build/mod/Polis` folder.
 
 ## Options rejected
 

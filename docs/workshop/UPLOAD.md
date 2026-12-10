@@ -62,7 +62,7 @@ At the SteamCMD prompt:
 workshop_build_item "E:\Other_DevWork\SoSMP\SOSGSGMP\docs\workshop\workshop_build.mod.vdf"
 ```
 
-The template starts at `visibility "3"` (unlisted). That is deliberate: the second PC can subscribe from the item link while the item is not public, and it keeps a half-published item out of the Workshop lists. Private (`2`) would not work for that second account, because only the owner can see a private item.
+The template updates existing item `3853740725` with `visibility "3"` (unlisted). Check both values before uploading. That is deliberate: the second PC can subscribe from the item link while the item is not public, and it keeps a half-published item out of the Workshop lists. Private (`2`) would not work for that second account, because only the owner can see a private item.
 
 ## 4a. Replacing the content without SteamCMD
 
@@ -128,8 +128,8 @@ The owner's rule (2026-12-10): **the item stays unlisted (visibility 3) until th
 
 - the co-op-only split is finished (slices 1–11 of `docs/plan/polis-split.md` merged);
 - the README and Workshop text describe the final build, with no "in progress" notes;
-- the final build passes a two-PC session (host + join, a save, a resume, a desync resync);
-- the depot M12 check (`UIGoodsExport`/`UIGoodsImport`) passes in that session;
+- the final build passes a two-PC session (host + join, a save, a resume, a desync resync). Record both PCs' lobby codes and logs. Have the guest pan, open a panel and place a shared order, and record which actions feel delayed;
+- both players can open the shared city's import and export depots and observe the same price after one player changes it (the former M12 overlap);
 - the item page carries the final title, description, preview and tags.
 
 Until then, keep `visibility "3"` in the build file and on the item page. The second PC can still subscribe from the item link while it is unlisted.

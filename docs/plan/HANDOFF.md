@@ -43,6 +43,7 @@ Updated 2026-12-10: after the co-op-only split. This file is the one place for t
 
 ## 4. Known issues
 
+- **9 December co-op playtest.** Stock tallies differed at steps 141450 and 280050 on the pre-split build. Both reports were diagnostic and both resyncs completed. During the same session two host frames took 12.455 s and 10.380 s while the guest waited 11.8 s and 10.0 s. The logs have no timestamps for a guest click and the corresponding panel opening. Recheck panel response separately from shared build orders in the two-PC beta session. The release checklist is in [Workshop verification](../workshop/UPLOAD.md#6-verify-with-two-pcs).
 - **The sally's battle is generated inside the step:** about 11.7 s on the host that every PC waits for (batch 8's B8F; no card).
 - **Steam:** an `Assert( !IsLocked() )` dump now and then on the host as a PC joins (18 between 2026-11-16 and 2026-11-22); nothing seen breaks.
 - **High speeds:** SOS-90 keeps the lockstep windows at half a second of real time at every speed. Two PCs over Radmin held 25x at 400 steps/s, with about 1,000 steps/s to spare, in the runs of 2026-10-31. 250×, and 25× in a late-game city, run only as fast as the slowest PC.
