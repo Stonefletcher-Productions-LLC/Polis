@@ -64,6 +64,18 @@ workshop_build_item "E:\Other_DevWork\SoSMP\SOSGSGMP\docs\workshop\workshop_buil
 
 The template starts at `visibility "3"` (unlisted). That is deliberate: the second PC can subscribe from the item link while the item is not public, and it keeps a half-published item out of the Workshop lists. Private (`2`) would not work for that second account, because only the owner can see a private item.
 
+## 4a. Replacing the content without SteamCMD
+
+Once the item exists, the Steamworks API can replace its content, preview, title and description through the running Steam client, which needs no password and no Steam Guard code. It is how the co-op-only build was published on 2026-12-10:
+
+- start an update on the item ([`ISteamUGC::StartItemUpdate`](https://partner.steamgames.com/doc/api/ISteamUGC)),
+- `setItemContent` to the absolute path of `build\mod\Polis` (the folder, not the jar),
+- `setItemPreview` to `docs\assets\polis-workshop.jpg`,
+- `setItemTitle` and `setItemDescription` from `polis-description.txt` (UTF-8, under 8,000 characters),
+- `submitItemUpdate` and wait for `onSubmitItemUpdate` to report `OK`.
+
+The item's visibility is not touched, so it stays unlisted. SteamCMD is still the way to create a new item, and the account must own the item for either route.
+
 ## 5. Set the item page
 
 On the item page (Steam may take a minute to show a new item). If Steam says the account must accept the Workshop Legal Agreement, accept it on the item page before the item can go public:
