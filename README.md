@@ -203,7 +203,7 @@ Polis is a fork of **[SoS GSG MP](https://github.com/FighterX2500/SOSGSGMP) by F
 
 The co-op approach follows **Tim Robinson's [Syx Multiplayer](https://github.com/timjrobinson/songs-of-syx-multiplayer)**, itself a port of **RimWorld Multiplayer** by Zetrith and contributors. The lockstep design, the command window and the desync reporting all come from that lineage.
 
-Songs of Syx is by **Gamatron AB**. Polis is made with the developer's permission, is free, and must not be sold. Our own code is under the **MIT licence** ([LICENSE](LICENSE)), with FighterX2500's copyright notice kept. The game's source lines in the patches remain the game developer's.
+Songs of Syx is by **Gamatron AB**. Polis is made with the developer's permission, is free, and must not be sold. Our own code is under the **MIT licence** ([LICENSE](LICENSE), with the scope and the game's rights in [NOTICE](NOTICE.md)), with FighterX2500's copyright notice kept. The game's source lines in the patches remain the game developer's.
 
 Polis is an unofficial mod, not affiliated with Gamatron AB.
 
