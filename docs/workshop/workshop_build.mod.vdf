@@ -20,9 +20,7 @@
 // public; private (2) is visible only to the owner. Set 0 on the item page
 // when the pair is tested.
 //
-// Required items cannot be set in this file: the Workshop build file has no
-// key for them. After the first upload, open the Polis item page and set the
-// SOSDET item as a required item there.
+// Required items are not used: the engine ships inside this item.
 "workshopitem"
 {
 	"appid"			"1162750"
@@ -30,5 +28,5 @@
 	"contentfolder"		"E:\\Other_DevWork\\SoSMP\\SOSGSGMP\\build\\mod\\Polis"
 	"previewfile"		"E:\\Other_DevWork\\SoSMP\\SOSGSGMP\\docs\\assets\\polis-workshop.jpg"
 	"visibility"		"3"
-	"changenote"		"First release: Polis, the co-op split of SoS GSG MP. One shared city, tick for tick. Needs SOSDET."
+	"changenote"		"First release: Polis, shared-city co-op for Songs of Syx. One city on every PC, tick for tick; the engine ships inside."
 }
