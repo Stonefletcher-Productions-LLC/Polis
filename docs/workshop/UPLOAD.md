@@ -71,7 +71,7 @@ Once the item exists, the Steamworks API can replace its content, preview, title
 - start an update on the item ([`ISteamUGC::StartItemUpdate`](https://partner.steamgames.com/doc/api/ISteamUGC)),
 - `setItemContent` to the absolute path of `build\mod\Polis` (the folder, not the jar),
 - `setItemPreview` to `docs\assets\polis-workshop.jpg`,
-- `setItemTitle` and `setItemDescription` from `polis-description.txt` (UTF-8, under 8,000 characters),
+- `setItemTitle` from the title in `polis-item.txt` and `setItemDescription` from the matching UTF-8 body in `polis-description.txt`,
 - `submitItemUpdate` and wait for `onSubmitItemUpdate` to report `OK`.
 
 The item's visibility is not touched, so it stays unlisted. SteamCMD is still the way to create a new item, and the account must own the item for either route.
@@ -85,7 +85,7 @@ On the item page (Steam may take a minute to show a new item). If Steam says the
 - **Required items:** leave empty. There is no engine item any more.
 - Visibility: keep unlisted until the verification below passes, then set public.
 - Language: English.
-- Tags: pick what the item page offers for Songs of Syx. At least **Mod**; add **Multiplayer** if it is offered. Check on the item page rather than guessing a tag that the game does not define.
+- Tags: the Songs of Syx catalog offered no multiplayer category on 10 December 2026. The beta uses an empty tag list. Recheck the available categories before public release.
 - Change note: the first entry in the changelog below.
 
 ### 5a. Setting the title and description from this PC
@@ -110,7 +110,7 @@ Do this before changing visibility.
 1. On both PCs, subscribe to the item from its link and wait for Steam to finish downloading. Restart Steam or the game if the launcher does not list it.
 2. In the launcher, enable **Polis**. It is the only entry: there is no engine mod to enable, and enabling a separate SOSDET item as well would make the game refuse multiplayer.
 3. Start the game. If the two PCs have different builds, the game says so at start-up or the lobby refuses the joining PC.
-4. On one PC choose Multiplayer, create lobby, choose the difficulty and map options, then create Steam lobby, or create (Direct IP) for an IP game. On the other, choose join through Steam or join by IP.
+4. On one PC choose Multiplayer → create lobby, then **host a game on Steam** or **host a game (direct IP)**. On the other, choose **join through Steam** or **join by IP**.
 5. In the lobby, compare the **Game files** code: the four characters after `Game files:` must be the same on both PCs. The joining PC is refused, with the difference named, if the code differs.
 6. On both PCs, open the newest play log in `%APPDATA%\songsofsyx\polis\logs` (on an upgraded install, `%APPDATA%\songsofsyx\sosgsgmp\logs` until the main menu moves it) and compare:
    - the `system:` line: the game build and `mods: Polis <version>` must match;
