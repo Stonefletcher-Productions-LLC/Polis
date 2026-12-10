@@ -1,121 +1,120 @@
-# SoS GSG MP
+<div align="center">
 
-Multiplayer for Songs of Syx V71 (build 71.44). Each player runs their own city-state on one shared world map, which keeps changing as it does in the vanilla game. Players meet each other and the NPC factions through diplomacy, trade and war, with real-time battles between players. It is built for a small group of friends, usually 2 or 3, in long sessions that are saved and resumed.
+<a href="https://stonefletcher.com"><img src="docs/assets/polis-hero.jpg" width="100%" alt="SoS: Polis — A Lockstep Multiplayer Mod, by Stonefletcher Productions."></a>
 
-The simulation runs in lockstep on every PC through the deterministic engine [SOSDET](https://github.com/FighterX2500/Songs-of-Syx-Deterministic-Engine), a separate mod that this one needs. The mod's name in the game's launcher is SOS GSG MP.
+# SoS: Polis
 
-**Status:** V1 Beta. All of v1's main features are built and play over Steam or direct IP; three players have played it together. Long tests and the performance targets are still open. What works and what's next: [Status](#status) below, and in more detail [docs/plan/HANDOFF.md](docs/plan/HANDOFF.md).
+*A Lockstep Multiplayer Mod*<br>
+**One city, tick for tick.** Shared-city co-op for Songs of Syx: two to eight players run one settlement together.
 
-## What it does
+[![Release](https://img.shields.io/github/v/release/Stonefletcher-Productions-LLC/Polis?label=release&style=flat-square&labelColor=0b0906&color=d9b76b)](https://github.com/Stonefletcher-Productions-LLC/Polis/releases/latest)
+[![Platform: Windows, Linux, macOS via Steam](https://img.shields.io/badge/platform-windows%20%C2%B7%20linux%20%C2%B7%20macOS%20via%20Steam-a98f57?style=flat-square&labelColor=0b0906)](#what-you-need)
+[![License: MIT](https://img.shields.io/badge/license-MIT-d9b76b?style=flat-square&labelColor=0b0906)](LICENSE)
+[![Made by Stonefletcher Productions](https://img.shields.io/badge/made%20by-Stonefletcher%20Productions-f4d795?style=flat-square&labelColor=0b0906)](https://stonefletcher.com)
 
-- **Lobby and setup:** a Multiplayer button in the main menu. The host creates a lobby over Steam or by IP, picks the map with vanilla's options, and every player picks a race, a faction and a capital location. NPC realms are generated around the players; each player then places their landing party. The lobby refuses a PC whose game files or mods differ from the host's, and says what differs.
-- **Living world:** instead of the classic setup, the host can build a vanilla world first; every player then settles a small city-state carved into its real map.
-- **One world, own cities:** every PC runs only its own city, with no delay, and the world map runs in lockstep on every PC. The world never reads a live city: it reads city reports and changes a city only through transactions applied exactly once.
-- **Diplomacy between players:** peace, trade, colleagues and alliance as proposals; money, goods and regions in a deal; vassals with a tribute rate, and protectors; free passage at peace. You open another player's window wherever you'd click an NPC.
-- **Trade between players:** each sells to the other in the market, as with an NPC, across any land at peace, with each player's own tariff on what the other sells them.
-- **War and real-time battles:** a declaration of war applies at once. When two players' armies meet, each player commands their own army on the battle map, with their own technology and bonuses, while everyone else watches. A siege of a player's region (not the capital) asks the defender to sally out or fall back. A siege of a player's capital shows the defender a popup and the days to the assault, and they can sally out at any time. When the wait ends the attacker can storm: a real-time assault every player watches, ending in Sack, Eliminate or Vassalage.
-- **Viewing a city:** ask to watch another player's city live; they allow or refuse. Your own city freezes until you close the view, then loads back where it stopped.
-- **Saves:** Save Campaign in the escape menu, the host's autosave, a save before every battle, and Quit or Exit saving first. The host resumes a campaign with Load Saved Lobby.
-- **Robustness:** a PC whose connection drops for a while, the host's too, connects again by itself, with nothing lost. A player whose game crashes or quits holds every PC at the same step, and the host goes on without them, freezes them, or returns to the last save. If the worlds ever split, the host chooses Resync (every PC takes the host's world and keeps its own city) or Save and exit.
-- **Joining and leaving:** a new player can join a running campaign after the host accepts, and a player can leave with Leave and freeze and come back later; their capital waits for them, protected.
-- **Pace:** the host sets the speed, and the slowest PC caps it for everyone. Menus, popups and prompts never pause the game.
-- **Chat and spectators:** one chat for every player, with wars, sieges and battles announced in it. An eliminated player stays in the session and watches.
-- **Routes:** in a new world, players who start 6 to 15 tiles apart get a direct road or sea crossing.
-- **Global events:** eclipses, comets, storms and similar events reach every city at the same step, and world news applies once.
-- **Session log:** every PC logs its session in `sosgsgmp/logs` in the game's data folder (see [Playing](#playing)), including every transfer of goods and money, for bug reports. Each joining PC also sends the host its logs, crash files and campaign saves; a player can turn that off.
+**[Download](https://github.com/Stonefletcher-Productions-LLC/Polis/releases/latest)** · [How it works](#one-city-tick-for-tick) · [What you need](#what-you-need) · [Start a game](#start-a-game) · [Known limits](#known-limits) · [Guides](#guides)
 
-The rules are in [docs/spec.md](docs/spec.md).
+</div>
 
-## Status
+> [!NOTE]
+> **Beta.** Polis is the Stonefletcher fork of FighterX2500's SOS GSG MP, being split to co-op only; the shared city is the whole product. That split is in progress in this repository, so the current build still carries the older separate-cities mode until it lands. Read the [split plan](docs/plan/polis-split.md) for where it stands.
 
-**Built** (merged, playtested with up to 3 players over Steam):
-- the lockstep engine (SOSDET), the lobby with its game-files check, the setup and the living world, Steam and direct IP, campaign saves and resume, disconnects, reconnecting after a lost connection, and desync recovery;
-- joining a running campaign, and leaving with Leave and freeze and coming back;
-- diplomacy between players: treaties, money, goods, regions, vassalage, passage;
-- trade between players, with tariffs, and direct routes in new worlds;
-- war between players, and real-time field battles with each side's commanders, deployment, retreat, spoils, the sally, allies, a speed vote and resync inside a battle;
-- battles against NPCs on their own clock, which other players can watch;
-- sieges of a player's capital: the wait, Sally out, the real-time assault, its outcomes and allied attackers;
-- viewing another player's city live;
-- chat, notifications, who paused, spectators, global events;
-- names and banners on every PC; other players' cursors on the maps and minimaps; a session log on every PC, sent to the host;
-- Windows, Linux (the Steam Deck too) and macOS.
+## One city, tick for tick
 
-**Still open:**
-- **Spec gaps:** debug mode isn't turned off in multiplayer, the code's lowest speed is 0.25× where spec §4 says 0.5×, and each attacker's own bonuses in an assault aren't built.
-- **Tests:** a 2-hour session, a 30-minute battle with 2,000 units per side, the 10,000-person city at 1x, a real 300 ms ping (emulated conditions passed), and a full session between a Mac and another PC over Steam. A join over Steam passed on 2026-11-22.
+<table>
+<tr>
+<td width="33%" valign="top">
 
-**Out of scope for v1:** anti-cheat, a world that runs without players, AI running a disconnected player's city, support for other mods (allowed when every player has them, but untested), later game versions, GOG and itch.io (spec §2).
+**One settlement, shared**
 
-## Playing
+There is one city. Every player builds it, staffs it and feeds it, and there is no second city to trade with or fight over.
 
-You need Songs of Syx V71, **build 71.44**, through Steam on Windows, Linux (the Steam Deck too) or macOS, and both mods: SOSDET and SOS GSG MP. Every player must have the same build of both. The lobby refuses a different game, SOSDET or mod build and says which one differs. If SOSDET is off, the game says so at start-up.
+</td>
+<td width="33%" valign="top">
 
-1. Close the game.
-2. Copy the `SOSDET` and `SOSGSGMP` folders into the `mods` folder in the game's data folder (create `mods` if it isn't there):
-   - Windows: `%APPDATA%\songsofsyx\mods`
-   - Linux: `~/.local/share/songsofsyx/mods`
-   - macOS: `~/Library/Application Support/songsofsyx/mods`
-3. Start the game. In the launcher's mod list, enable SOSDET and SOS GSG MP, with SOSDET above SOS GSG MP.
-4. The main menu now has a Multiplayer button.
+**Deterministic lockstep**
 
-- **Over Steam:** the players are Steam friends. The host chooses Multiplayer, Create Lobby, then "create Steam lobby"; the others choose "join through Steam", or accept the host's Steam invite anywhere in the main menu.
-- **By IP:** the host's TCP port 47510 must be reachable (a forwarded port, or a virtual LAN such as Radmin VPN, Tailscale or ZeroTier, with the host's address on it). The host chooses "create (Direct IP)"; the others choose "join by IP" with the host's address.
+Every PC runs the whole game. Only your clicks travel between them, and each click is applied on every PC at the same tick. Nothing is streamed, so the city never drifts apart.
 
-**On macOS**, Steam connects a Mac only through Valve's relays, never directly. On Apple Silicon the game runs under Rosetta, where Steam's direct connections crash it. Expect a little more delay than between two Windows PCs. A full session between a Mac and another PC over Steam is still to be tested.
+</td>
+<td width="33%" valign="top">
 
-With the mods disabled in the launcher, the game is vanilla again; neither mod changes the game folder.
+**Built for the game itself**
 
-## Building
+Polis drives the game's own settlement, UI and V71 build. It adds a lobby and a network, not a second simulation.
 
-You need:
-- a JDK 21 or newer (`JAVA_HOME` set). The commands below are for Windows, where development happens. On macOS or Linux, `./gradlew compileJava compileTestJava test` works too: first put `systemProp.javax.net.ssl.trustStoreType=PKCS12` in `~/.gradle/gradle.properties`, since the project's `Windows-ROOT` trust store exists only on Windows. `installMod` needs `APPDATA`, so there you copy the mod folder into the `mods` folder (see [Playing](#playing)) by hand;
-- Songs of Syx V71, build 71.44 (the build refuses any other);
-- SOSDET built first: by default the build reads `..\SOSDET\build\mod\SOSDET\V71\script\SOSDET.jar` (set `SOSDET_DIR` to change it). Build it with `gradlew.bat assemble` there ([SOSDET's README](https://github.com/FighterX2500/Songs-of-Syx-Deterministic-Engine#building)).
+</td>
+</tr>
+</table>
 
-Set `SOS_GAME_DIR` to the game folder, the one that holds `SongsOfSyx.jar`, then build:
+## What you need
 
-```
-set SOS_GAME_DIR=C:\Program Files (x86)\Steam\steamapps\common\Songs of Syx
-gradlew.bat build
-```
-
-The result is the mod folder `build\mod\SOSGSGMP`.
-
-| Command | What it does |
+| | |
 | --- | --- |
-| `gradlew.bat compileJava compileTestJava` | Fast check |
-| `gradlew.bat test` | Tests |
-| `gradlew.bat build` | Tests, the jar check and the mod folder |
-| `gradlew.bat installMod` | Copies the mod to `%APPDATA%\songsofsyx\mods\SOSGSGMP`; enable it in the launcher after SOSDET |
-| `gradlew.bat uninstallMod` | Removes it again |
+| **Game** | Songs of Syx V71, **build 71.44**, through Steam |
+| **Mods** | Both mods: **Polis** and the engine, **SOSDET**. The mod list must show SOSDET first |
+| **Versions** | The same build of both mods on every PC. The lobby shows a game-files code and refuses a PC whose game or mod files differ |
+| **System** | Windows, Linux (the Steam Deck too) or macOS, all through Steam |
+| **Players** | Two to eight |
 
-Two-PC tests: `python tools\twopc.py` plays a whole game by itself on this PC (the host) and on a second PC (the joiner). `python tools\collect.py --remote user@address` zips both PCs' logs and crash files.
+## Start a game
 
-No game files or game source are ever committed. The game jar is a compile-only dependency, and so is SOSDET's.
+1. **Match your installs.** Enable SOSDET, then Polis, in the launcher on every PC, with the same builds. One PC with different game or mod files is refused, and the lobby says which files differ.
+2. **Host.** Choose **Multiplayer → Create Lobby**, pick **Co-op** in the world row, then start a new city or load a saved co-op campaign. The host places the landing party; the joining PCs never land one.
+3. **Join.** Friends choose **Join**, through Steam or by the host's address, or accept the host's Steam invite anywhere in the main menu.
+4. **Play.** In game, **Esc → Multiplayer** holds the invites, the game-files code, the pause, the host's speed and quick save.
 
-## Layout
+<details>
+<summary><b>Playing over Steam or a direct address</b></summary>
+<br>
 
-| Path | Contents |
+**Over Steam.** The players are Steam friends. The host creates a Steam lobby; the others join through Steam, or accept the host's invite from the main menu. Steam connects the PCs, so there is nothing to forward. On macOS, Steam connects only through Valve's relays, so expect a little more delay than between two Windows PCs.
+
+**By address.** The host's TCP port **47510** must be reachable: a forwarded port, or a virtual LAN such as Radmin VPN, Tailscale or ZeroTier, with the host's address on it. The host uses the direct option in Create Lobby; the others join by that address.
+
+</details>
+
+<details>
+<summary><b>Joining a game already running</b></summary>
+<br>
+
+A player can ask to join a running city, including one who left or dropped earlier. After the same-files check, the host accepts or refuses. On accepting, every PC loads the host's game once, which pauses the city for a moment, and play carries on from the same tick with the newcomer in it.
+
+</details>
+
+<a name="known-limits"></a>
+
+<details>
+<summary><b>Known limits</b></summary>
+<br>
+
+- **Speed follows the slowest PC.** The host sets the pace, and the fastest PC still runs no faster than the slowest one. A slow PC slows the whole city, not just its own view.
+- **A join reloads every PC.** The city pauses for a moment while each PC loads the host's game, then resumes.
+- **Other mods are untested.** They are allowed when every player has them, but Polis is built and tested against vanilla V71 only.
+
+</details>
+
+## Guides
+
+| Guide | |
 | --- | --- |
-| `mod/src/main/java/` | The mod's code: the lobby, the network, the setup, the session and the game adapters |
-| `mod/src/test/java/` | Tests (JUnit 5) |
-| `mod/patches/` | The mod's small hooks into the game's own screens ([docs/hooks.md](docs/hooks.md)) |
-| `docs/` | The spec, the architecture, the decisions (ADRs), the plans and the hook list |
-| `tools/` | The two-PC test driver (`twopc.py`), the three-game test runners (`battles3.py`, `raid3.py`), the network-conditions runner (`netbase.py`) and the log collector |
-| `spikes/` | Throwaway experiments; never part of the build |
+| [Polis brand sheet](docs/brand/polis.md) | Title forms, tagline, palette and voice |
+| [The split plan](docs/plan/polis-split.md) | How this fork becomes co-op only |
+| [ADR 0013: Co-op, one shared city](docs/decisions/0013-coop-shared-city.md) | Why one city, and how the session runs it |
+| [Workshop release](docs/workshop/UPLOAD.md) | The two items, the upload and how to verify them |
+| [Our SOSDET fork](https://github.com/Stonefletcher-Productions-LLC/Songs-of-Syx-Deterministic-Engine) | The engine Polis builds and ships against |
 
-## Documentation
+## Credits
 
-- **What the mod must do:** [docs/spec.md](docs/spec.md), with its acceptance criteria (§15).
-- **Where it stands, what's next, and the milestones:** [docs/plan/HANDOFF.md](docs/plan/HANDOFF.md).
-- **How it is built:** [docs/architecture.md](docs/architecture.md), and the decisions in [docs/decisions/](docs/decisions/); for example why the engine is a separate project ([ADR 0004](docs/decisions/0004-engine-split.md)) and how battles, city viewing and assaults run in lockstep ([ADR 0003](docs/decisions/0003-battle-lockstep.md), [ADR 0006](docs/decisions/0006-lockstep-city-viewing-and-assaults.md)).
-- **Changes to the game's screens:** [docs/hooks.md](docs/hooks.md).
-- **Finished plans, spikes and test runs** (history, not kept up to date): [docs/archive/](docs/archive/).
-- **The coding rules, also for AI agents:** [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
+Polis is a fork of **[SOS GSG MP](https://github.com/FighterX2500/SOSGSGMP) by FighterX2500**, who built the multiplayer mod this one is cut down from. Our thanks to him for the original work and for making it available to build on.
 
-## Credits and permission
+The simulation runs through **SOSDET**, the deterministic engine by FighterX2500, shipped as a second mod. We fork it to carry the co-op work upstream does not have (the shared-city hash and the co-op pacing): [our SOSDET fork](https://github.com/Stonefletcher-Productions-LLC/Songs-of-Syx-Deterministic-Engine). The co-op approach follows **Tim Robinson's Syx Multiplayer**, itself a port of **RimWorld Multiplayer**.
 
-By FighterX2500. Songs of Syx is by Gamatron AB. The mod stays a mod that the game's own launcher loads, with the developer's permission; it is free and must not be sold.
+Our own code is under the **MIT licence** ([LICENSE](LICENSE)). The game's source lines in `mod/patches/` remain the game developer's. Songs of Syx is by **Gamatron AB**; its sources are used under the game's modding licence. Polis is an unofficial mod, not affiliated with Gamatron AB, and is free.
 
-License: MIT for this repository's own code ([LICENSE](LICENSE)). The game source lines in `mod/patches/` stay the game developer's, published with their permission. SOSDET has its own license (also MIT).
+<div align="center">
+<br>
+
+[stonefletcher.com](https://stonefletcher.com) · [GitHub](https://github.com/Stonefletcher-Productions-LLC) · [itch.io](https://stonefletcher-productions.itch.io/)
+
+</div>

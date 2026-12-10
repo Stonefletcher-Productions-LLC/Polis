@@ -1,0 +1,100 @@
+Title
+SoS: Polis — A Lockstep Multiplayer Mod
+
+Short description
+Polis is co-op for Songs of Syx: two to eight players run one settlement together, tick for tick, on every PC.
+
+Long description
+[h1]One city, tick for tick[/h1]
+
+Polis turns [i]Songs of Syx[/i] into a co-op game. Two to eight players found and run one settlement together, and every player sees and commands the same city. Nothing is streamed from a host: each PC runs the whole game, and the players' clicks are the only thing that travels between them.
+
+Polis is a fork of SoS GSG MP, cut down to the shared-city game. It needs SOSDET, the deterministic engine. They are separate items because the game loads each Workshop item as one mod folder.
+
+[b]Open source.[/b] Polis is open source under the MIT licence: [url=https://github.com/Stonefletcher-Productions-LLC/Polis]github.com/Stonefletcher-Productions-LLC/Polis[/url]. The engine fork is open source too: [url=https://github.com/Stonefletcher-Productions-LLC/Songs-of-Syx-Deterministic-Engine]github.com/Stonefletcher-Productions-LLC/Songs-of-Syx-Deterministic-Engine[/url].
+
+[h1]Deterministic lockstep, plainly[/h1]
+
+Every PC starts from the same save and simulates the same steps with the same random draws. Your click becomes a command with a step number. The host confirms the step, and every PC applies the command at that step, in the same order. Because only the commands travel, the city cannot drift apart through the network.
+
+Each PC hashes the city and the world every 30 steps. If the hashes differ, play stops and the window names the part that differs. The host can then send their game to everyone, so every PC holds the same city again and play can go on.
+
+[h1]What you do[/h1]
+
+[list]
+[*][b]Build one settlement.[/b] Every player can place rooms, plan work, set storage and trade, and every click lands on every PC at the same tick.
+[*][b]Share the clock.[/b] The host sets the speed; the slowest PC caps it for everyone. A menu or a popup never pauses the game.
+[*][b]Fight the world.[/b] The city's armies, its neighbours and the world map are the same on every PC.
+[*][b]Talk in one chat.[/b] One chat for the whole city, with the session's notices in it.
+[*][b]Save and resume.[/b] The host's Save Campaign writes the campaign; the host autosaves; Load Saved Lobby brings it back for the players who join.
+[*][b]Come and go.[/b] The host can accept a player into a running game, and a player who leaves or drops can come back. The city carries on without them meanwhile.
+[/list]
+
+[h1]You need[/h1]
+
+[list]
+[*][b]Songs of Syx V71, build 71.44[/b], on Steam, on Windows, Linux (the Steam Deck too) or macOS. Other builds are not supported.
+[*][b]Both Workshop items:[/b] SOSDET and Polis. Enable SOSDET first in the launcher, then Polis.
+[*][b]The same version of both mods on every PC[/b], in the same load order. The lobby refuses a PC whose game files or mods differ, and says what differs.
+[*][b]Two to eight players.[/b] The lobby allows up to 16; three players have played a full session.
+[/list]
+
+On a Mac with Apple Silicon the game runs under Rosetta and Steam uses Valve's relays only, so expect a little more delay.
+
+[h1]How to play[/h1]
+
+[list]
+[*]Subscribe to both items. In the launcher's mod list, enable SOSDET above Polis, then start the game.
+[*][b]Host:[/b] choose Multiplayer on the main menu, then create lobby. Choose the difficulty and the map options, then create Steam lobby, or create (Direct IP) for an IP game. Only the host picks a race and faction and places the landing party; the other players wait on a setup screen.
+[*][b]Join:[/b] choose Multiplayer, then join through Steam (friends and invites work) or join by IP. The host accepts. Every player then plays the one city.
+[*][b]In game:[/b] Esc opens the multiplayer column. The host's Save Campaign saves for everyone; Leave the game leaves without saving. The host's Quit or Exit saves the campaign on every PC and ends the session.
+[*][b]By IP:[/b] the host's TCP port 47510 must be reachable, through a forwarded port or a VPN such as Tailscale or ZeroTier.
+[/list]
+
+[h1]Saving, and joining a running game[/h1]
+
+[list]
+[*][b]Save Campaign[/b] in the Esc menu is the host's; it saves the campaign on every PC. The other players see it greyed out. The host also autosaves.
+[*][b]Load Saved Lobby[/b] lists a co-op campaign's saves. Host one to resume; anyone can join, whoever played it before.
+[*][b]Joining a running game:[/b] ask the host over Steam or by IP. The host accepts or refuses. When nothing else is under way, every PC holds at one step for a few seconds while the host's game is sent, and the newcomer then plays the city with everyone.
+[*][b]Leaving:[/b] a joining player's Leave the game, Quit or Exit asks once, then leaves at once. Nothing is saved on the way out; the others play on. A dropped player can join again.
+[/list]
+
+[h1]Known limits[/h1]
+
+[list]
+[*][b]Beta.[/b] Three players have played a full session over Steam. Expect bugs, and please send logs.
+[*][b]Co-op only.[/b] One shared city. The separate-city game of SoS GSG MP, with diplomacy, trade and war between players, is not in this item.
+[*][b]No anti-cheat.[/b] Every PC runs the game, so play with friends you trust.
+[*][b]The host must stay.[/b] There is no host migration. If the host leaves, the campaign saves on every PC and the session ends.
+[*][b]No AI for an absent player.[/b] The shared city carries on without them until they return.
+[*][b]Other mods[/b] are allowed only when every player has the same ones, and are untested. They can cause crashes and desyncs.
+[*][b]A desync inside a battle[/b] cannot be resynced yet.
+[*][b]Speed:[/b] the slowest PC caps the game, and a very large late-game city may not hold a high speed.
+[*][b]Saves and updates:[/b] keep both mods on the same version. Finish a campaign on the build it started with; saves are not promised to load after an update.
+[/list]
+
+[h1]Reporting a problem[/h1]
+
+Every PC writes a session log. After a crash, a desync or anything odd, close the game and send the newest log folder, with what happened and roughly when:
+
+[list]
+[*][b]Windows:[/b] %APPDATA%\songsofsyx\polis\logs
+[*][b]Linux:[/b] ~/.local/share/songsofsyx/polis/logs
+[*][b]macOS:[/b] ~/Library/Application Support/songsofsyx/polis/logs
+[*][b]The game's crash files:[/b] %APPDATA%\songsofsyx\logs on Windows (the matching folders on Linux and macOS)
+[/list]
+
+An install upgraded from SOS GSG MP keeps its logs in %APPDATA%\songsofsyx\sosgsgmp\logs (the matching folders on Linux and macOS) until the main menu moves them to polis; send whichever folder exists.
+
+A joining PC sends its logs, crash files and saves to the host by default, and a player can turn that off; ask the host for them. Reports are welcome on the Workshop page or at [url=https://github.com/Stonefletcher-Productions-LLC/Polis/issues]github.com/Stonefletcher-Productions-LLC/Polis/issues[/url].
+
+[h1]For modders[/h1]
+
+Polis is open source under the MIT licence. The mod is at [url=https://github.com/Stonefletcher-Productions-LLC/Polis]github.com/Stonefletcher-Productions-LLC/Polis[/url], and the engine fork it runs on is at [url=https://github.com/Stonefletcher-Productions-LLC/Songs-of-Syx-Deterministic-Engine]github.com/Stonefletcher-Productions-LLC/Songs-of-Syx-Deterministic-Engine[/url]. The game's own source lines in the patches remain Gamatron AB's, under its modding licence. The project is not affiliated with Gamatron AB.
+
+[h1]Credits[/h1]
+
+Polis is maintained by Stonefletcher Productions, from SoS GSG MP by FighterX2500. The engine is a fork of SOSDET, also by FighterX2500. The co-op approach follows Tim Robinson's Syx Multiplayer. Songs of Syx is by Gamatron AB; the mod is made with the developer's permission, is free, and must not be sold. The mod's own code is MIT licensed, with FighterX2500's copyright notice kept. The game's source lines in the patches remain the developer's.
+
+Not affiliated with Gamatron AB.
