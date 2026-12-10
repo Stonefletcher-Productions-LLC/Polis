@@ -151,8 +151,6 @@ final class MpScreenResume extends GUI.Shadower implements SC {
 		error.clear();
 		var store = MpSaves.store();
 		for (CampaignRecord r : store.all()) { // every save, newest first: the list scrolls (SOS-228)
-			if (!r.campaign().coop())
-				continue; // a game of separate cities: this build doesn't play it
 			records.add(r);
 			present.add(Files.exists(DataFolders.layout().save(r.file())));
 		}
@@ -178,7 +176,8 @@ final class MpScreenResume extends GUI.Shadower implements SC {
 			note.add("You host as ").add(mp.prefs.name).add(", on port ").add(mp.prefs.port)
 					.add(" over IP (set both on Create Lobby). Anyone can join a co-op campaign.");
 		if (!store.problems().isEmpty())
-			error.add(store.problems().size()).add(" campaign record(s) couldn't be read: ").add(store.problems().get(0));
+			error.add(store.problems().size()).add(" campaign save(s) this build can't play or read; the files stay on this PC: ")
+					.add(store.problems().get(0));
 	}
 
 	/** Host (IP) or Host Steam lobby: the picked save's co-op lobby opens; false when it can't, with why shown. */

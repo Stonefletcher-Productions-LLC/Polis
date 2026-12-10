@@ -355,15 +355,11 @@ public final class MpAutopilot {
 		List<CampaignRecord> all = MpSaves.store().all();
 		if (all.isEmpty())
 			throw new IllegalStateException("Polis: " + VARIABLE + " resume=1, but this data folder has no campaign save");
-		for (CampaignRecord r : all) {
-			if (!r.campaign().coop())
-				continue; // a game of separate cities: this build doesn't play it
-			event("resume", "\"campaign\":\"" + Long.toHexString(r.campaign().id()) + "\",\"number\":" + r.number() + ",\"file\":\""
-					+ clean(r.file()) + "\",\"coop\":true");
-			// spec §5 Co-op: a co-op campaign resumes from this PC's save, whoever joins
-			return coopSettings(() -> MpCoopSave.ofCampaign(mp, r));
-		}
-		throw new IllegalStateException("Polis: " + VARIABLE + " resume=1, but this data folder has no co-op campaign save");
+		CampaignRecord r = all.get(0);
+		event("resume", "\"campaign\":\"" + Long.toHexString(r.campaign().id()) + "\",\"number\":" + r.number() + ",\"file\":\""
+				+ clean(r.file()) + "\"");
+		// spec §5 Co-op: a campaign resumes from this PC's save, whoever joins
+		return coopSettings(() -> MpCoopSave.ofCampaign(mp, r));
 	}
 
 	/** Co-op from the game save {@code fromsave} names, in vanilla's saves folder (spec §5 Co-op). */

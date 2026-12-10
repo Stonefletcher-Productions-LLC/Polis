@@ -12,23 +12,21 @@ import polis.setup.TitlesMode;
  * this PC's own part: its slot, its vanilla save's file name and its world hash at the save's step. Stored as
  * {@code key=value} lines, the format version first; a format this mod doesn't know is refused, never guessed.
  *
- * @param lastReports the game save holds every playing human's last city report (SOSDET plan 0021), so a resume of it
- *        can start with a missing player frozen (spec §11 Resuming); false for a record of an older version, whose
- *        save holds none. Every PC's save of one number was made in one session by the same builds, so the host's
- *        record answers for every PC
+ * @param lastReports the game save holds every playing human's last city report (SOSDET plan 0021); false for a record
+ *        of an older version, whose save holds none. Every PC's save of one number was made in one session by the same
+ *        builds, so the host's record answers for every PC
  */
 public record CampaignRecord(Campaign campaign, int number, Kind kind, long time, int slot, String file, long worldHash,
         boolean lastReports) {
 
     /**
      * Raise whenever the text's keys or their meaning change; {@link #fromText} reads every version still around. 2: each
-     * player's {@code removed} (SOS-65); a format 1 record has no removed player. 3: each player's {@code eliminated}
-     * (SOS-111); an older record has no eliminated player. 4: each player's {@code frozen} (SOS-194); an older record has
-     * no frozen player. 5: {@code lastReports}; an older record's save holds no last reports. 6: the campaign's
-     * {@code titles} (spec §5 Titles); an older record's campaign has none. 7: the campaign's {@code coop} (spec §5
-     * Co-op); an older record's campaign isn't co-op.
+     * player's {@code removed} (SOS-65). 3: each player's {@code eliminated} (SOS-111). 4: each player's {@code frozen}
+     * (SOS-194). 5: {@code lastReports}. 6: the campaign's {@code titles} (spec §5 Titles). 7: the campaign's {@code coop}
+     * (spec §5 Co-op). 8: co-op only, so {@code coop} and the players' three flags are gone; a record of 1 to 7 is read
+     * only when its {@code coop} is true (format 7), and every other one is refused as a game of separate cities.
      */
-    public static final int FORMAT = 7;
+    public static final int FORMAT = 8;
 
     /** Save: the host's button, kept until deleted. Auto: an autosave, rotated. */
     public enum Kind {
@@ -63,16 +61,12 @@ public record CampaignRecord(Campaign campaign, int number, Kind kind, long time
         line(b, "seed", campaign.seed());
         line(b, "difficulty", campaign.difficulty());
         line(b, "titles", campaign.titles().name());
-        line(b, "coop", campaign.coop());
         line(b, "players", campaign.players().size());
         for (int i = 0; i < campaign.players().size(); i++) {
             Campaign.Player p = campaign.players().get(i);
             line(b, "player." + i + ".key", Long.toHexString(p.key()));
             line(b, "player." + i + ".name", p.name());
             line(b, "player." + i + ".slot", p.slot());
-            line(b, "player." + i + ".removed", p.removed());
-            line(b, "player." + i + ".eliminated", p.eliminated());
-            line(b, "player." + i + ".frozen", p.frozen());
         }
         line(b, "number", number);
         line(b, "kind", kind.name());
@@ -105,17 +99,22 @@ public record CampaignRecord(Campaign campaign, int number, Kind kind, long time
         int format = integer(v, "format");
         if (format < 1 || format > FORMAT)
             throw new IllegalArgumentException("Polis: campaign record of format " + format + "; this mod reads 1 to " + FORMAT);
+        String name = text(v, "name");
+        if (format < 7)
+            throw new IllegalArgumentException("Polis: campaign " + name + " is from the separate-cities version, which this build"
+                    + " doesn't play; its save and record are left as they are.");
+        if (format == 7 && !bool(v, "coop"))
+            throw new IllegalArgumentException("Polis: campaign " + name + " is from the separate-cities version, which this build"
+                    + " doesn't play; its save and record are left as they are.");
         int n = integer(v, "players");
         List<Campaign.Player> players = new ArrayList<>(n);
         for (int i = 0; i < n; i++)
             players.add(new Campaign.Player(hex(v, "player." + i + ".key"), text(v, "player." + i + ".name"),
-                    integer(v, "player." + i + ".slot"), format >= 2 && bool(v, "player." + i + ".removed"),
-                    format >= 3 && bool(v, "player." + i + ".eliminated"), format >= 4 && bool(v, "player." + i + ".frozen")));
-        TitlesMode titles = format >= 6 ? TitlesMode.byName(text(v, "titles")) : TitlesMode.NONE;
+                    integer(v, "player." + i + ".slot")));
+        TitlesMode titles = TitlesMode.byName(text(v, "titles"));
         if (titles == null)
             throw new IllegalArgumentException("Polis: campaign record of titles '" + v.get("titles") + "'");
-        Campaign c = new Campaign(hex(v, "campaign"), text(v, "name"), integer(v, "seed"), text(v, "difficulty"), players, titles,
-                format >= 7 && bool(v, "coop"));
+        Campaign c = new Campaign(hex(v, "campaign"), name, integer(v, "seed"), text(v, "difficulty"), players, titles);
         Kind kind;
         try {
             kind = Kind.valueOf(text(v, "kind"));

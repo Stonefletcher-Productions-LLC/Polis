@@ -573,7 +573,7 @@ public final class Protocol {
             players.add(new Campaign.Player(key, name2, slot));
         }
         try {
-            return new Campaign(id, name, seed, difficulty, players, titles, true);
+            return new Campaign(id, name, seed, difficulty, players, titles);
         } catch (IllegalArgumentException e) {
             throw new IOException(e.getMessage(), e);
         }

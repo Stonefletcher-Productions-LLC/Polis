@@ -33,7 +33,7 @@ class ProtocolTest {
     private static final Campaign COOP = new Campaign(CampaignStoreTest.CAMPAIGN_FOR_TESTS.id(),
             CampaignStoreTest.CAMPAIGN_FOR_TESTS.name(), CampaignStoreTest.CAMPAIGN_FOR_TESTS.seed(),
             CampaignStoreTest.CAMPAIGN_FOR_TESTS.difficulty(), CampaignStoreTest.CAMPAIGN_FOR_TESTS.players(),
-            polis.setup.TitlesMode.NONE, true);
+            polis.setup.TitlesMode.NONE);
 
     @Test
     void everyMessageRoundTrips() throws IOException {
@@ -93,7 +93,7 @@ class ProtocolTest {
             new Message.SaveDone(5, ""),
             new Message.SaveAt(new SaveOrder(6, 90, CampaignRecord.Kind.AUTO, 3,
                     new Campaign(7, "Ann's campaign", 1, "normal", List.of(new Campaign.Player(1, "Ann", 0),
-                            new Campaign.Player(2, "Bob", 1)), polis.setup.TitlesMode.NONE, true), false)),
+                            new Campaign.Player(2, "Bob", 1)), polis.setup.TitlesMode.NONE), false)),
             new Message.RestartCall(0),
             new Message.RestartCall(Long.MAX_VALUE),
             new Message.RestartCall(Message.RestartCall.NEW_WORLD),

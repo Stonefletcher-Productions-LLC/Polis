@@ -421,7 +421,6 @@ class LoopbackSetupTest {
         assertEquals(2, bob.factions().slotOf(2), "Cid's PC number");
         assertEquals(0, bob.factions().humanSlotOf(2), "every player plays slot 0");
         assertEquals(-1, bob.factions().humanSlotOf(9), "a player without a slot");
-        assertTrue(host.campaign().coop());
         for (SetupSession s : List.of(host, bob, cid))
             s.worldLoaded(77);
         WorldResync landing = new WorldResync(0, new byte[] {4, 2}, save);
@@ -498,7 +497,6 @@ class LoopbackSetupTest {
             assertEquals(0, s.factions().humanSlotOf(s.localPlayerId()), "every player plays slot 0");
         }
         Campaign c = host.campaign();
-        assertTrue(c.coop());
         assertEquals("Jamtopia", c.name());
         assertEquals(Campaign.idOf(save), c.id());
         assertEquals(Campaign.seedOf(save), c.seed());
@@ -657,7 +655,6 @@ class LoopbackSetupTest {
         assertEquals(1, cid2.factions().slotOf(idOf(bob, "Bob")));
         assertEquals(3, bob.factions().slotOf(cidId), "every PC knows the newcomer's PC");
         assertEquals(3, host.campaign().player("Cid".hashCode()).slot(), "the campaign has Cid back, as PC 3");
-        assertTrue(host.campaign().coop());
         assertNotNull(cid2.campaign());
         assertEquals(List.of("Ann", "Bob"), names(host.players()), "a player once the host's game goes out");
         hp.make(StreamKind.AI_LOG, (byte) 6);
@@ -719,13 +716,13 @@ class LoopbackSetupTest {
     @Test
     void aCoopCampaignResumesFromTheHostsSaveWithAnyPlayers() throws Exception {
         Campaign before = new Campaign(0x77L, "Jamtopia", 5, "hard", List.of(new Campaign.Player("Ann".hashCode(), "Ann", 0),
-                new Campaign.Player("Dan".hashCode(), "Dan", 1)), polis.setup.TitlesMode.NONE, true);
+                new Campaign.Player("Dan".hashCode(), "Dan", 1)));
         byte[] save = gameSave();
         startFromSave(new CoopSave(save, before), "Jamtopia, save 4");
         assertArrayEquals(save, world(cid));
         assertEquals(new Campaign(0x77L, "Jamtopia", 5, "hard", List.of(new Campaign.Player("Ann".hashCode(), "Ann", 0),
-                new Campaign.Player("Bob".hashCode(), "Bob", 1), new Campaign.Player("Cid".hashCode(), "Cid", 2)),
-                polis.setup.TitlesMode.NONE, true), host.campaign());
+                new Campaign.Player("Bob".hashCode(), "Bob", 1), new Campaign.Player("Cid".hashCode(), "Cid", 2))),
+                host.campaign());
     }
 
     /** The save a co-op lobby starts from is the host's: a lobby from none takes none, and one from a save needs it. */
@@ -741,8 +738,6 @@ class LoopbackSetupTest {
         from.start();
         assertThrows(IllegalStateException.class, () -> from.handOver(hostWorld, hostWorld), "no save to send");
         assertThrows(IllegalArgumentException.class, () -> new CoopSave(new byte[0], null));
-        Campaign own = new Campaign(1, "Own", 1, "normal", List.of(new Campaign.Player(1, "Ann", 0), new Campaign.Player(2, "Bob", 1)));
-        assertThrows(IllegalArgumentException.class, () -> new CoopSave(gameSave(), own), "not a co-op campaign");
     }
 
     @Test

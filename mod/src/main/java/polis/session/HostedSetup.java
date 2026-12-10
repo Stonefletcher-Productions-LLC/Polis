@@ -179,9 +179,9 @@ public final class HostedSetup implements SetupSession {
             inCampaign.add(new Campaign.Player(keys.get(p.id()), p.name(), i));
         }
         Campaign c = from.campaign();
-        campaign = c != null ? new Campaign(c.id(), c.name(), c.seed(), c.difficulty(), inCampaign, c.titles(), true)
+        campaign = c != null ? new Campaign(c.id(), c.name(), c.seed(), c.difficulty(), inCampaign, c.titles())
                 : new Campaign(Campaign.idOf(bytes), Campaign.nameOfSave(name), Campaign.seedOf(bytes), difficulty, inCampaign,
-                        titles, true);
+                        titles);
         factions = FactionStep.coopFromSave(players.get(0).id(), slots);
         announceLoading(Loading.Kind.WORLD_INITIALIZATION, ++loadingKey, "Loading " + name + ". Every PC loads the shared city.", true);
         sendAll(new Message.SlotMap(factions.transfer(), factions.slotMap()));
@@ -1224,7 +1224,7 @@ public final class HostedSetup implements SetupSession {
         for (LobbyPlayer p : players)
             inCampaign.add(new Campaign.Player(keys.get(p.id()), p.name(), factions.slotOf(p.id())));
         campaign = new Campaign(Campaign.idOf(built), Campaign.nameFor(players.get(0).name()), choices.seed(), difficulty, inCampaign,
-                titles, true);
+                titles);
         sendAll(new Message.SlotMap(transfer, factions.slotMap()));
         List<byte[]> pieces = Pieces.split(built);
         for (int i = 0; i < pieces.size(); i++)
