@@ -235,6 +235,37 @@ final class MpMenu {
 		return n;
 	}
 
+	/** A heading over a group of rows, in the menu's gold. */
+	static RENDEROBJ heading(CharSequence text) {
+		RENDEROBJ.Sprite h = new RENDEROBJ.Sprite(UI.FONT().H2.getText(text));
+		h.setColor(COLORS.label);
+		return h;
+	}
+
+	/** A short explanation in the menu's gold, wrapped at {@code width}. */
+	static RENDEROBJ para(CharSequence text, int width) {
+		return new RENDEROBJ.RenderImp(width, UI.FONT().M.getHeight(text, width)) {
+
+			@Override
+			public void render(SPRITE_RENDERER r, float ds) {
+				COLORS.label.bind();
+				UI.FONT().M.render(r, text, body.x1(), body.y1(), body.width(), 1.0);
+				COLOR.unbind();
+			}
+		};
+	}
+
+	/** A one-pixel rule in the menu's gold, dividing a screen's groups as the game's own screens do. */
+	static RENDEROBJ rule(int width) {
+		return new RENDEROBJ.RenderImp(width, 1) {
+
+			@Override
+			public void render(SPRITE_RENDERER r, float ds) {
+				COLORS.label.render(r, body.x1(), body.x2(), body.y1(), body.y2());
+			}
+		};
+	}
+
 	/** The game's difficulty modes (the player/mode folder), as the random game screen lists them. */
 	static final class Modes {
 
