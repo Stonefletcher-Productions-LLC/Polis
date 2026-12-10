@@ -5,7 +5,7 @@ diff --git a/view/ui/advice/UIAdvice.java b/view/ui/advice/UIAdvice.java
  	}
  	
  	private static void sendResettle(UIAdvice a) {
-+		if (menu.MpPlayers.inGame()) // Polis hook M10 (docs/hooks.md)
++		if (menu.MpInGame.inGame()) // Polis hook M10 (docs/hooks.md)
 +			return;
  		if (POP.pop() < 200)
  			return;
@@ -15,7 +15,7 @@ diff --git a/view/ui/advice/UIAdvice.java b/view/ui/advice/UIAdvice.java
  			@Override
  			protected void renAction() {
 -				activeSet(resettlePossible);
-+				activeSet(resettlePossible && !menu.MpPlayers.inGame()); // Polis hook M10
++				activeSet(resettlePossible && !menu.MpInGame.inGame()); // Polis hook M10
  			}
  			
  		});
@@ -24,7 +24,7 @@ diff --git a/view/ui/advice/UIAdvice.java b/view/ui/advice/UIAdvice.java
  				@Override
  				protected void renAction() {
 -					activeSet(resettlePossible);
-+					activeSet(resettlePossible && !menu.MpPlayers.inGame()); // Polis hook M10
++					activeSet(resettlePossible && !menu.MpInGame.inGame()); // Polis hook M10
  				}
  				
  			});

@@ -68,11 +68,6 @@ class LoopbackSetupTest {
         int locks;
         final List<List<FactionPick>> built = new ArrayList<>();
         String difficulty;
-        /** A living world's builds around the host (SOS-187): the host's pick, and the room kept for humans. */
-        final List<FactionPick> settleBuilt = new ArrayList<>();
-        int settleRoom;
-        /** A living world's settlements: the humans in slot order. */
-        final List<List<FactionPick>> settled = new ArrayList<>();
 
         @Override
         public Terrain generate(MapOptions options) {
@@ -138,26 +133,6 @@ class LoopbackSetupTest {
             return save(humans);
         }
 
-        /** The carving rule as far as these tests need it: nothing at x 99 (say, a road), and the 6-tile rule. */
-        @Override
-        public String settleProblem(int x, int y, int[] otherX, int[] otherY) {
-            return x == 99 ? "on a road" : locationProblem(x, y, otherX, otherY);
-        }
-
-        @Override
-        public byte[] buildForSettling(FactionPick host, int humans) {
-            settleBuilt.add(host);
-            settleRoom = humans;
-            return save(List.of(host));
-        }
-
-        @Override
-        public byte[] settle(List<FactionPick> humans, String difficulty) {
-            settled.add(humans);
-            this.difficulty = difficulty;
-            return save(humans);
-        }
-
         static byte[] save(List<FactionPick> humans) {
             byte[] s = new byte[2 * Pieces.PIECE_BYTES + 77];
             for (int i = 0; i < s.length; i++)
@@ -187,22 +162,17 @@ class LoopbackSetupTest {
 
     /** Ann hosts, Bob and Cid join, Ann starts the lobby, and every PC hands its lobby over to the setup. */
     private void startSetup() throws Exception {
-        startSetup(false);
+        startSetup(polis.setup.TitlesMode.NONE, false);
     }
 
-    /** As {@link #startSetup()}; {@code living}: the lobby's world is a living world (SOS-187). */
-    private void startSetup(boolean living) throws Exception {
-        startSetup(living, polis.setup.TitlesMode.NONE);
+    /** As {@link #startSetup()}, with the lobby's titles setting (spec §5 Titles). */
+    private void startSetup(polis.setup.TitlesMode titles) throws Exception {
+        startSetup(titles, false);
     }
 
-    /** As {@link #startSetup(boolean)}, with the lobby's titles setting (spec §5 Titles). */
-    private void startSetup(boolean living, polis.setup.TitlesMode titles) throws Exception {
-        startSetup(living, titles, false);
-    }
-
-    /** As {@link #startSetup(boolean, polis.setup.TitlesMode)}; {@code coop}: the lobby is co-op (spec §5 Co-op). */
-    private void startSetup(boolean living, polis.setup.TitlesMode titles, boolean coop) throws Exception {
-        HostedLobby h = new HostedLobby(new LobbySettings("normal", 4).withLivingWorld(living).withTitles(titles).withCoop(coop),
+    /** As {@link #startSetup(polis.setup.TitlesMode)}; {@code coop}: the lobby is co-op (spec §5 Co-op). */
+    private void startSetup(polis.setup.TitlesMode titles, boolean coop) throws Exception {
+        HostedLobby h = new HostedLobby(new LobbySettings("normal", 4).withTitles(titles).withCoop(coop),
                 "Ann", "Ann".hashCode(), BUILDS, 0);
         lobby = h;
         lobbies.add(h);
@@ -291,15 +261,11 @@ class LoopbackSetupTest {
 
     /** Through the map step to the confirm on every PC. */
     private void confirmMap() throws Exception {
-        confirmMap(false);
+        confirmMap(polis.setup.TitlesMode.NONE);
     }
 
-    private void confirmMap(boolean living) throws Exception {
-        confirmMap(living, polis.setup.TitlesMode.NONE);
-    }
-
-    private void confirmMap(boolean living, polis.setup.TitlesMode titles) throws Exception {
-        startSetup(living, titles);
+    private void confirmMap(polis.setup.TitlesMode titles) throws Exception {
+        startSetup(titles);
         build(256);
         host.generate(A);
         until("matching results", host.step()::canConfirm);
@@ -438,7 +404,7 @@ class LoopbackSetupTest {
      */
     @Test
     void hostTitlesGoToEveryHumanAtTheBuild() throws Exception {
-        confirmMap(false, polis.setup.TitlesMode.HOST);
+        confirmMap(polis.setup.TitlesMode.HOST);
         assertEquals(polis.setup.TitlesMode.HOST, bob.titles());
         assertEquals(polis.setup.TitlesMode.HOST, host.titlesToPick());
         assertNull(bob.titlesToPick(), "a joiner picks no titles here");
@@ -459,79 +425,6 @@ class LoopbackSetupTest {
         assertEquals(polis.setup.TitlesMode.HOST, host.campaign().titles());
     }
 
-    /** Runs the frames until this PC has the whole world to settle on (SOS-187), and takes it. */
-    private byte[] settleWorld(SetupSession s) throws InterruptedException {
-        byte[][] got = new byte[1][];
-        until("the world to settle on", () -> (got[0] = s.takeSettleWorld()) != null);
-        return got[0];
-    }
-
-    /**
-     * SOS-187, SOS-214: in a living world nobody places a capital on the terrain; the first Initialize builds the world,
-     * every PC gets it, and every player, the host too, settles on it by the carving rule before the second Initialize
-     * carves them in and sends the world every PC starts from.
-     */
-    @Test
-    void aLivingWorldIsBuiltAndEveryPlayerSettlesOnIt() throws Exception {
-        confirmMap(true);
-        assertTrue(bob.factions().living() && cid.factions().living(), "every PC knows the lobby's world");
-        host.pick(pick("Ann", 10, 10));
-        bob.pick(pick("Bob", 20, 10));
-        cid.pick(pick("Cid", FactionPick.NONE, FactionPick.NONE));
-        until("every pick on every PC", () -> names(bob).size() == 3 && names(cid).size() == 3);
-        assertFalse(host.factions().table().get(0).pick().hasLocation(), "the host settles later too: no location on the terrain");
-        assertFalse(host.factions().table().get(1).pick().hasLocation(), "a joiner settles later: no location on the terrain");
-        assertTrue(host.factions().canReady() && bob.factions().canReady() && cid.factions().canReady(),
-                "Ready needs no location before settling");
-        host.ready(true);
-        bob.ready(true);
-        cid.ready(true);
-        until("everyone ready on the host", host.factions()::canBuildForSettling);
-        assertFalse(host.factions().canInitialize(), "the first Initialize builds for settling");
-
-        host.initialize();
-        byte[] settle = settleWorld(host);
-        assertEquals(List.of("Ann"), hostWorld.settleBuilt.stream().map(FactionPick::name).toList(), "built once, for the host's faction");
-        assertFalse(hostWorld.settleBuilt.get(0).hasLocation(), "with no host spot: the engine places a stand-in");
-        assertEquals(3, hostWorld.settleRoom, "with room for every player");
-        assertTrue(hostWorld.built.isEmpty(), "no classic build");
-        assertArrayEquals(settle, settleWorld(bob));
-        assertArrayEquals(settle, settleWorld(cid));
-        assertTrue(bob.factions().settling() && !bob.factions().ready(), "Bob settles now, not ready");
-        until("Bob's Ready gone on every PC", () -> !cid.factions().table().get(1).ready() && !host.factions().table().get(1).ready());
-        assertFalse(host.factions().table().get(0).ready() || host.factions().ready(), "the host settles too: their Ready goes");
-        assertFalse(host.factions().canReady() || bob.factions().canReady(), "settling, Ready needs a spot");
-
-        host.pick(pick("Ann", 10, 10));
-        until("the host's spot on every PC", () -> bob.factions().table().get(0).pick().hasLocation());
-        bob.pick(pick("Bob", 99, 40));
-        until("a spot on a road cleared", () -> "on a road".equals(bob.factions().table().get(1).refused()));
-        bob.pick(pick("Bob", 12, 10));
-        until("a spot too close to the host's capital cleared", () -> "too close".equals(bob.factions().table().get(1).refused()));
-        assertEquals("too close", bob.locationProblem(12, 10), "the PC's own check follows the carving rule while settling");
-        bob.pick(pick("Bob", 30, 10));
-        cid.pick(pick("Cid", 50, 10));
-        until("both spots held", () -> bob.factions().canReady() && cid.factions().canReady());
-        bob.ready(true);
-        cid.ready(true);
-        until("the others ready on the host", () -> host.factions().table().get(1).ready() && host.factions().table().get(2).ready());
-        assertFalse(host.factions().canInitialize(), "the host isn't ready yet");
-        host.ready(true);
-        until("everyone settled", host.factions()::canInitialize);
-
-        host.initialize();
-        byte[] save = world(host);
-        assertEquals(1, hostWorld.settled.size(), "carved once");
-        assertEquals(List.of("Ann 10,10", "Bob 30,10", "Cid 50,10"),
-                hostWorld.settled.get(0).stream().map(p -> p.name() + " " + p.x() + "," + p.y()).toList(), "slot order, at the spots");
-        assertEquals("normal", hostWorld.difficulty, "the lobby's difficulty");
-        assertTrue(hostWorld.built.isEmpty() && bobWorld.settled.isEmpty(), "only the host carves, and builds no classic world");
-        assertArrayEquals(save, world(bob));
-        assertArrayEquals(save, world(cid));
-        assertEquals(1, bob.factions().slotOf(1));
-        assertEquals(2, cid.factions().slotOf(2));
-    }
-
     /** Runs the frames until this PC has the whole save, and takes it. */
     private byte[] world(SetupSession s) throws InterruptedException {
         byte[][] got = new byte[1][];
@@ -547,7 +440,7 @@ class LoopbackSetupTest {
      */
     @Test
     void aCoopSetupBuildsOneHumanAndTheHostsLandingReachesEveryPcBeforeTheStart() throws Exception {
-        startSetup(false, polis.setup.TitlesMode.NONE, true);
+        startSetup(polis.setup.TitlesMode.NONE, true);
         assertTrue(host.coop() && bob.coop() && cid.coop(), "the Welcome carries co-op");
         build(256);
         host.generate(A);
@@ -725,12 +618,11 @@ class LoopbackSetupTest {
         playUntil("Cid off every roster, and Bob told", () -> names(host.players()).equals(List.of("Ann", "Bob"))
                 && names(bob.players()).equals(List.of("Ann", "Bob")) && said(bob, "Cid left the game. The city plays on."));
         assertTrue(said(host, "Cid left the game. The city plays on."));
-        assertFalse(host.departures().waiting() || bob.departures().waiting(), "nobody holds");
         assertFalse(host.closed() || bob.closed());
     }
 
     /**
-     * Spec §5 Co-op: a joining PC silent for {@link Departures#LOST_MS} is dropped instead of holding every PC; the city
+     * Spec §5 Co-op: a joining PC silent for {@link CoopDrops#LOST_MS} is dropped instead of holding every PC; the city
      * plays on, and the PC is told once it is heard again, so it can join again.
      */
     @Test
@@ -741,7 +633,7 @@ class LoopbackSetupTest {
         cid.testNetwork().cutAll();
         playUntil("Cid dropped on the host and Bob", 10_000, () -> names(host.players()).equals(List.of("Ann", "Bob"))
                 && names(bob.players()).equals(List.of("Ann", "Bob")));
-        assertFalse(host.departures().waiting() || bob.departures().waiting(), "nobody holds");
+        assertFalse(host.closed() || bob.closed());
         assertTrue(said(bob, "Cid lost the connection, so their PC was dropped. The city plays on; Cid can join again."));
         playUntil("Cid told it was dropped", 15_000, () -> cid.closed());
         assertEquals(Refusal.DROPPED.text, cid.closedReason());
@@ -1023,174 +915,6 @@ class LoopbackSetupTest {
         assertArrayEquals(save, at.take(900), "relayed by the host, whole and in order");
     }
 
-    /**
-     * City viewing over the network (SOS-82): Bob asks to view Cid's city, the host checks and passes the ask on, Cid
-     * allows, the host begins the view; Cid's city (several pieces) and hashes reach Bob only, and Bob's close reaches the
-     * host. Then the host views Bob's city, which Bob refuses.
-     */
-    @Test
-    void aViewsAskAnswerCityHashesAndCloseTravelThroughTheHost() throws Exception {
-        playing(new EngineLinkTest.FakePort(), new EngineLinkTest.FakePort(), new EngineLinkTest.FakePort());
-        int b = host.factions().slotOf(bob.localPlayerId());
-        int c = host.factions().slotOf(cid.localPlayerId());
-        int a = host.factions().slotOf(host.localPlayerId());
-        bob.views().ask(c);
-        ViewRequests.Pair[] check = new ViewRequests.Pair[1];
-        playUntil("Bob's ask at the host", () -> (check[0] = host.views().takeCheck()) != null);
-        assertEquals(new ViewRequests.Pair(b, c), check[0]);
-        host.views().checked(check[0], null);
-        playUntil("the ask at Cid", () -> cid.views().ask() != null);
-        assertEquals(b, cid.views().ask().viewer());
-        cid.views().answer(b, true);
-        ViewRequests.Pair[] begin = new ViewRequests.Pair[1];
-        playUntil("Cid's Allow at the host", () -> (begin[0] = host.views().takeBegin()) != null);
-        host.views().begun(begin[0], null);
-        polis.net.Message.ViewAnswer[] answer = new polis.net.Message.ViewAnswer[1];
-        playUntil("the Allow at Bob", () -> (answer[0] = bob.views().takeAnswer()) != null);
-        assertTrue(answer[0].allowed());
-
-        byte[] city = new byte[Protocol.MAX_STREAM_PIECE * 3 + 11];
-        for (int i = 0; i < city.length; i++)
-            city[i] = (byte) (i * 5);
-        cid.views().city(b, 1200, city);
-        cid.views().hashes(b, new byte[] {4, 5, 6});
-        byte[][] got = new byte[1][];
-        playUntil("the city at Bob", () -> (got[0] = bob.views().takeCity(1200)) != null);
-        assertArrayEquals(city, got[0]);
-        playUntil("the hashes at Bob", () -> bob.views().takeHashes().length == 3);
-        assertEquals(0, host.views().takeHashes().length, "the host only passes them on");
-        bob.views().close(ViewRequests.CLOSED);
-        ViewRequests.End[] end = new ViewRequests.End[1];
-        playUntil("Bob's close at the host", () -> (end[0] = host.views().takeEnd()) != null);
-        assertEquals(new ViewRequests.End(b, ViewRequests.CLOSED), end[0]);
-
-        host.views().ask(b);
-        host.views().checked(host.views().takeCheck(), null);
-        playUntil("the host's ask at Bob", () -> bob.views().ask() != null);
-        assertEquals(a, bob.views().ask().viewer());
-        bob.views().answer(a, false);
-        playUntil("Bob's refusal at the host", () -> (answer[0] = host.views().takeAnswer()) != null);
-        assertFalse(answer[0].allowed());
-        assertEquals(ViewRequests.REFUSED, answer[0].reason());
-        assertFalse(host.closed() || bob.closed() || cid.closed());
-    }
-
-    /**
-     * Hot-join (SOS-190): Dan says hello to the running game, and Eve is turned away while he joins. The host lets Dan
-     * in, sends the snapshot and takes his pick; the restart reaches every PC, and every PC's new setup has Dan in its
-     * roster and slot map, Dan the founding save, and the new session starts on every PC.
-     */
-    @Test
-    void aPlayerJoinsTheRunningGameAndEveryPcRestartsWithThem() throws Exception {
-        playing(new EngineLinkTest.FakePort(), new EngineLinkTest.FakePort(), new EngineLinkTest.FakePort());
-        HostedLobby h = lobby;
-        JoinedLobby jd = join(h, "Dan");
-        playUntil("Dan's ask at the host", () -> {
-            jd.update();
-            return "Dan".equals(host.joinAsk()) && jd.running();
-        });
-        JoinedLobby je = join(h, "Eve");
-        playUntil("Eve turned away", () -> {
-            je.update();
-            return je.closedReason() != null;
-        });
-        assertTrue(je.closedReason().contains(Refusal.JOIN_BUSY.text), je.closedReason());
-        List<String> hostNotes = new ArrayList<>();
-        for (String n; (n = host.takeNote()) != null;)
-            hostNotes.add(n);
-        assertTrue(hostNotes.stream().anyMatch(n -> n.startsWith("Eve (peer ") && n.endsWith("may not join: JOIN_BUSY")),
-                "the host's playtest log says who was turned away and why (SOS-241): " + hostNotes);
-
-        host.answerJoin(null);
-        assertNull(host.joinAsk());
-        assertEquals("Dan", host.joining());
-        playUntil("Dan let in", () -> {
-            jd.update();
-            return jd.state() == LobbyState.STARTED;
-        });
-        FakeWorld danWorld = new FakeWorld();
-        SetupSession dan = jd.handOver(danWorld, danWorld);
-        assertTrue(dan.candidate());
-        byte[] snapshot = new byte[Pieces.PIECE_BYTES + 21];
-        for (int i = 0; i < snapshot.length; i++)
-            snapshot[i] = (byte) (i * 3);
-        host.sendSnapshot(snapshot);
-        byte[][] snap = new byte[1][];
-        playUntil("the snapshot at Dan", () -> {
-            dan.update();
-            return (snap[0] = dan.takeSettleWorld()) != null;
-        });
-        assertArrayEquals(snapshot, snap[0]);
-
-        FactionPick pick = new FactionPick("HUMAN", "Dan's", "", new byte[0], 50, 60);
-        dan.pick(pick);
-        FactionPick[] got = new FactionPick[1];
-        playUntil("Dan's pick at the host", () -> {
-            dan.update();
-            return (got[0] = host.takeJoinPick()) != null;
-        });
-        assertEquals(pick.name(), got[0].name());
-        assertEquals(50, got[0].x());
-        host.answerJoinPick(null);
-        String[] picked = new String[1];
-        playUntil("the host's answer at Dan", () -> {
-            dan.update();
-            return (picked[0] = dan.takeJoinPicked()) != null;
-        });
-        assertEquals("", picked[0], "taken");
-
-        byte[] founding = new byte[Pieces.PIECE_BYTES * 2 + 5];
-        for (int i = 0; i < founding.length; i++)
-            founding[i] = (byte) (i * 7);
-        int danId = jd.localPlayerId();
-        SetupSession host2 = host.restart(4, 37, got[0], 1500, founding);
-        SetupSession[] next = new SetupSession[3];
-        SetupSession[] olds = {bob, cid, dan};
-        until("the restart at every joined PC", () -> {
-            host2.update();
-            boolean all = true;
-            for (int i = 0; i < 3; i++) {
-                olds[i].update();
-                if (next[i] == null)
-                    next[i] = olds[i].takeRestart();
-                all &= next[i] != null;
-            }
-            return all;
-        });
-        setups.clear();
-        setups.add(host2);
-        setups.addAll(List.of(next));
-        for (SetupSession s : setups) {
-            assertEquals(danId, s.restartInfo().newcomerId());
-            assertEquals(4, s.restartInfo().number());
-            assertEquals(1500, s.restartInfo().credits());
-            assertEquals(37, s.restartInfo().campaign().player("Dan".hashCode()).slot());
-        }
-        byte[][] save = new byte[1][];
-        until("the slot maps, and the founding save at Dan", () -> {
-            if (save[0] == null && next[2].factions() != null && next[2].factions().initialized())
-                save[0] = next[2].takeWorld();
-            for (SetupSession s : setups)
-                if (s.factions() == null || !s.factions().initialized())
-                    return false;
-            return save[0] != null && next[0].players().size() == 4;
-        });
-        assertArrayEquals(founding, save[0]);
-        for (SetupSession s : setups)
-            assertEquals(37, s.factions().slotOf(danId), "Dan's slot on every PC");
-        for (SetupSession s : setups)
-            s.worldLoaded(77);
-        for (SetupSession s : setups)
-            s.startSpot();
-        until("the new session started everywhere", () -> {
-            for (SetupSession s : setups)
-                if (!s.factions().started())
-                    return false;
-            return true;
-        });
-        assertFalse(host2.closed() || next[0].closed() || next[1].closed() || next[2].closed());
-    }
-
     /** Every PC loaded the world, landed and plays with these engines. */
     private void playing(EnginePort hp, EnginePort bp, EnginePort cp) throws Exception {
         initialize();
@@ -1366,169 +1090,6 @@ class LoopbackSetupTest {
         });
     }
 
-    /**
-     * Cid's PC leaves while a campaign save is open: every PC holds at the host's step plus the lead, the save stops
-     * waiting for Cid, and the host's Continue reaches Bob once and marks Cid removed in the campaign (SOS-65).
-     */
-    @Test
-    void aPlayerLeavingHoldsEveryPcUntilTheHostContinuesWithoutThem() throws Exception {
-        EngineLinkTest.FakePort hp = new EngineLinkTest.FakePort();
-        playing(hp, new EngineLinkTest.FakePort(), new EngineLinkTest.FakePort());
-        int cidId = idOf(host, "Cid");
-        SaveOrder order = new SaveOrder(1, 660, CampaignRecord.Kind.SAVE, 0, host.campaign(), false);
-        host.orderSave(order);
-        playUntil("the order at Bob", () -> bob.takeSaveOrder() != null);
-        hp.step = 500;
-        cid.leave();
-        playUntil("Bob holds for Cid", () -> bob.departures().waiting());
-        Departures.Gone g = new Departures.Gone(cidId, "Cid", 2);
-        assertEquals(List.of(g), host.departures().gone());
-        assertEquals(List.of(g), bob.departures().gone());
-        assertEquals(500 + Departures.LEAD, host.departures().holdStep());
-        assertEquals(500 + Departures.LEAD, bob.departures().holdStep(), "one hold step on every PC");
-        assertEquals(List.of("Ann", "Bob"), names(host.players()));
-        assertEquals(List.of("Ann", "Bob"), names(bob.players()));
-        assertFalse(host.closed());
-
-        host.saved(1, 9, null);
-        bob.saved(1, 9, null);
-        String[] done = new String[1];
-        playUntil("the save done without Cid", () -> (done[0] = bob.takeSaveDone(1)) != null);
-        assertTrue(done[0].contains("left the game"), done[0]);
-
-        assertThrows(IllegalStateException.class, () -> bob.chooseGone(Departures.Choice.CONTINUE), "only the host chooses");
-        host.chooseGone(Departures.Choice.CONTINUE);
-        assertThrows(IllegalStateException.class, () -> host.chooseGone(Departures.Choice.RETURN), "once");
-        playUntil("Bob hears Continue", () -> bob.departures().choice() == Departures.Choice.CONTINUE);
-        assertTrue(host.campaign().players().get(2).removed(), "the next save marks Cid removed");
-        assertFalse(host.campaign().players().get(1).removed());
-        for (SetupSession s : List.of(host, bob)) {
-            s.departures().continued();
-            assertFalse(s.departures().waiting());
-            assertEquals(List.of(g), s.departures().removed());
-        }
-        assertFalse(bob.closed());
-    }
-
-    /**
-     * SOS-177: Cid's PC goes silent with its connection open. Once silent for {@link Departures#LOST_MS}, every PC
-     * holds at one step with Cid lost, and Cid stays a player; heard again, the hold ends on every PC by itself and
-     * nobody is removed.
-     */
-    @Test
-    void aSilentPlayerIsLostThenBackAndTheHoldEndsByItself() throws Exception {
-        System.setProperty(NetConditions.PROPERTY, "delay=0"); // every node gets the test outages
-        EngineLinkTest.FakePort hp = new EngineLinkTest.FakePort();
-        playing(hp, new EngineLinkTest.FakePort(), new EngineLinkTest.FakePort());
-        int cidId = idOf(host, "Cid");
-        hp.step = 500;
-        cid.testNetwork().outage(8);
-        playUntil("Bob holds for Cid, lost", 10_000, () -> bob.departures().lost(cidId));
-        assertTrue(host.departures().lost(cidId));
-        assertEquals(500 + Departures.LEAD, host.departures().holdStep());
-        assertEquals(500 + Departures.LEAD, bob.departures().holdStep(), "one hold step on every PC");
-        assertEquals(List.of("Ann", "Bob", "Cid"), names(host.players()), "a lost player stays");
-        assertNull(bob.departures().choice(), "nobody chose");
-        playUntil("the hold over on every PC", 10_000, () -> !host.departures().waiting() && !bob.departures().waiting()
-                && !cid.departures().waiting() && !host.departures().lost(cidId));
-        assertEquals(-1, bob.departures().holdStep());
-        assertEquals(List.of(), host.departures().removed());
-        assertEquals(List.of(), bob.departures().removed());
-        assertFalse(cid.closed());
-        assertEquals(List.of("Ann", "Bob", "Cid"), names(bob.players()));
-    }
-
-    /**
-     * SOS-178: the engine streams flow while Cid's connection is cut, then the host's (Bob's and Cid's both), then
-     * Cid's again inside an 8 s outage. Every byte reaches its takers once and in order; the outage alone makes Cid
-     * lost, and the hold ends by itself; nobody is removed and no session ends.
-     */
-    @Test
-    void cutConnectionsComeBackWithEveryEngineByteOnceAndNobodyRemoved() throws Exception {
-        System.setProperty(NetConditions.PROPERTY, "delay=0");
-        EngineLinkTest.FakePort hp = new EngineLinkTest.FakePort();
-        EngineLinkTest.FakePort bp = new EngineLinkTest.FakePort();
-        EngineLinkTest.FakePort cp = new EngineLinkTest.FakePort();
-        playing(hp, bp, cp);
-        int cidId = idOf(host, "Cid");
-        int c = host.factions().slotOf(cid.localPlayerId());
-        ByteArrayOutputStream log = new ByteArrayOutputStream(), orders = new ByteArrayOutputStream();
-        for (int i = 0; i < 120; i++) {
-            byte[] l = {(byte) i, (byte) (i * 7)};
-            hp.make(StreamKind.AI_LOG, l);
-            log.writeBytes(l);
-            byte[] o = {(byte) (i * 3)};
-            cp.make(StreamKind.ORDERS, o);
-            orders.writeBytes(o);
-            if (i == 30)
-                cid.testNetwork().cutAll();
-            if (i == 70)
-                host.testNetwork().cutAll();
-            for (SetupSession s : setups)
-                s.exchange();
-            Thread.sleep(5);
-        }
-        playUntil("every byte at its taker", 10_000, () -> cp.took(StreamKind.AI_LOG, 0).length == log.size()
-                && bp.took(StreamKind.AI_LOG, 0).length == log.size() && hp.took(StreamKind.ORDERS, c).length == orders.size());
-        assertArrayEquals(log.toByteArray(), cp.took(StreamKind.AI_LOG, 0));
-        assertArrayEquals(log.toByteArray(), bp.took(StreamKind.AI_LOG, 0));
-        assertArrayEquals(orders.toByteArray(), hp.took(StreamKind.ORDERS, c));
-        assertFalse(host.departures().waiting(), "a cut that comes back at once holds nobody");
-
-        hp.step = 500;
-        cid.testNetwork().outage(8);
-        cid.testNetwork().cutAll();
-        hp.make(StreamKind.AI_LOG, (byte) 99);
-        playUntil("every PC holds for Cid, lost", 10_000, () -> host.departures().lost(cidId) && bob.departures().lost(cidId));
-        playUntil("the hold over on every PC", 15_000, () -> !host.departures().waiting() && !bob.departures().waiting()
-                && !cid.departures().waiting() && cp.took(StreamKind.AI_LOG, 0).length == log.size() + 1);
-        assertEquals(List.of(), host.departures().removed());
-        assertFalse(cid.closed());
-        assertFalse(bob.closed());
-        assertEquals(List.of("Ann", "Bob", "Cid"), names(bob.players()));
-    }
-
-    /**
-     * SOS-180: a peer may run past the host's step plus the lead, up to the AI log's horizon (N1-jcuts: Joiner was 65
-     * steps ahead and crashed on a hold it had passed). The hold then starts past the furthest a peer may have run.
-     */
-    @Test
-    void aHoldStartsPastTheFurthestAPeerMayHaveRun() throws Exception {
-        System.setProperty(NetConditions.PROPERTY, "delay=0");
-        EngineLinkTest.FakePort hp = new EngineLinkTest.FakePort();
-        playing(hp, new EngineLinkTest.FakePort(), new EngineLinkTest.FakePort());
-        int cidId = idOf(host, "Cid");
-        hp.step = 500;
-        hp.pastPeers = 600;
-        cid.testNetwork().outage(8);
-        playUntil("Bob holds for Cid, lost", 10_000, () -> bob.departures().lost(cidId));
-        assertEquals(600, host.departures().holdStep());
-        assertEquals(600, bob.departures().holdStep(), "one hold step on every PC");
-        playUntil("the hold over on every PC", 10_000, () -> !host.departures().waiting() && !bob.departures().waiting()
-                && !cid.departures().waiting());
-    }
-
-    /**
-     * SOS-177: the host continues without a lost player: they are removed as one who left, and their PC, heard again,
-     * is told so and its session ends.
-     */
-    @Test
-    void theHostCanContinueWithoutALostPlayerWhoIsToldSo() throws Exception {
-        System.setProperty(NetConditions.PROPERTY, "delay=0");
-        playing(new EngineLinkTest.FakePort(), new EngineLinkTest.FakePort(), new EngineLinkTest.FakePort());
-        int cidId = idOf(host, "Cid");
-        cid.testNetwork().outage(12);
-        cid.testNetwork().cutAll(); // and its connection breaks: it comes back to be told (SOS-178)
-        playUntil("every PC holds for Cid, lost", 10_000, () -> host.departures().lost(cidId) && bob.departures().lost(cidId));
-        host.chooseGone(Departures.Choice.CONTINUE);
-        playUntil("Bob hears Continue", () -> bob.departures().choice() == Departures.Choice.CONTINUE);
-        assertTrue(host.campaign().players().get(2).removed(), "the next save marks Cid removed");
-        assertEquals(List.of("Ann", "Bob"), names(host.players()));
-        playUntil("Cid told it was removed", 15_000, () -> cid.closed());
-        assertEquals(Refusal.REMOVED.text, cid.closedReason());
-        assertFalse(bob.closed());
-    }
-
     /** Spec §11 Host disconnect: the host's game ends without a word in play; every joining PC's session says so. */
     @Test
     void aHostThatDisconnectsInPlayEndsEveryJoiningSessionWithWhatToDo() throws Exception {
@@ -1540,19 +1101,6 @@ class LoopbackSetupTest {
             assertTrue(s.closedReason().startsWith("The host disconnected. "), s.closedReason());
             assertTrue(s.closedReason().endsWith(" Resume the campaign from Load Saved Lobby."), s.closedReason());
         }
-    }
-
-    @Test
-    void returnToTheLastSaveEndsTheSessionOnEveryPc() throws Exception {
-        playing(new EngineLinkTest.FakePort(), new EngineLinkTest.FakePort(), new EngineLinkTest.FakePort());
-        cid.leave();
-        playUntil("Bob holds for Cid", () -> bob.departures().waiting());
-        host.chooseGone(Departures.Choice.RETURN);
-        until("Bob's session ended", () -> bob.closed());
-        assertEquals(Departures.Choice.RETURN, bob.departures().choice());
-        assertTrue(host.closed());
-        assertEquals("The host chose to return to the last save. Resume the campaign from Load Saved Lobby.", bob.closedReason());
-        assertEquals("You chose to return to the last save. Resume the campaign from Load Saved Lobby.", host.closedReason());
     }
 
     /** A joining player's Quit reaches the host once; asking again, or another player asking, changes nothing (SOS-79). */
@@ -1577,441 +1125,10 @@ class LoopbackSetupTest {
     }
 
     /**
-     * SOS-231, a battle's restart by vote: Bob's call reaches the host, which opens it for all three players; a second
-     * call while it is open is refused to its caller only; Cid's Yes makes the majority, and every PC hears the opening
-     * and the result once, in the host's order.
+     * Spec §11 Resuming: Ann and Bob resume a campaign of three without Cid; the host's campaign lists Cid removed, and
+     * Play goes on. Returns the host's campaign once both play.
      */
-    @Test
-    void aRestartVoteTravelsThroughTheHostAndEveryPcHearsItsResult() throws Exception {
-        playing(new EngineLinkTest.FakePort(), new EngineLinkTest.FakePort(), new EngineLinkTest.FakePort());
-        int bobId = idOf(host, "Bob");
-        bob.callRestart(1234);
-        Message.RestartVote[] heard = new Message.RestartVote[3];
-        playUntil("the opening on every PC", () -> {
-            List<SetupSession> all = List.of(host, bob, cid);
-            for (int i = 0; i < 3; i++)
-                if (heard[i] == null)
-                    heard[i] = all.get(i).restartVotes().take();
-            return heard[0] != null && heard[1] != null && heard[2] != null;
-        });
-        for (Message.RestartVote v : heard) {
-            assertEquals(Message.RestartVote.OPEN, v.state());
-            assertEquals(bobId, v.callerId());
-            assertEquals(1234, v.battle());
-            assertEquals(3, v.voters());
-        }
-        int vote = heard[0].vote();
-        assertEquals(1234, host.restartVotes().open().battle());
-        host.callRestart(55);
-        Message.RestartVote refused = host.restartVotes().take();
-        assertEquals(Message.RestartVote.REFUSED, refused.state(), "the host's own second call, for it only");
-        cid.answerRestart(vote, true);
-        playUntil("the result on every PC", () -> {
-            List<SetupSession> all = List.of(host, bob, cid);
-            for (int i = 0; i < 3; i++)
-                if (heard[i].state() == Message.RestartVote.OPEN) {
-                    Message.RestartVote v = all.get(i).restartVotes().take();
-                    if (v != null)
-                        heard[i] = v;
-                }
-            return heard[0].state() != Message.RestartVote.OPEN && heard[1].state() != Message.RestartVote.OPEN
-                    && heard[2].state() != Message.RestartVote.OPEN;
-        });
-        for (Message.RestartVote v : heard) {
-            assertEquals(Message.RestartVote.PASSED, v.state());
-            assertEquals(2, v.yes());
-        }
-        assertNull(host.restartVotes().open());
-        host.checkRestart(null);
-        bob.cursor(Cursors.WORLD, 5, 6); // once it is at Cid, so would be anything the host sent before it
-        playUntil("Bob's cursor at Cid", () -> at(cid, bobId, 5, 6));
-        assertNull(bob.restartVotes().take(), "heard once");
-        assertNull(cid.restartVotes().take());
-    }
-
-    /**
-     * SOS-194, Leave and freeze: Bob's ask reaches the host once; the host's save names him its quitter and plays on;
-     * once every PC saved, the campaign has Bob frozen, the host takes him once to freeze, and his leaving holds nobody:
-     * Cid sees him off the roster.
-     */
-    @Test
-    void aPlayerWhoLeavesFrozenLeavesAfterTheSaveWithoutAHold() throws Exception {
-        playing(new EngineLinkTest.FakePort(), new EngineLinkTest.FakePort(), new EngineLinkTest.FakePort());
-        int bobId = idOf(host, "Bob");
-        assertThrows(IllegalStateException.class, () -> host.askFreeze(), "the host can't leave frozen");
-        bob.askFreeze();
-        bob.askFreeze();
-        int[] asked = {-1};
-        playUntil("Bob's ask at the host", () -> (asked[0] = host.takeFreezeAsk()) >= 0);
-        assertEquals(bobId, asked[0]);
-        bob.cursor(Cursors.WORLD, 1, 2); // Bob's messages arrive in order: once his cursor is here, so is his second ask
-        playUntil("Bob's cursor at the host", () -> at(host, bobId, 1, 2));
-        assertEquals(-1, host.takeFreezeAsk(), "asking again changes nothing");
-        assertEquals(-1, bob.takeFreezeAsk(), "only the host takes asks");
-
-        SaveOrder order = new SaveOrder(1, 660, CampaignRecord.Kind.SAVE, 0, host.campaign(), false, bobId);
-        host.orderSave(order);
-        playUntil("the order at Bob and Cid", () -> bob.takeSaveOrder() != null && cid.takeSaveOrder() != null);
-        assertEquals(-1, host.takeFrozenLeaver(), "not before the save is done");
-        host.saved(1, 9, null);
-        bob.saved(1, 9, null);
-        cid.saved(1, 9, null);
-        playUntil("the save done at Bob", () -> bob.takeSaveDone(1) != null);
-        assertTrue(host.campaign().inSlot(1).frozen(), "the next save keeps Bob frozen");
-        assertFalse(host.campaign().inSlot(2).frozen());
-        assertEquals(bobId, host.takeFrozenLeaver());
-        assertEquals(-1, host.takeFrozenLeaver(), "once");
-
-        bob.leave();
-        playUntil("Cid sees Bob go", () -> names(cid.players()).equals(List.of("Ann", "Cid")));
-        assertEquals(List.of("Ann", "Cid"), names(host.players()));
-        assertFalse(host.departures().waiting(), "no hold for a player who left frozen");
-        assertFalse(cid.departures().waiting());
-        assertFalse(host.closed());
-        assertFalse(cid.closed());
-    }
-
-    /** SOS-194: the host's Freeze them reaches every PC as Freeze, and marks the player frozen, not removed. */
-    @Test
-    void theHostCanFreezeAPlayerWhoLeft() throws Exception {
-        EngineLinkTest.FakePort hp = new EngineLinkTest.FakePort();
-        playing(hp, new EngineLinkTest.FakePort(), new EngineLinkTest.FakePort());
-        hp.step = 500;
-        cid.leave();
-        playUntil("Bob holds for Cid", () -> bob.departures().waiting());
-        host.chooseGone(Departures.Choice.FREEZE);
-        playUntil("Bob hears Freeze them", () -> bob.departures().choice() == Departures.Choice.FREEZE);
-        assertTrue(host.campaign().inSlot(2).frozen());
-        assertFalse(host.campaign().inSlot(2).removed());
-        for (SetupSession s : List.of(host, bob)) {
-            s.departures().continued();
-            assertFalse(s.departures().waiting());
-            assertEquals(List.of(), s.departures().removed(), "a frozen player isn't removed");
-        }
-        assertFalse(bob.closed());
-    }
-
-    /**
-     * SOS-195: Cid, frozen, says hello again and is asked about as coming back, not refused as already in the game. On
-     * Accept there is no snapshot: the host's rejoin files reach every PC whole, Cid's too, before the restart, which
-     * thaws Cid's slot in the campaign and gives every PC's new setup Cid back in slot 2.
-     */
-    @Test
-    void aFrozenPlayerComesBackAndEveryPcRestartsWithTheHostsWorld() throws Exception {
-        EngineLinkTest.FakePort hp = new EngineLinkTest.FakePort();
-        playing(hp, new EngineLinkTest.FakePort(), new EngineLinkTest.FakePort());
-        hp.step = 500;
-        cid.leave();
-        playUntil("Bob holds for Cid", () -> bob.departures().waiting());
-        host.chooseGone(Departures.Choice.FREEZE);
-        playUntil("Bob hears Freeze them", () -> bob.departures().choice() == Departures.Choice.FREEZE);
-        for (SetupSession s : List.of(host, bob))
-            s.departures().continued();
-        setups.remove(cid);
-
-        HostedLobby h = lobby;
-        // Cid's game calls him otherwise now: the host asks about him by the campaign's name (SOS-196 G2)
-        JoinedLobby jc = new JoinedLobby("127.0.0.1", h.port(), "Cid the Second", "Cid".hashCode(), BUILDS);
-        lobbies.add(jc);
-        playUntil("Cid's ask at the host", () -> {
-            jc.update();
-            return "Cid".equals(host.joinAsk()) && jc.running();
-        });
-        assertTrue(host.joinReturning());
-        assertTrue(jc.returning(), "Cid hears that he comes back");
-        host.answerJoin(null);
-        playUntil("Cid let in", () -> {
-            jc.update();
-            return jc.state() == LobbyState.STARTED;
-        });
-        FakeWorld cidWorld = new FakeWorld();
-        SetupSession cidBack = jc.handOver(cidWorld, cidWorld);
-        assertTrue(cidBack.candidate());
-
-        byte[] files = new byte[Pieces.PIECE_BYTES * 3 + 11];
-        for (int i = 0; i < files.length; i++)
-            files[i] = (byte) (i * 5);
-        int cidId = jc.localPlayerId();
-        assertThrows(IllegalStateException.class, () -> host.restart(5, 2, null, 0, new byte[1]), "no pick for a rejoin");
-        SetupSession host2 = host.restartRejoin(5, files);
-        SetupSession[] next = new SetupSession[2];
-        SetupSession[] olds = {bob, cidBack};
-        until("the restart at Bob and Cid", () -> {
-            host2.update();
-            boolean all = true;
-            for (int i = 0; i < 2; i++) {
-                olds[i].update();
-                if (next[i] == null)
-                    next[i] = olds[i].takeRestart();
-                all &= next[i] != null;
-            }
-            return all;
-        });
-        setups.clear();
-        setups.add(host2);
-        setups.addAll(List.of(next));
-        for (SetupSession s : setups) {
-            assertTrue(s.restartInfo().rejoins());
-            assertEquals(2, s.restartInfo().rejoinSlot());
-            assertEquals(cidId, s.restartInfo().newcomerId());
-            assertEquals(5, s.restartInfo().number());
-            assertFalse(s.restartInfo().campaign().inSlot(2).frozen(), "Cid is back in the campaign");
-            assertArrayEquals(files, s.rejoinFiles(), "the host's rejoin files, whole, on every PC");
-        }
-        until("the slot maps", () -> {
-            for (SetupSession s : setups)
-                if (s.factions() == null || !s.factions().initialized())
-                    return false;
-            return next[0].players().size() == 3;
-        });
-        for (SetupSession s : setups)
-            assertEquals(2, s.factions().slotOf(cidId), "Cid's slot on every PC");
-        assertFalse(host2.closed() || next[0].closed() || next[1].closed());
-    }
-
-    /**
-     * Spec §11 Removing a player: Cid leaves and the host continues without him. His PC says hello again with the same
-     * key: the host is asked about a new player, not a returning one. On Accept and his pick, the restart's campaign lists
-     * his key twice, removed in his old slot and playing in his new one, and the next resume's lobby takes him and gives
-     * him the new slot.
-     */
-    @Test
-    void aRemovedPlayerJoinsTheRunningGameAgainAsANewPlayer() throws Exception {
-        EngineLinkTest.FakePort hp = new EngineLinkTest.FakePort();
-        playing(hp, new EngineLinkTest.FakePort(), new EngineLinkTest.FakePort());
-        hp.step = 500;
-        cid.leave();
-        playUntil("Bob holds for Cid", () -> bob.departures().waiting());
-        host.chooseGone(Departures.Choice.CONTINUE);
-        playUntil("Bob hears Continue", () -> bob.departures().choice() == Departures.Choice.CONTINUE);
-        for (SetupSession s : List.of(host, bob))
-            s.departures().continued();
-        setups.remove(cid);
-        assertTrue(host.campaign().inSlot(2).refused(), "Cid is removed");
-
-        int cidId = newPlayerJoins("Cid", 37, 4).localPlayerId();
-        long cidKey = "Cid".hashCode();
-        for (SetupSession s : setups) {
-            Campaign c = s.restartInfo().campaign();
-            assertEquals(List.of(new Campaign.Player(cidKey, "Cid", 2, true), new Campaign.Player(cidKey, "Cid", 37)),
-                    c.players().stream().filter(p -> p.key() == cidKey).toList(), "the old entry stays, with its slot");
-            assertEquals(new Campaign.Player(cidKey, "Cid", 37), c.player(cidKey), "the new entry");
-        }
-        for (SetupSession s : setups)
-            assertEquals(37, s.factions().slotOf(cidId), "Cid's new slot on every PC");
-        for (SetupSession s : setups)
-            assertFalse(s.closed());
-
-        // the next resume: Ann hosts it, Bob and Cid join, and Cid gets his new slot
-        Campaign c = host.restartInfo().campaign();
-        HostedLobby h = new HostedLobby(LobbySettings.resuming(new LobbySettings.Resume(c, 4)), "Ann", "Ann".hashCode(), BUILDS, 0);
-        lobbies.add(h);
-        JoinedLobby jb = join(h, "Bob");
-        JoinedLobby jc = join(h, "Cid");
-        until("Bob and Cid in the resume's lobby", () -> {
-            for (LobbySession l : List.of(h, jb, jc))
-                l.update();
-            return h.players().size() == 3 && jb.players().size() == 3 && jc.players().size() == 3;
-        });
-        h.start();
-        until("the resume started", () -> {
-            for (LobbySession l : List.of(h, jb, jc))
-                l.update();
-            return jb.state() == LobbyState.STARTED && jc.state() == LobbyState.STARTED;
-        });
-        SetupSession annR = h.handOver(hostWorld, hostWorld);
-        SetupSession bobR = jb.handOver(bobWorld, bobWorld);
-        SetupSession cidR = jc.handOver(cidWorld, cidWorld);
-        setups.addAll(List.of(annR, bobR, cidR));
-        until("the slots on Cid's PC", () -> cidR.factions() != null && cidR.factions().initialized());
-        assertEquals(37, annR.factions().slotOf(jc.localPlayerId()), "the host gives Cid his new slot");
-        assertEquals(37, cidR.factions().slotOf(cidR.localPlayerId()));
-    }
-
-    /**
-     * Hot-join as far as the restart's slot maps: {@code name} says hello to the running game, the host accepts him as a
-     * new player and takes his pick, and every PC restarts from campaign save {@code number} with him in {@code slot}.
-     * {@link #host} and {@link #setups} are the restarted ones; returns the newcomer's.
-     */
-    private SetupSession newPlayerJoins(String name, int slot, int number) throws Exception {
-        JoinedLobby j = join(lobby, name);
-        playUntil(name + "'s ask at the host", () -> {
-            j.update();
-            return name.equals(host.joinAsk()) && j.running();
-        });
-        assertFalse(host.joinReturning(), "a new player, not one coming back");
-        assertFalse(j.returning());
-        host.answerJoin(null);
-        playUntil(name + " let in", () -> {
-            j.update();
-            return j.state() == LobbyState.STARTED;
-        });
-        FakeWorld w = new FakeWorld();
-        SetupSession candidate = j.handOver(w, w);
-        assertTrue(candidate.candidate());
-        candidate.pick(new FactionPick("HUMAN", name + " again", "", new byte[0], 70, 80));
-        FactionPick[] got = new FactionPick[1];
-        playUntil(name + "'s pick at the host", () -> {
-            candidate.update();
-            return (got[0] = host.takeJoinPick()) != null;
-        });
-
-        SetupSession host2 = host.restart(number, slot, got[0], 1500, new byte[Pieces.PIECE_BYTES + 3]);
-        List<SetupSession> olds = new ArrayList<>(setups);
-        olds.remove(host);
-        olds.add(candidate);
-        SetupSession[] next = new SetupSession[olds.size()];
-        until("the restart at every joined PC", () -> {
-            host2.update();
-            boolean all = true;
-            for (int i = 0; i < next.length; i++) {
-                olds.get(i).update();
-                if (next[i] == null)
-                    next[i] = olds.get(i).takeRestart();
-                all &= next[i] != null;
-            }
-            return all;
-        });
-        setups.clear();
-        setups.add(host2);
-        setups.addAll(List.of(next));
-        host = host2;
-        for (SetupSession s : setups)
-            assertFalse(s.freezesMissing(), "a restart has nobody missing: nothing to freeze or remove");
-        until("the slot maps", () -> {
-            for (SetupSession s : setups)
-                if (s.factions() == null || !s.factions().initialized())
-                    return false;
-            return true;
-        });
-        return next[next.length - 1];
-    }
-
-    /** After a restart: every PC loads, lands and plays again, each with a new engine. */
-    private void playAgain() throws Exception {
-        for (SetupSession s : setups)
-            s.worldLoaded(77);
-        for (SetupSession s : setups)
-            s.startSpot();
-        until("the restarted session started everywhere", () -> {
-            for (SetupSession s : setups)
-                if (!s.factions().started())
-                    return false;
-            return true;
-        });
-        for (SetupSession s : setups)
-            s.play(new EngineLinkTest.FakePort());
-    }
-
-    /**
-     * Batch 12 item 1: Bob is frozen; Dan joins in slot 37, is removed, and joins again in slot 38. Bob's hello is then
-     * a return from a freeze, and the restart for his rejoin carries a campaign that still lists slot 37: Bob's game,
-     * which froze before Dan came, adds a stand-in for every human slot the host's world has (MpWorldLoad.addMissedJoins).
-     */
-    @Test
-    void aFrozenPlayersRejoinStillListsTheSlotOfAPlayerWhoWasRemovedAndJoinedAgain() throws Exception {
-        playing(new EngineLinkTest.FakePort(), new EngineLinkTest.FakePort(), new EngineLinkTest.FakePort());
-        bob.leave();
-        playUntil("Cid holds for Bob", () -> cid.departures().waiting());
-        host.chooseGone(Departures.Choice.FREEZE);
-        playUntil("Cid hears Freeze them", () -> cid.departures().choice() == Departures.Choice.FREEZE);
-        for (SetupSession s : List.of(host, cid))
-            s.departures().continued();
-        setups.remove(bob);
-
-        SetupSession dan = newPlayerJoins("Dan", 37, 4);
-        playAgain();
-        dan.leave();
-        setups.remove(dan);
-        playUntil("every PC holds for Dan", () -> {
-            for (SetupSession s : setups)
-                if (!s.departures().waiting())
-                    return false;
-            return true;
-        });
-        host.chooseGone(Departures.Choice.CONTINUE);
-        playUntil("every PC hears Continue", () -> {
-            for (SetupSession s : setups)
-                if (s.departures().choice() != Departures.Choice.CONTINUE)
-                    return false;
-            return true;
-        });
-        for (SetupSession s : setups)
-            s.departures().continued();
-        assertTrue(host.campaign().inSlot(37).refused(), "Dan is removed");
-
-        newPlayerJoins("Dan", 38, 5);
-        playAgain();
-        JoinedLobby jb = join(lobby, "Bob");
-        playUntil("Bob's ask at the host", () -> {
-            jb.update();
-            return "Bob".equals(host.joinAsk()) && jb.running();
-        });
-        assertTrue(host.joinReturning(), "Bob comes back from his freeze");
-        host.answerJoin(null);
-        playUntil("Bob let in", () -> {
-            jb.update();
-            return jb.state() == LobbyState.STARTED;
-        });
-        FakeWorld w = new FakeWorld();
-        setups.add(jb.handOver(w, w));
-        SetupSession rejoin = host.restartRejoin(6, new byte[Pieces.PIECE_BYTES + 1]);
-        setups.add(rejoin);
-        Campaign c = rejoin.restartInfo().campaign();
-        long danKey = "Dan".hashCode();
-        assertEquals(new Campaign.Player(danKey, "Dan", 37, true), c.inSlot(37), "the removed Dan's slot, for Bob's game");
-        assertEquals(new Campaign.Player(danKey, "Dan", 38), c.player(danKey));
-        assertEquals(List.of(0, 1, 2, 37, 38), c.players().stream().map(Campaign.Player::slot).sorted().toList(),
-                "every human slot of the host's world");
-    }
-
-    /**
-     * A campaign lists at most {@link LobbySettings#MAX_PLAYERS} players, the removed ones too: a save order and a resume
-     * lobby carry no more. Ann and Bob resume one that lists 16, 14 of them removed; a new player's hello during play is
-     * refused as full, before the host is asked.
-     */
-    @Test
-    void aNewPlayersHelloIsRefusedWhenTheCampaignListsSixteenPlayers() throws Exception {
-        List<Campaign.Player> in = new ArrayList<>();
-        in.add(new Campaign.Player("Ann".hashCode(), "Ann", 0));
-        in.add(new Campaign.Player("Bob".hashCode(), "Bob", 1));
-        for (int slot = 2; slot < LobbySettings.MAX_PLAYERS; slot++)
-            in.add(new Campaign.Player(1000 + slot, "Gone " + slot, slot, true));
-        Campaign c = new Campaign(0x1234L, "Ann's campaign", 99, "normal", in);
-        HostedLobby h = new HostedLobby(LobbySettings.resuming(new LobbySettings.Resume(c, 3)), "Ann", "Ann".hashCode(), BUILDS, 0);
-        lobby = h;
-        lobbies.add(h);
-        JoinedLobby jb = join(h, "Bob");
-        untilLobbies("Bob joined", () -> h.players().size() == 2 && jb.players().size() == 2);
-        h.start();
-        untilLobbies("Bob started", () -> jb.state() == LobbyState.STARTED);
-        host = h.handOver(hostWorld, hostWorld);
-        bob = jb.handOver(bobWorld, bobWorld);
-        setups.addAll(List.of(host, bob));
-        until("the slots on Bob's PC", () -> bob.factions().initialized());
-        host.worldLoaded(42);
-        bob.worldLoaded(42);
-        host.startSpot();
-        bob.startSpot();
-        until("started on both", () -> host.factions().started() && bob.factions().started());
-        host.play(new EngineLinkTest.FakePort());
-        bob.play(new EngineLinkTest.FakePort());
-
-        JoinedLobby jd = join(h, "Dan");
-        playUntil("Dan refused", () -> {
-            jd.update();
-            return jd.closedReason() != null;
-        });
-        assertEquals(Refusal.GAME_FULL.text, jd.closedReason());
-        assertNull(host.joinAsk(), "nobody to ask about");
-    }
-
-    /**
-     * Spec §11 Resuming: Ann and Bob resume a campaign of three without Cid, Ann's Start choosing {@code freeze}. Every
-     * PC's setup tells its load the host's choice; the host's campaign lists Cid frozen or removed, and Play goes on.
-     * Returns the host's campaign once both play.
-     */
-    private Campaign resumedWithoutCid(boolean freeze) throws Exception {
+    private Campaign resumedWithoutCid() throws Exception {
         Campaign c = new Campaign(0x1234L, "Ann's campaign", 99, "normal", List.of(new Campaign.Player("Ann".hashCode(), "Ann", 0),
                 new Campaign.Player("Bob".hashCode(), "Bob", 1), new Campaign.Player("Cid".hashCode(), "Cid", 2)));
         HostedLobby h = new HostedLobby(LobbySettings.resuming(new LobbySettings.Resume(c, 3)), "Ann", "Ann".hashCode(), BUILDS, 0);
@@ -2019,13 +1136,11 @@ class LoopbackSetupTest {
         lobbies.add(h);
         JoinedLobby jb = join(h, "Bob");
         untilLobbies("Bob joined", () -> h.players().size() == 2 && jb.players().size() == 2);
-        h.start(freeze);
+        h.start(false);
         untilLobbies("Bob started", () -> jb.state() == LobbyState.STARTED);
         host = h.handOver(hostWorld, hostWorld);
         bob = jb.handOver(bobWorld, bobWorld);
         setups.addAll(List.of(host, bob));
-        assertEquals(freeze, host.freezesMissing(), "the host's load");
-        assertEquals(freeze, bob.freezesMissing(), "Bob's load, from the host's Start");
         until("the slots on Bob's PC", () -> bob.factions().initialized());
         host.worldLoaded(42);
         bob.worldLoaded(42);
@@ -2037,49 +1152,16 @@ class LoopbackSetupTest {
         return host.campaign();
     }
 
-    /** A resume started with Freeze them: Cid is frozen in the campaign, and his hello in play is a return from a freeze. */
-    @Test
-    void aResumeStartedWithFreezeThemKeepsTheMissingPlayerFrozen() throws Exception {
-        Campaign c = resumedWithoutCid(true);
-        assertTrue(c.inSlot(2).frozen(), "the next save keeps Cid frozen");
-        assertFalse(c.inSlot(2).removed());
-        JoinedLobby jc = join(lobby, "Cid");
-        playUntil("Cid's ask at the host", () -> {
-            jc.update();
-            return "Cid".equals(host.joinAsk()) && jc.running();
-        });
-        assertTrue(host.joinReturning(), "Cid comes back from his freeze");
-        assertTrue(jc.returning());
-    }
-
-    /** A resume started with Remove them: as before, Cid is removed, and his hello in play is a new player's. */
+    /** A resume started with Remove them: Cid is removed, and his hello in play is a new player's. */
     @Test
     void aResumeStartedWithRemoveThemRemovesTheMissingPlayer() throws Exception {
-        Campaign c = resumedWithoutCid(false);
+        Campaign c = resumedWithoutCid();
         assertTrue(c.inSlot(2).refused(), "Cid is removed");
         JoinedLobby jc = join(lobby, "Cid");
         playUntil("Cid's ask at the host", () -> {
             jc.update();
             return "Cid".equals(host.joinAsk()) && jc.running();
         });
-        assertFalse(host.joinReturning(), "Cid joins as a new player");
-    }
-
-    /** Spec §11 Elimination: an eliminated player who left says hello to the running game, and is told why not. */
-    @Test
-    void anEliminatedPlayersHelloInPlayIsRefused() throws Exception {
-        playing(new EngineLinkTest.FakePort(), new EngineLinkTest.FakePort(), new EngineLinkTest.FakePort());
-        host.eliminated(2);
-        cid.leave();
-        playUntil("Cid off the host's roster", () -> names(host.players()).equals(List.of("Ann", "Bob")));
-        setups.remove(cid);
-        JoinedLobby jc = join(lobby, "Cid");
-        playUntil("Cid refused", () -> {
-            jc.update();
-            return jc.closedReason() != null;
-        });
-        assertEquals(Refusal.ELIMINATED.text, jc.closedReason());
-        assertNull(host.joinAsk(), "nobody to ask about");
     }
 
     private static int idOf(SetupSession s, String name) {

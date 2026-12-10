@@ -13,14 +13,9 @@ import snake2d.LOG;
 import sosdet.Assault;
 import sosdet.DesyncHold;
 import sosdet.Engine;
-import sosdet.BattleOutcome;
-import sosdet.LocalBattle;
 import sosdet.OwnBattle;
 import sosdet.Stats;
-import sosdet.View;
 import sosdet.hash.Desync;
-import sosdet.report.ReportMismatch;
-import polis.lobby.LobbySettings;
 import polis.net.StreamKind;
 import polis.session.BattleSaves;
 import polis.session.EnginePort;
@@ -50,9 +45,6 @@ public final class EnginePlay implements EnginePort {
 
     /** Each hold's step: the engine runs to the earliest, and freely once there is none. */
     private final Map<Hold, Long> holds = new EnumMap<>(Hold.class);
-    /** Host: the last view begun, from the step it was logged to a step past where it applies; -1 before the first. */
-    private long viewBegunAt = -1;
-    private long viewBegunUntil = -1;
 
     /** Battle saves from the BATTLE stream and this PC's own, until its engine loads them (plan 0006). */
     private final BattleSaves battles = new BattleSaves();
@@ -105,7 +97,7 @@ public final class EnginePlay implements EnginePort {
         return switch (kind) {
             case AI_LOG -> Engine.aiLogOut();
             case ORDERS -> Engine.ordersOut();
-            case REPORTS -> coop ? NONE : Engine.reportsOut(); // co-op: every PC takes the same reports itself
+            case REPORTS -> NONE; // co-op: every PC takes the same state itself, so no city report is sent
             case HASHES -> Engine.hashOut();
             case BATTLE -> battleOut();
         };
@@ -137,68 +129,19 @@ public final class EnginePlay implements EnginePort {
         Engine.battleIn(save);
     }
 
-    /** True while any player fights a battle against NPCs on their own PC (spec §8, SOS-93). */
-    public boolean localBattle() {
-        return Engine.localBattleRunning();
-    }
-
-    /** True while the player in {@code slot} fights a battle against NPCs. */
-    public boolean localBattle(int slot) {
-        return Engine.localBattle(slot) != null;
-    }
-
-    /** True on this PC while its player fights in a battle against NPCs, theirs or as an ally (SOS-165). */
-    public boolean localCommander() {
-        return sosdet.Hooks.localCommander();
-    }
-
-    /** The battle against NPCs of the player in {@code slot}, the same on every PC, or null (SOS-158 reads its freeze). */
-    public LocalBattle localBattleOf(int slot) {
-        return Engine.localBattle(slot);
-    }
-
-    /**
-     * True while this PC's game is a battle against NPCs, whose pause is that battle's own (spec §8): the player in
-     * {@code slot}, this PC's, fights one, or this PC watches one or joined it as an ally (SOS-93, SOS-109, SOS-119).
-     */
-    public boolean localBattleHere(int slot) {
-        View v = Engine.viewing();
-        return Engine.localBattle(slot) != null || v != null && v.battle();
-    }
-
     /** How many whole-game loads this PC has had in the session ({@link #resumeAfterLoad}): each sets the game speed. */
     public int loads() {
         return loads;
     }
 
-    /** True during any battle: one on every PC, or one on its player's PC alone. */
+    /** True during a battle on every PC. */
     public boolean anyBattle() {
-        return Engine.battle() != null || localBattle();
+        return Engine.battle() != null;
     }
 
     /** The battle on the battle map, or null (SOSDET plan 0006). */
     public OwnBattle battle() {
         return Engine.battle();
-    }
-
-    /** This PC's player was eliminated and watches (SOS-111). */
-    public boolean spectating() {
-        return Engine.spectating();
-    }
-
-    /** Whether the player in {@code slot} watches as a spectator. */
-    public boolean spectator(int slot) {
-        return Engine.spectator(slot);
-    }
-
-    /** Host: the PC of the spectator in {@code slot} left. */
-    public void spectatorLeft(int slot) {
-        Engine.spectatorLeft(slot);
-    }
-
-    /** The one player still playing once others left or fell, or -1. */
-    public int lastHuman() {
-        return Engine.lastHuman();
     }
 
     /** The assault on a human's capital running, or null (SOS-92 B). */
@@ -209,16 +152,6 @@ public final class EnginePlay implements EnginePort {
     /** A taken throne whose attacker hasn't chosen what to take yet, or null (SOS-92 D). */
     public Assault assaultTaken() {
         return Engine.assaultTaken();
-    }
-
-    /** Once, as the world applies the attacker's terms: that assault, with what was taken; else null (SOS-92 D). */
-    public Assault assaultTermsTake() {
-        return Engine.assaultTermsTake();
-    }
-
-    /** Once, as the world takes an assault's outcome: that assault; else null (SOS-92 C). */
-    public Assault assaultOutcomeTake() {
-        return Engine.assaultOutcomeTake();
     }
 
     /**
@@ -246,11 +179,6 @@ public final class EnginePlay implements EnginePort {
         return Engine.reportedInvading(slot);
     }
 
-    /** Once, as a battle between two players ends: who won and lost, and each side's losses; else null (SOS-83). */
-    public BattleOutcome battleOutcomeTake() {
-        return Engine.battleOutcomeTake();
-    }
-
     /** The size of the last battle save this PC sent or loaded; 0 before the first. */
     public int battleBytes() {
         return battleBytes;
@@ -269,7 +197,7 @@ public final class EnginePlay implements EnginePort {
         switch (kind) {
             case AI_LOG -> Engine.aiLogIn(bytes);
             case ORDERS -> Engine.ordersIn(pc, bytes);
-            case REPORTS -> Engine.reportsIn(pc, bytes);
+            case REPORTS -> { } // co-op sends no city reports: nothing to take
             case HASHES -> Engine.hashIn(pc, bytes);
             case BATTLE -> battles.in(pc, bytes);
         }
@@ -388,37 +316,6 @@ public final class EnginePlay implements EnginePort {
         return Engine.takeSpeedAsked();
     }
 
-    /**
-     * The battle this PC's player sees, which a vote can restart (spec §8, SOS-231): SOSDET's {@code BattleKey} as a long,
-     * or {@code BattleKey.NONE}. No allocation.
-     */
-    public long battleHere() {
-        return Engine.battleHere();
-    }
-
-    /** True once after this PC's player pressed the battle's own Restart: in a session that calls a vote (SOS-231). */
-    public boolean takeRestartAsked() {
-        return Engine.takeRestartAsked();
-    }
-
-    /**
-     * Asks this PC's player "Ask the players to restart the battle? Majority decides" with Ok and Cancel, as the battle's
-     * own Restart does; Ok runs {@code yes} (owner, 2026-11-19).
-     */
-    public void askRestart(Runnable yes) {
-        sosdet.Hooks.restartPrompt(yes::run);
-    }
-
-    /** Why the battle {@code key} can't restart now, as the engine sees it on this PC; null when it can (SOS-231). */
-    public String restartRefusal(long key) {
-        return Engine.restartRefusal(key);
-    }
-
-    /** Host: the players voted to restart the battle {@code key}; every PC that runs it restarts it at one step (SOS-231). */
-    public void restartBattle(long key) {
-        Engine.restartBattle(key);
-    }
-
     /** The speed every PC runs at now. Builds the engine's stats: for the panel's refresh, not every frame. */
     public double agreedSpeed() {
         return Engine.stats().agreedSpeed;
@@ -461,32 +358,9 @@ public final class EnginePlay implements EnginePort {
         Engine.battleGo();
     }
 
-    /**
-     * Host, between steps, asked every frame: when a carved city-state's human is gone (removed, or eliminated and the
-     * city given to a neutral NPC) and nothing holds the world, every PC holds at a step ahead, so the host can take it
-     * off the map there (SOS-188, spec §11 Removing a player). True when the hold was asked for now. Nothing to do in a
-     * classic world, which has no carved city-state.
-     */
-    public boolean holdForUncarve() {
-        return Engine.desyncHold() == null && Engine.uncarveDue() >= 0 && Engine.worldEditHold();
-    }
-
-    /** Host, at an edit hold's step, before the world resync: the gone human's city-state off the map; its region, or -1. */
-    public int uncarveGone() {
-        int region = Engine.uncarveDue();
-        if (region >= 0)
-            Engine.uncarve(region);
-        return region;
-    }
-
     /** The world desync every PC holds for (SOS-53), or null. */
     public DesyncHold desyncHold() {
         return Engine.desyncHold();
-    }
-
-    /** The first report from a PC whose game data isn't this one's, or null (SOS-159): the session can't go on. */
-    public ReportMismatch reportMismatch() {
-        return Engine.reportMismatch();
     }
 
     /**
@@ -588,20 +462,6 @@ public final class EnginePlay implements EnginePort {
     }
 
     /** True while a battle's prompt asks this PC's player to join or stay out (SOS-118). */
-    public boolean allyAsked() {
-        return sosdet.Hooks.worldPromptAsksAlly();
-    }
-
-    /** The player whose battle asks this PC's player to join (SOS-161). */
-    public int allyFighter() {
-        return sosdet.Hooks.worldPromptHuman();
-    }
-
-    /** This PC's player's answer: every PC applies it at its step. */
-    public void allyAnswer(boolean join) {
-        sosdet.game.cmd.WorldBattles.allyAnswer(join);
-    }
-
     /** The top bar's speed line while a PC or the link holds the speed down, or null. */
     public String speedNotice() {
         return Engine.speedNotice();
@@ -609,139 +469,25 @@ public final class EnginePlay implements EnginePort {
 
     // ---------------------------------------------------------------- city views (spec §10, SOS-82)
 
-    /** Host: why a view of {@code owner}'s city by the player in {@code viewer} would be cancelled now; null if it can begin. */
-    public String viewRefusal(int viewer, int owner) {
-        return Engine.viewRefusal(viewer, owner);
-    }
-
-    /** Host, between steps: the view begins on every PC at a step ahead (the owner allowed it). */
-    public void viewBegin(int viewer, int owner) {
-        Engine.viewBegin(viewer, owner);
-        viewBegunAt = Engine.step();
-        viewBegunUntil = Engine.stepPastPeers();
-    }
-
-    /** Whether a view is on: it hasn't ended, and wasn't cancelled. */
-    public static boolean viewLive(View v) {
-        return v != null && v.state() != View.ENDED && v.state() != View.CANCELLED;
-    }
-
-    /**
-     * Host: whether a player is viewing a city, or will be: a view just begun isn't in the engine until its log entry
-     * applies. A spectator's view doesn't count: a resume goes on without them (spec §11), and they may watch for hours.
-     */
-    public boolean viewOpen() {
-        long step = Engine.step();
-        if (step >= viewBegunAt && step <= viewBegunUntil)
-            return true; // a battle's load restarts the steps, so an old begin can lie ahead of them
-        for (int slot = 0; slot < LobbySettings.MAX_SLOTS; slot++)
-            if (viewLive(Engine.view(slot)) && !spectator(slot))
-                return true;
-        return false;
-    }
-
-    /** Host, between steps: the view of the player in {@code viewer} ends, for {@code why} ({@code View.CLOSED} to {@code View.DESYNC}). */
-    public void viewEnd(int viewer, int why) {
-        Engine.viewEnd(viewer, why);
-    }
-
-    /** The view of the player in slot {@code viewer}, the same on every PC, or null. */
-    public View view(int viewer) {
-        return Engine.view(viewer);
-    }
-
-    /** The owner's PC, at a view's freeze step: its city for the viewer, once; this PC then reloads it. Else null. */
-    public byte[] viewOut() {
-        return Engine.viewOut();
-    }
-
-    /** The viewer's PC, at its view's freeze step: loads the owner's city. */
-    public void viewIn(byte[] city) {
-        Engine.viewIn(city);
-    }
-
-    /** The viewer's PC: whether its view holds for the owner's city saved as another player joined (SOS-151). */
-    public boolean viewRejoinDue() {
-        return Engine.viewRejoinDue();
-    }
-
-    /** The viewer's PC, at its view's rejoin step: loads the owner's city again, keeping its own. */
-    public void viewRejoin(byte[] city) {
-        Engine.viewRejoin(city);
-    }
-
-    /** Whether a view load runs on this PC. */
-    public boolean viewLoading() {
-        return Engine.viewLoading();
-    }
-
-    /** The owner's PC: its view hashes for the viewer in {@code viewer} since the last call. */
-    public byte[] viewHashOut(int viewer) {
-        return Engine.viewHashOut(viewer);
-    }
-
-    /** The battle's PC: its tape for the watcher in {@code viewer} since the last call (SOS-109). */
-    public byte[] viewTapeOut(int viewer) {
-        return Engine.viewTapeOut(viewer);
-    }
-
-    /** The watcher's PC: more of the battle's tape, whole pieces in order. */
-    public void viewTapeIn(byte[] bytes) {
-        Engine.viewTapeIn(bytes);
-    }
-
-    /** The viewer's PC: more of the owner's view hashes. */
-    public void viewHashIn(byte[] bytes) {
-        Engine.viewHashIn(bytes);
-    }
-
-    /** The viewer's PC: whether its copy of the city lost step with the owner's. */
-    public boolean viewDesync() {
-        return Engine.viewDesync() != null;
-    }
-
-    /** The viewer's PC, after {@link #viewDesync}: the first step that differs, its sections and divisions, for the log. */
-    public String viewDesyncParts() {
-        sosdet.hash.Desync d = Engine.viewDesync();
-        return d == null ? "none" : d.toString();
-    }
-
-    /** The viewer's PC, after {@link #viewDesync}: the engine's whole report of it, divisions included; null with none. */
-    public String viewDesyncReport() {
-        return Engine.viewDesyncReport();
-    }
-
-    /** The divisions this PC hashed at {@code step}, one a line: a view's owner and viewer log them alike (SOS-222). */
-    public String hashedDivisions(long step) {
-        return Engine.hashedDivisions(step);
-    }
-
-    /** The steps between two state hashes, and between two view hashes. */
+    /** The steps between two state hashes. */
     public int hashInterval() {
         return Engine.hashInterval();
     }
 
-    /** The viewer's PC: the limit it hit ({@code View.NOT_CAUGHT_UP}, {@code View.FELL_BEHIND}), or {@code View.OPEN}. */
-    public int viewLimit() {
-        return Engine.viewLimit();
+    /**
+     * Between steps: the human factions' money and goods transfers made after the one numbered {@code afterSeq}, oldest
+     * first, into {@code out}; how many of those were already overwritten (SOS-81, the playtest log).
+     */
+    public long transfers(long afterSeq, java.util.List<sosdet.txn.TransferLog.Transfer> out) {
+        return Engine.transfers(afterSeq, out);
     }
 
-    /** The viewer's PC: seconds from its view load to catching up, or -1 before. */
-    public double viewCaughtUpSeconds() {
-        return Engine.viewCaughtUpSeconds();
+    /** The number of the latest transfer recorded; 0 before the first. */
+    public long lastTransfer() {
+        return Engine.lastTransfer();
     }
 
-    /** Whether this PC runs another player's city now: it views it, so its own isn't loaded. */
-    public boolean viewingHere() {
-        return Engine.viewing() != null;
-    }
-
-    /** How long this PC's last view load took, in ms. */
-    public double lastViewLoadMs() {
-        return Engine.lastViewLoadMs();
-    }
-
-    /** How many steps this PC is behind the host's confirmed step: a viewer catching up. */
+    /** How many steps this PC is behind the host's confirmed step. */
     public long behindHost() {
         return Engine.behindHost();
     }

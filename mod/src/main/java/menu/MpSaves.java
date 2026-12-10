@@ -5,7 +5,6 @@ import java.io.IOException;
 import init.settings.S;
 import snake2d.CORE;
 import sosdet.SaveWrite;
-import sosdet.View;
 import polis.campaign.AutosaveClock;
 import polis.campaign.Campaign;
 import polis.campaign.CampaignRecord;
@@ -14,20 +13,16 @@ import polis.campaign.SaveOrder;
 import polis.game.DataFolders;
 import polis.game.EnginePlay;
 import polis.game.WorldSetupAdapter;
-import polis.lobby.LobbySettings;
 import polis.log.Recorder;
 import polis.session.Pauses;
 import polis.session.SetupSession;
-import polis.session.ViewRequests;
 
 /**
  * Polis: campaign saves in the running game (spec §11 Saving, SOS-64; docs/archive/campaign-saves.md). The host orders a
  * save from the panel's button or on its autosave interval; every PC, the host too, holds at the order's step, saves
  * its own game there and plays on once its state is taken (its file, the campaign record and its report follow once the
- * file is written); a save that ends the session or freezes a player, and the save before a battle, hold until every PC has
- * reported. A PC viewing a city has its own
- * city unloaded and can't save, so a save waits until nobody views one; only the save before a battle can't, since the
- * world holds there and a view needs steps to end. Once per frame from {@link MpPlay}, between steps.
+ * file is written); a save that ends the session, and the save before a battle, hold until every PC has
+ * reported. Once per frame from {@link MpPlay}, between steps.
  */
 final class MpSaves {
 
@@ -41,14 +36,11 @@ final class MpSaves {
 	/** This PC's open order: held at its step, saved, then waiting for every PC; null otherwise. */
 	private SaveOrder order;
 	private boolean savedHere;
-	/** Host: the save that waits for the city views to end; null otherwise. */
+	/** Host: the save that waits to start; null otherwise. */
 	private CampaignRecord.Kind waiting;
 	private boolean loggedWaiting;
 	/** Host: whether the panel's line says the waiting save waits for the unpause. */
 	private boolean shownUnpause;
-	/** Host: a save that ends the session has the views in its way closed; each view is asked once. */
-	private final View[] closing = new View[LobbySettings.MAX_SLOTS];
-	private boolean closingViews;
 	/** The latest save's outcome for the panel; empty before the first. */
 	private String status = "";
 	private int changes;
@@ -57,11 +49,7 @@ final class MpSaves {
 	/** After a save that ended the session: the player who quit with it, or SaveOrder.NO_QUITTER (SOS-79). */
 	private int exitedQuitter = SaveOrder.NO_QUITTER;
 	/** After this PC's Leave and freeze save (SOS-194): its outcome, empty when every PC saved; null before. */
-	private String frozeHere;
-	/** Host, a rejoin (SOS-195): the next save also writes the rejoin's files, which wait here until taken. */
-	private boolean rejoinOutNext;
-	private byte[] rejoinFiles;
-	/** The Engage step of the last battle this PC saved before, held there (SOS-67); -1 before the first. */
+	/** After a save that ended the session: the player who quit with it, or SaveOrder.NO_QUITTER for a desync's Save and exit. */	/** The Engage step of the last battle this PC saved before, held there (SOS-67); -1 before the first. */
 	private long savedBeforeBattle = -1;
 	/** The step of this PC's last save. */
 	private long savedStep = -1;
@@ -102,10 +90,6 @@ final class MpSaves {
 		SaveOrder o = setup.takeSaveOrder();
 		if (o != null)
 			begin(o);
-		ViewRequests views = setup.views();
-		if (views != null)
-			// a waiting autosave lets new views open and waits on for them too; a player's save holds them (owner, 2026-11-19)
-			views.holdBegins(waiting == CampaignRecord.Kind.SAVE || closingViews || order != null);
 		// every PC holds before a battle's Engage until it has saved the campaign there (spec §11, SOS-67)
 		long ahead = engine.battleAhead();
 		if (order == null) {
@@ -135,28 +119,14 @@ final class MpSaves {
 		}
 	}
 
-	/** Host: whether a save can start now: none open, no battle, no desync hold, nobody viewing a city. */
+	/** Host: whether a save can start now: none open, no battle, no desync hold. */
 	boolean canSave() {
-		return saveRefusal() == null && !engine.viewOpen();
+		return saveRefusal() == null;
 	}
 
-	/** Host: as {@link #canSave()} for a save that ends the session: it doesn't wait for a viewer, it closes the views in its way. */
+	/** Host: as {@link #canSave()}, for a save that ends the session. */
 	boolean canSaveToExit() {
-		if (saveRefusal() != null)
-			return false;
-		if (!engine.viewOpen())
-			return true;
-		closingViews = true;
-		ViewRequests views = setup.views();
-		for (int slot = 0; slot < closing.length; slot++) {
-			View v = engine.view(slot);
-			if (EnginePlay.viewLive(v) && v != closing[slot] && v.thaw() < 0) {
-				closing[slot] = v;
-				log.line("a save that ends the session closes the view of slot " + slot);
-				views.end(slot);
-			}
-		}
-		return false;
+		return canSave();
 	}
 
 	/** Why this PC can't start a save now, for the escape menu (SOS-79); null when it can: the host, playing, nothing in the way. */
@@ -210,16 +180,6 @@ final class MpSaves {
 		order(kind, false, engine.stepPastPeers());
 	}
 
-	/**
-	 * Host: player {@code leaver}'s Leave and freeze (SOS-194): every PC saves the campaign; then that player's PC leaves
-	 * and the others play on. Check {@link #canSaveToExit()} first.
-	 */
-	void saveAndFreeze(int leaver) {
-		waiting = null;
-		closingViews = false;
-		order(CampaignRecord.Kind.SAVE, false, leaver, engine.stepPastPeers());
-	}
-
 	/** Host: a desync's Save and exit, after the resync: every PC saves the campaign, then the session ends. Check {@link #canSaveToExit()} first. */
 	void saveAndExit() {
 		saveAndExit(SaveOrder.NO_QUITTER);
@@ -228,7 +188,6 @@ final class MpSaves {
 	/** Host: as {@link #saveAndExit()}, for player {@code quitter}'s Quit to menu or Exit (SOS-79). Check {@link #canSaveToExit()} first. */
 	void saveAndExit(int quitter) {
 		waiting = null;
-		closingViews = false;
 		order(CampaignRecord.Kind.SAVE, true, quitter, engine.stepPastPeers());
 	}
 
@@ -265,7 +224,7 @@ final class MpSaves {
 
 	/** Host: the waiting save is an autosave that waits only for the session's unpause. */
 	private boolean waitsForUnpause() {
-		return waiting == CampaignRecord.Kind.AUTO && paused() && !engine.viewOpen();
+		return waiting == CampaignRecord.Kind.AUTO && paused();
 	}
 
 	/** The pause every PC shares is on (spec §4): this PC's own game speed doesn't say, the agreed pause does. */
@@ -292,9 +251,6 @@ final class MpSaves {
 			problem = "a battle started before the save step";
 		} else if (engine.step() != order.step() && engine.battleAhead() < 0) {
 			problem = "this PC was at step " + engine.step() + ", past the save step " + order.step();
-		} else if (engine.viewingHere()) {
-			// its own city isn't loaded: it runs the viewed one (spec §10, SOS-82)
-			problem = "this PC was viewing another player's city";
 		} else {
 			try {
 				long start = System.nanoTime();
@@ -308,14 +264,9 @@ final class MpSaves {
 				log.line(String.format(java.util.Locale.ROOT, "save %d taken at step %d: state %.0f ms, world hash %.0f ms;"
 						+ " its file is written in the background", order.number(), engine.step(), writing.stateMillis(),
 						(System.nanoTime() - hashStart) / 1e6));
-				if (rejoinOutNext) { // the host's rejoin files at the founding save's own step, as every PC's save (SOS-195)
-					rejoinOutNext = false;
-					rejoinFiles = game.rejoinOut();
-					log.line("save " + order.number() + ": the rejoin's files, " + rejoinFiles.length + " bytes");
-				}
-				if (!order.exit() && !order.freezes() && engine.battleAhead() < 0)
+				if (!order.exit() && engine.battleAhead() < 0)
 					// this PC's save is taken: it plays on while its file is written and the others save, never
-					// waiting for the slowest PC; a save that ends the session, a freeze's and a battle's still hold
+					// waiting for the slowest PC; a save that ends the session and a battle's still hold
 					engine.release(EnginePlay.Hold.SAVE);
 				takenNanos = System.nanoTime() - start;
 				return; // the report goes to the host once the file is written (written())
@@ -371,7 +322,7 @@ final class MpSaves {
 
 	/** The report to the host; a save that ends the session here sends every waiting report ahead of it. */
 	private void reported(long hash, String problem) {
-		if (order.exit() || order.freezes() && order.quitter() == setup.localPlayerId())
+		if (order.exit())
 			reports.flush("save " + order.number() + ", which ends the session here"); // ahead of the save's report: the host has it all before it ends
 		setup.saved(order.number(), hash, problem);
 	}
@@ -420,11 +371,7 @@ final class MpSaves {
 	private void finish(String outcome) {
 		lastDone = new Done(order.number(), outcome, savedFile);
 		savedFile = null;
-		boolean leaving = order.freezes() && order.quitter() == setup.localPlayerId();
-		if (leaving)
-			frozeHere = outcome; // held at the save's step, as its city saved, this PC leaves from there (SOS-194)
-		else
-			engine.release(EnginePlay.Hold.SAVE);
+		engine.release(EnginePlay.Hold.SAVE);
 		if (engine.battleAhead() >= 0)
 			savedBeforeBattle = engine.battleAhead(); // a failed save too: the battle still begins, its outcome shown
 		if (outcome.isEmpty() && order.kind() == CampaignRecord.Kind.AUTO)
@@ -462,29 +409,6 @@ final class MpSaves {
 		return order != null;
 	}
 
-	/** Host, a rejoin (SOS-195): the next save this PC makes also writes the rejoin's files, at the save's own step. */
-	void rejoinOutAtNextSave() {
-		rejoinOutNext = true;
-		rejoinFiles = null;
-	}
-
-	/** Host: the rejoin's files of the last save, once; null when it wrote none. */
-	byte[] takeRejoinFiles() {
-		byte[] f = rejoinFiles;
-		rejoinFiles = null;
-		return f;
-	}
-
-	/** Whether this PC's Leave and freeze save is under way: ordered, not yet done (SOS-194). */
-	boolean freezing() {
-		return order != null && order.freezes() && order.quitter() == setup.localPlayerId();
-	}
-
-	/** After this PC's Leave and freeze save: its outcome, empty when every PC saved; null before (SOS-194). */
-	String frozeHere() {
-		return frozeHere;
-	}
-
 	/** Whether a save that ends the session is under way: ordered, not yet done. */
 	boolean exiting() {
 		return order != null && order.exit();
@@ -506,7 +430,7 @@ final class MpSaves {
 			return "Saving the campaign (save " + order.number() + ")...";
 		if (waiting == null)
 			return status;
-		return waitsForUnpause() ? "The campaign saves once the game is unpaused." : "The campaign saves once no player is viewing a city.";
+		return waitsForUnpause() ? "The campaign saves once the game is unpaused." : "The campaign saves once a save can start.";
 	}
 
 	/** Counts changes to {@link #status()}, so the panel redraws only when it moves. */

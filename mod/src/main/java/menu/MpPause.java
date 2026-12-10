@@ -11,10 +11,9 @@ import polis.session.SetupSession;
 /**
  * Polis: the pause every PC shares (spec §4, SOS-110). Any player's pause or unpause goes through the host and sets
  * every PC's game speed, so any player can unpause, and the chat says who it was. Once per frame from {@link MpPlay},
- * between steps. In a battle every PC runs, the shared pause pauses the battle; a battle against NPCs keeps its own
- * pause, and while one runs a pause of the world waits for its end; after a battle or a load, every PC comes back to
- * the shared pause ({@link PauseSync}, SOS-229). A joining player's press of another speed changes nothing but asks the
- * host in the chat (playtest 2026-11-14).
+ * between steps. In a battle every PC runs, the shared pause pauses the battle; after a battle or a load, every PC comes
+ * back to the shared pause ({@link PauseSync}, SOS-229). A joining player's press of another speed changes nothing but
+ * asks the host in the chat (playtest 2026-11-14).
  */
 final class MpPause {
 
@@ -39,10 +38,9 @@ final class MpPause {
 		if (engine.anyBattle())
 			settledAt = now + PauseSync.SETTLE_NANOS; // a joining player's speed press after a battle is no request yet
 		double asked = engine.takeSpeedAsked();
-		if (asked >= 1 && now - settledAt >= 0 && !engine.spectating())
+		if (asked >= 1 && now - settledAt >= 0)
 			setup.say(speedRequest(asked));
-		int act = sync.frame(mode(), engine.loads(), engine.localBattle(), engine.spectating(), paused(),
-				setup.pauses().pausedBy() != Pauses.NOBODY, heard, now);
+		int act = sync.frame(mode(), engine.loads(), paused(), setup.pauses().pausedBy() != Pauses.NOBODY, heard, now);
 		if ((act & PauseSync.SEND_PAUSE) != 0)
 			setup.pause(true);
 		if ((act & PauseSync.SEND_UNPAUSE) != 0)
@@ -51,12 +49,11 @@ final class MpPause {
 			GAME.SPEED.togglePause();
 	}
 
-	/** What this PC's game pause is: the world's, a battle's every PC runs, or a battle's against NPCs here. */
+	/** What this PC's game pause is: the world's, or a battle's every PC runs. */
 	private PauseSync.Mode mode() {
 		if (engine.battle() != null)
 			return engine.battle().awaiting() ? PauseSync.Mode.BATTLE_LOADING : PauseSync.Mode.BATTLE;
-		return engine.localBattleHere(setup.factions().humanSlotOf(setup.localPlayerId())) ? PauseSync.Mode.LOCAL_BATTLE
-				: PauseSync.Mode.WORLD;
+		return PauseSync.Mode.WORLD;
 	}
 
 	/** The chat line of a joining player's press of another speed: only the host sets it (spec §4). */
@@ -65,8 +62,7 @@ final class MpPause {
 	}
 
 	private void heard(Message.Pause p) {
-		setup.chat().notice(name(setup, p.playerId()) + (!p.paused() ? " unpaused the game."
-				: engine.localBattle() ? " paused the game. The game pauses once the battles against NPCs end." : " paused the game."));
+		setup.chat().notice(name(setup, p.playerId()) + (!p.paused() ? " unpaused the game." : " paused the game."));
 	}
 
 	private static boolean paused() {

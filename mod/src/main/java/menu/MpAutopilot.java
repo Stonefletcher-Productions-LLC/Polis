@@ -14,10 +14,7 @@ import java.util.function.IntBinaryOperator;
 import game.GAME;
 import game.faction.FACTIONS;
 import game.faction.Faction;
-import game.faction.diplomacy.DIP;
 import game.faction.npc.FactionNPC;
-import init.trade.TR;
-import init.trade.TRADABLE;
 import settlement.main.SETT;
 import settlement.stats.POP;
 import snake2d.CORE;
@@ -28,7 +25,6 @@ import polis.campaign.SaveOrder;
 import polis.game.DataFolders;
 import polis.game.EnginePlay;
 import polis.game.FactionIdentity;
-import polis.game.PlayerDeals;
 import polis.lobby.LobbyPlayer;
 import polis.lobby.LobbySettings;
 import polis.lobby.LobbyState;
@@ -39,22 +35,15 @@ import polis.session.HostedLobby;
 import polis.session.JoinedLobby;
 import polis.session.LobbySession;
 import polis.session.Loading;
-import polis.session.Departures;
 import polis.session.SetupSession;
-import polis.session.ViewRequests;
 import polis.setup.FactionPick;
 import polis.setup.FactionStep;
 import polis.setup.MapOptions;
 import polis.setup.MapStep;
 import polis.setup.TitlesMode;
-import sosdet.Assault;
 import sosdet.DesyncHold;
 import sosdet.Stats;
-import sosdet.game.deal.DealBook;
-import sosdet.game.siege.AssaultTerms;
 import view.main.VIEW;
-import view.ui.goods.UIGoodsExport;
-import view.ui.goods.UIGoodsImport;
 import view.tool.PlacableFixed;
 import world.WORLD;
 
@@ -74,30 +63,20 @@ import world.WORLD;
  * folder instead of a new game; the joining PC learns it from the lobby; {@code oldest}, over IP: open Load Saved Lobby,
  * scroll its list to the end, pick the oldest save and host it with Host (IP), with a shot of the list before and after:
  * SOS-228), {@code crash} (this PC's game stops dead at
- * this step, as a crash or a pulled cable leaves the others: SOS-65), {@code ongone} (host: {@code continue},
- * {@code freeze} (SOS-194) or {@code return} when a player left), {@code onmissing} (host, a resume: {@code remove},
- * the default, or {@code freeze}: how Start leaves out the campaign's players not in the lobby, as the lobby's question
- * answers it), {@code freeze} (join: at this step choose the escape
- * menu's Leave and freeze, confirmed: SOS-194), {@code startafter} (host: keep the lobby open this many seconds first),
- * {@code deal} (join: at this step propose trade, up to 100 denari and 5 of a good it has to the host, who accepts every
- * proposal: SOS-72),
- * {@code living} (host, {@code 1}: the lobby's world is a living world, every joiner settling on the host's map: SOS-187),
+ * this step, as a crash or a pulled cable leaves the others: SOS-65), {@code startafter} (host: keep the lobby open this
+ * many seconds first),
  * {@code coop} (host, {@code 1}: the lobby is co-op, spec §5 Co-op: only the host picks and lands; a joiner skips the
  * factions and the landing, and loads the host's landing),
  * {@code fromsave} (host: co-op from this game save, a file name in vanilla's saves folder, as Create Lobby's Co-op from
  * a save hosts it: spec §5 Co-op; with {@code resume=1}, a co-op campaign save resumes that way too),
  * {@code titles} (host: {@code NONE}, {@code HOST} or {@code UNIQUE}, the lobby's titles setting, spec §5 Titles; a
  * player who picks titles picks the first 5 its profile unlocked, and every PC reports each human's titles at the load),
- * {@code dealcancel} (join: from this step, cancel every treaty with the host at once, once there is one: SOS-76),
- * {@code war} (join: at this step declare war on the host, at once: SOS-74; the Diplomacy tab doesn't offer it yet),
  * {@code capital} ({@code X:Y}: place this PC's capital at that world tile instead of searching for one, or search when
  * the location rules refuse it: SOS-75), {@code quit} (at this step this PC's player chooses Exit in the escape menu
  * and confirms: the campaign is saved on every PC, then the session ends: SOS-79). {@code save} goes through the escape
  * menu's Save Campaign. {@code rename} (at this step this PC's player renames the faction and the ruler and changes
  * the banner, as the profile window does: SOS-78); every PC reports each player's name, ruler and banner with each
- * hash. {@code view} ({@code STEP:CLOSE}: at STEP this PC's player asks to view the other player's city, the host's or,
- * on the host, the first joined player's, and closes the view at CLOSE, -1 for never: SOS-82), {@code viewanswer}
- * ({@code allow}, {@code refuse} or {@code none}: how this PC's player answers an ask; {@code none} lets it time out).
+ * hash.
  * {@code battles} ({@code auto}: fight every battle prompt, Start, fight on and accept the result: SOS-83). An
  * outside player's actions come through {@link MpAutopilotCommands}.
  */
@@ -120,16 +99,6 @@ public final class MpAutopilot {
 	private final String onDesync;
 	private final long save;
 	private final long crash;
-	/** Join: the step to propose a deal to the host at (SOS-72); -1 for none. */
-	private final long deal;
-	/** Join: the step from which to cancel every treaty with the host at once (SOS-76); -1 for none. */
-	private final long dealCancel;
-	/** The player answers deals with {@code accept}; otherwise the host's autopilot accepts each. */
-	private final boolean manualDeals;
-	/** Join: the step to declare war on the host at (SOS-74); -1 for never. */
-	private final long war;
-	/** Host: the lobby's world is a living world (SOS-187). */
-	private final boolean living;
 	/** Host: the lobby is co-op (spec §5 Co-op). */
 	private final boolean coop;
 	/** Host: the game save's file name co-op starts from (spec §5 Co-op); empty for none. */
@@ -138,12 +107,8 @@ public final class MpAutopilot {
 	private polis.session.CoopSave coopSave;
 	/** Host: the lobby's titles setting (spec §5 Titles). */
 	private final TitlesMode titles;
-	/** Join: the step to set a 50% tariff on what the host sells this player at (SOS-77); -1 for none. */
-	private final long tariff;
 	/** The step this PC's player quits at, through the escape menu's Exit (SOS-79); -1 for never. */
 	private final long quit;
-	/** The step this PC's player leaves frozen at, through the escape menu (SOS-194); -1 for never. */
-	private final long freeze;
 	/** The step this PC's player renames the faction and changes the banner at (SOS-78); -1 for never. */
 	private final long rename;
 	/** The host opens each siege window in turn from this step, for screenshots (SOS-92); -1 for none. */
@@ -159,14 +124,8 @@ public final class MpAutopilot {
 	/** When {@link #stageChat} said its line, and whether it took its screenshot. */
 	private long stageAt;
 	private boolean stageShot;
-	/** The step this PC's player asks to view the other player's city at, and closes the view at (SOS-82); -1 for never. */
-	private final long viewAt, viewClose;
-	/** How this PC's player answers an ask to view its city: allow, refuse or none. */
-	private final String viewAnswer;
 	/** Host: Refuse a PC that asks to join the running game (SOS-190), instead of Accept. */
 	private final boolean refuseJoin;
-	/** Each view's state as last reported, by viewer slot. */
-	private final Map<Integer, String> viewSeen = new HashMap<>();
 	/** This PC's capital's world tile from {@code capital=X:Y} (SOS-75); -1 to search for one. */
 	private final int capitalX, capitalY;
 	/** The location rules refused {@link #capitalX}, {@link #capitalY}: search for one instead. */
@@ -174,26 +133,9 @@ public final class MpAutopilot {
 	/** Host: seconds the lobby stays open before it starts, so that a refused PC has tried to join (SOS-65). */
 	private final long startAfterNanos;
 	private long lobbyAt;
-	private final String onGone;
-	/** Host, a resume: Start freezes the missing players instead of removing them (onmissing=freeze). */
-	private final boolean freezeMissing;
-	/** The hold step of the last player-gone hold seen; -1 before the first. */
-	private long seenGone = -1;
-	private long goneSeenAt;
-	/** With a GUI preview (SOS-196): Leave and freeze's stage (0 none yet, 1 the menu, 2 the prompt, 3 done), since when. */
-	private int freezeStage;
-	private long freezeStageAt;
-	private boolean freezeShot;
-	/** When this PC left frozen; when the next chat shot is due (0: none). */
-	private long frozeAt;
-	private long chatShotAt;
 	/** With a GUI preview: when the window this PC's session ended with, Exit's question and the desync window showed. */
 	private long endAt, quitPromptAt, desyncSeenAt;
 	private static final long CHOOSE_AFTER_NANOS = 3_000_000_000L;
-	/** The players this PC saw lost and not back yet (SOS-177). */
-	private final java.util.Set<Integer> lostSeen = new java.util.HashSet<>();
-	/** This joining PC saw its host silent and not heard again yet. */
-	private boolean hostSilentSeen;
 	private final boolean resume;
 	/** Host, resume=oldest (SOS-228): through Load Saved Lobby, the oldest save; when that screen first showed. */
 	private final boolean resumeOldest;
@@ -272,43 +214,21 @@ public final class MpAutopilot {
 		resumeOldest = m.getOrDefault("resume", "0").equals("oldest");
 		resume = m.getOrDefault("resume", "0").equals("1") || resumeOldest;
 		crash = Long.parseLong(m.getOrDefault("crash", "-1"));
-		deal = Long.parseLong(m.getOrDefault("deal", "-1"));
-		dealCancel = Long.parseLong(m.getOrDefault("dealcancel", "-1"));
-		manualDeals = m.containsKey("manualdeals");
-		war = Long.parseLong(m.getOrDefault("war", "-1"));
-		living = "1".equals(m.getOrDefault("living", "0"));
 		coop = "1".equals(m.getOrDefault("coop", "0"));
 		fromSave = m.getOrDefault("fromsave", "");
 		titles = TitlesMode.byName(m.getOrDefault("titles", "NONE"));
 		if (titles == null)
 			throw new IllegalArgumentException("Polis: " + VARIABLE + " titles=" + m.get("titles") + "; NONE, HOST or UNIQUE");
-		tariff = Long.parseLong(m.getOrDefault("tariff", "-1"));
 		quit = Long.parseLong(m.getOrDefault("quit", "-1"));
-		freeze = Long.parseLong(m.getOrDefault("freeze", "-1"));
 		rename = Long.parseLong(m.getOrDefault("rename", "-1"));
 		guiPreview = Long.parseLong(m.getOrDefault("guipreview", "-1"));
-		String[] view = m.getOrDefault("view", "-1:-1").split(":");
-		if (view.length != 2)
-			throw new IllegalArgumentException("Polis: " + VARIABLE + " view '" + m.get("view") + "', not STEP:CLOSE");
-		viewAt = Long.parseLong(view[0]);
-		viewClose = Long.parseLong(view[1]);
-		viewAnswer = m.getOrDefault("viewanswer", "allow");
 		refuseJoin = m.getOrDefault("joinanswer", "accept").equals("refuse");
-		if (!viewAnswer.equals("allow") && !viewAnswer.equals("refuse") && !viewAnswer.equals("none"))
-			throw new IllegalArgumentException("Polis: " + VARIABLE + " viewanswer '" + viewAnswer + "', not allow, refuse or none");
 		String[] capital = m.getOrDefault("capital", "-1:-1").split(":");
 		if (capital.length != 2)
 			throw new IllegalArgumentException("Polis: " + VARIABLE + " capital '" + m.get("capital") + "', not X:Y");
 		capitalX = Integer.parseInt(capital[0]);
 		capitalY = Integer.parseInt(capital[1]);
 		startAfterNanos = Long.parseLong(m.getOrDefault("startafter", "0")) * 1_000_000_000L;
-		onGone = m.getOrDefault("ongone", "continue");
-		String onMissing = m.getOrDefault("onmissing", "remove");
-		if (!onMissing.equals("remove") && !onMissing.equals("freeze"))
-			throw new IllegalArgumentException("Polis: " + VARIABLE + " onmissing '" + onMissing + "', not remove or freeze");
-		freezeMissing = onMissing.equals("freeze");
-		if (!onGone.equals("continue") && !onGone.equals("freeze") && !onGone.equals("return"))
-			throw new IllegalArgumentException("Polis: " + VARIABLE + " ongone '" + onGone + "', not continue, freeze or return");
 		if (!onDesync.equals("resync") && !onDesync.equals("exit"))
 			throw new IllegalArgumentException("Polis: " + VARIABLE + " ondesync '" + onDesync + "', not resync or exit");
 		String net = m.getOrDefault("net", "ip");
@@ -321,123 +241,6 @@ public final class MpAutopilot {
 		if (resumeOldest && (!host || steam))
 			throw new IllegalArgumentException("Polis: " + VARIABLE + " resume=oldest is for role=host over IP");
 		commands = new MpAutopilotCommands(events, host, m.getOrDefault("battles", "").equals("auto"), this::event);
-	}
-
-	/**
-	 * Deals between players (SOS-72, SOS-76): the joiner proposes one, the host accepts, the joiner may then cancel it at
-	 * once or set a tariff on the host (SOS-77), and every PC reports what it sees.
-	 */
-	/** 5 of the first good the player in {@code slot} last reported having 5 of, as a deal's goods; none when it has none. */
-	private static int[] someGoods(int slot) {
-		for (int i = 0; i < TR.ALL().size(); i++)
-			if (PlayerDeals.stock(slot, i) >= 5)
-				return new int[] {i, 5};
-		return new int[0];
-	}
-
-	private void deals(SetupSession setup, long step) {
-		int me = setup.factions().slotOf(setup.localPlayerId());
-		if (!host && deal >= 0 && step >= deal && first("deal")) {
-			int give = (int) Math.min(100, Math.max(0, FACTIONS.player().credits().credits())); // a new city may have less
-			DealBook.Terms t = new DealBook.Terms(DealBook.TRADE, give, 0, someGoods(me), new int[0]);
-			String why = PlayerDeals.refusal(0, t);
-			if (why != null) { // the goods may not be in its warehouses yet
-				t = new DealBook.Terms(DealBook.TRADE, give, 0, new int[0], new int[0]);
-				why = PlayerDeals.refusal(0, t);
-			}
-			if (why == null)
-				PlayerDeals.propose(0, t);
-			event("dealproposed", "\"step\":" + step + ",\"refused\":\"" + clean(why == null ? "" : why) + "\"");
-		}
-		if (!host && war >= 0 && step >= war && first("war")) {
-			String why = PlayerDeals.warRefusal(0);
-			if (why == null)
-				PlayerDeals.declareWar(0);
-			event("war", "\"step\":" + step + ",\"refused\":\"" + clean(why == null ? "" : why) + "\"");
-		}
-		if (DIP.WAR().is(FACTIONS.player(), FACTIONS.getByIndex(host ? 1 : 0)) && first("atwar")) // on both PCs, at the step it applied
-			event("atwar", "\"step\":" + step);
-		if (!host && dealCancel >= 0 && step >= dealCancel && PlayerDeals.cancelRefusal(0) == null && first("dealcancel")) {
-			PlayerDeals.cancel(0);
-			event("dealcancel", "\"step\":" + step);
-		}
-		if (!host && once.containsKey("dealcancel") && DIP.get(FACTIONS.player(), FACTIONS.getByIndex(0)) == DIP.NEUTRAL()
-				&& first("dealcancelled")) // the cancel applied, at its step
-			event("dealcancelled", "\"stance\":\"" + DIP.get(FACTIONS.player(), FACTIONS.getByIndex(0)).key() + "\",\"step\":" + step);
-		if (!host && tariff >= 0 && step >= tariff && first("tariff")) {
-			String why = PlayerDeals.tariffRefusal(0, 50);
-			if (why == null)
-				PlayerDeals.setTariff(0, 50);
-			event("tariffset", "\"step\":" + step + ",\"refused\":\"" + clean(why == null ? "" : why) + "\"");
-		}
-		for (int s = 1; s < players; s++) // every PC sees the joiner's tariff on the host, at the same step
-			if (PlayerDeals.tariff(s, 0) == 50 && first("tariffseen" + s)) // the host has no tariff= of its own
-				event("tariffseen", "\"setter\":" + s + ",\"step\":" + step + ",\"revenue\":" + PlayerDeals.tariffRevenue(s, 0, false));
-		for (DealBook.Proposal p : PlayerDeals.open()) {
-			if (first("dealopen" + p.id()))
-				event("dealopen", "\"id\":" + p.id() + ",\"from\":" + p.from() + ",\"to\":" + p.to() + ",\"step\":" + step);
-			if (host && !manualDeals && p.to() == me && first("dealaccept" + p.id()))
-				PlayerDeals.answer(p.id(), true);
-		}
-		for (DealBook.Answer a : PlayerDeals.answers()) {
-			if (first("dealanswered" + a.id())) {
-				String stance = DIP.get(FACTIONS.getByIndex(a.from()), FACTIONS.getByIndex(a.to())).key();
-				event("dealanswered", "\"id\":" + a.id() + ",\"outcome\":\"" + a.outcome() + "\",\"stance\":\"" + stance
-						+ "\",\"step\":" + step);
-			}
-		}
-	}
-
-	/**
-	 * City viewing (SOS-82): this PC's player asks to view the other player's city and closes the view, as the faction
-	 * window's View city and the bar's Close view do; the owner answers as {@code viewanswer} says; every PC reports each
-	 * view's state as it changes, and the viewer its catching up and a lost step.
-	 */
-	private void views(SetupSession setup, EnginePlay engine, MpViews views, long step) {
-		ViewRequests r = setup.views();
-		if (r == null)
-			return;
-		int me = r.local();
-		if (viewAt >= 0 && step >= viewAt && first("viewask")) {
-			int owner = -1;
-			for (LobbyPlayer p : setup.players()) {
-				int slot = setup.factions().slotOf(p.id());
-				if (slot != me && (host || p.host())) {
-					owner = slot;
-					break;
-				}
-			}
-			String why = owner < 0 ? "no other player" : views.askRefusal(owner);
-			if (why == null)
-				views.ask(owner);
-			event("viewask", "\"step\":" + step + ",\"owner\":" + owner + ",\"refused\":\"" + clean(why == null ? "" : why) + "\"");
-		}
-		ViewRequests.Ask a = r.ask();
-		if (a != null && !viewAnswer.equals("none") && first("viewanswered" + a.viewer() + ":" + a.at())) {
-			views.answer(a.viewer(), viewAnswer.equals("allow"));
-			event("viewanswered", "\"viewer\":" + a.viewer() + ",\"allowed\":" + viewAnswer.equals("allow") + ",\"step\":" + step);
-		}
-		if (viewClose >= 0 && step >= viewClose && engine.viewingHere() && first("viewclose")) {
-			views.close(sosdet.View.CLOSED);
-			event("viewclose", "\"step\":" + step);
-		}
-		for (LobbyPlayer p : setup.players()) {
-			int slot = setup.factions().slotOf(p.id());
-			sosdet.View v = engine.view(slot);
-			if (v == null)
-				continue;
-			String state = v.state() + ":" + v.thaw();
-			if (state.equals(viewSeen.get(slot)))
-				continue;
-			viewSeen.put(slot, state);
-			event("viewstate", String.format(Locale.ROOT, "\"viewer\":%d,\"owner\":%d,\"state\":%d,\"freeze\":%d,\"thaw\":%d,"
-					+ "\"why\":%d,\"reason\":\"%s\",\"loaded\":%b,\"step\":%d,\"loadMs\":%.0f", v.viewer, v.owner, v.state(),
-					v.freeze, v.thaw(), v.why(), clean(v.reason() == null ? "" : v.reason()), v.loaded(), step, engine.lastViewLoadMs()));
-		}
-		if (engine.viewingHere() && engine.viewCaughtUpSeconds() >= 0 && first("viewcaughtup" + viewSeen.get(me)))
-			event("viewcaughtup", String.format(Locale.ROOT, "\"step\":%d,\"s\":%.1f", step, engine.viewCaughtUpSeconds()));
-		if (engine.viewingHere() && engine.viewDesync() && first("viewdesync"))
-			event("viewdesync", "\"step\":" + step);
 	}
 
 	/** The main menu, every frame until the lobby opens: create or join it, as Create Lobby and Join do. */
@@ -548,7 +351,7 @@ public final class MpAutopilot {
 		if (!resume)
 			// as Create Lobby: the remembered mode, or the game's first when none is (a fresh profile)
 			return new LobbySettings(difficulty.isEmpty() ? mp.modes.keys[mp.modes.index(mp.prefs.difficulty)] : difficulty,
-					Math.max(players, 2)).withLivingWorld(living).withTitles(titles).withCoop(coop);
+					Math.max(players, 2)).withTitles(titles).withCoop(coop);
 		List<CampaignRecord> all = MpSaves.store().all();
 		if (all.isEmpty())
 			throw new IllegalStateException("Polis: " + VARIABLE + " resume=1, but this data folder has no campaign save");
@@ -615,8 +418,8 @@ public final class MpAutopilot {
 			return;
 		if (host && s.canStart() && s.players().size() >= players && System.nanoTime() - lobbyAt >= startAfterNanos
 				&& first("started")) {
-			s.start(resume && freezeMissing); // the lobby's question for missing players, answered (spec §11 Resuming)
-			event("started", "\"players\":" + s.players().size() + ",\"freezeMissing\":" + (resume && freezeMissing));
+			s.start(false);
+			event("started", "\"players\":" + s.players().size());
 		}
 	}
 
@@ -624,58 +427,6 @@ public final class MpAutopilot {
 	private void guiShot(String what) {
 		CORE.getGraphics().makeScreenShot();
 		event("guishot", "\"what\":\"" + what + "\"");
-	}
-
-	/**
-	 * With a GUI preview, Leave and freeze as a player meets it (SOS-196): the escape menu with its button, then the
-	 * confirmation, each shown three seconds with a shot. True meanwhile; the autopilot then confirms.
-	 */
-	private boolean freezePreview(MpExit exit) {
-		if (guiPreview < 0 || freezeStage == 3)
-			return false;
-		long now = System.nanoTime();
-		if (freezeStage == 0) {
-			VIEW.inters().menu.show();
-			freezeStage = 1;
-			freezeStageAt = now;
-			return true;
-		}
-		double s = (now - freezeStageAt) / 1e9;
-		if (s >= 2 && !freezeShot) {
-			freezeShot = true;
-			guiShot(freezeStage == 1 ? "freezemenu" : "freezeprompt");
-		}
-		if (s < 3)
-			return true;
-		freezeShot = false;
-		freezeStageAt = now;
-		if (freezeStage == 1) {
-			VIEW.inters().manager.remove(VIEW.inters().menu);
-			exit.leaveFrozen();
-			freezeStage = 2;
-			return true;
-		}
-		VIEW.inters().yesNo.deactivate();
-		freezeStage = 3;
-		return false;
-	}
-
-	/**
-	 * With a GUI preview, the chat a few seconds after a player froze, and after a session began with a player back
-	 * (SOS-196), each once.
-	 */
-	private void chatShots(SetupSession setup, EnginePlay engine, long now) {
-		if (guiPreview < 0)
-			return;
-		for (int slot = 1; slot < LobbySettings.MAX_SLOTS; slot++)
-			if (engine.frozen(slot) && first("frozenchat" + slot))
-				chatShotAt = now + 4_000_000_000L;
-		if (setup.restartInfo() != null && setup.restartInfo().rejoins() && first("backchat"))
-			chatShotAt = now + 6_000_000_000L;
-		if (chatShotAt > 0 && now >= chatShotAt) {
-			chatShotAt = 0;
-			guiShot("chat");
-		}
 	}
 
 	/**
@@ -792,65 +543,9 @@ public final class MpAutopilot {
 		}
 		if (f.ready() && stageChat("ready", setup::say))
 			return;
-		if (host && f.canBuildForSettling() && !stageChat("allready", setup::say) && first("buildforsettling")) {
-			event("buildingforsettling", "");
-			setup.initialize(); // a living world's first Initialize (SOS-187); the rest is settle()'s
-			return;
-		}
 		if (host && f.canInitialize() && (guiPreview < 0 || unreadySeen(setup)) && !stageChat("allready", setup::say)
 				&& first("initialize")) {
 			event("initializing", "");
-			setup.initialize();
-		}
-	}
-
-	/**
-	 * A living world's settling (SOS-187), once per frame on the world to settle on: a joining PC places its city-state
-	 * on the nearest spot the carving rule takes, 7 tiles or more from the host's capital (the others' too), and presses
-	 * Ready; the host presses Initialize World once every player is ready.
-	 */
-	public void settle(SetupSession setup, boolean placed, IntBinaryOperator placeAt) {
-		if (VIEW.inters().load.isActivated())
-			VIEW.inters().load.deactivate(); // vanilla's "click to continue" after the load, as after the world's
-		if (setup.closed() || setup.factions().initialized() || stageChat("settling", setup::say))
-			return;
-		FactionStep f = setup.factions();
-		spotHover = false;
-		if (!placed && due()) {
-			// the host nearest its stand-in capital (SOS-214), each other player nearest the host's spot, 7 tiles out
-			int fromX;
-			int fromY;
-			if (host) {
-				world.map.regions.Region standIn = FACTIONS.getByIndex(0).capitolRegion();
-				if (standIn == null)
-					return;
-				fromX = standIn.cx();
-				fromY = standIn.cy();
-			} else {
-				FactionPick at = f.table().isEmpty() ? null : f.table().get(0).pick();
-				if (at == null || !at.hasLocation())
-					return;
-				fromX = at.x();
-				fromY = at.y();
-			}
-			for (int r = 7; r < WORLD.TWIDTH(); r++) {
-				int found = spiral(fromX, fromY, r, (x, y) -> setup.locationProblem(x, y) == null ? 1 : 0);
-				if (found >= 0) {
-					int x = found >> 16, y = found & 0xFFFF;
-					placeAt.applyAsInt(x, y);
-					event("settled", "\"x\":" + x + ",\"y\":" + y);
-					break;
-				}
-			}
-		}
-		if (placed && previewSpot("settleshot", "settle"))
-			return;
-		if (f.canReady() && !f.ready() && placed && !stageChat("settled", setup::say)) {
-			event("ready", "\"settling\":true");
-			setup.ready(true);
-		}
-		if (host && f.canInitialize() && !stageChat("allsettled", setup::say) && first("initialize")) {
-			event("initializing", "\"settled\":true");
 			setup.initialize();
 		}
 	}
@@ -874,20 +569,8 @@ public final class MpAutopilot {
 		return false;
 	}
 
-	/** Another PC's game data ended the session here (SOS-159): the window's text, then quit. */
-	void mismatch(String text) {
-		if (first("mismatch")) {
-			first("closed"); // the session closed for this, not for a reason of its own
-			event("mismatch", "\"text\":\"" + clean(text) + "\"");
-		} else if (guiPreview < 0) {
-			return;
-		}
-		if (!endPreview("mismatch"))
-			CORE.annihilate();
-	}
-
 	/**
-	 * With a GUI preview, the window this PC's session ended with (MpExit's, MpGone's, MpClosed's, MpMismatch's) stays
+	 * With a GUI preview, the window this PC's session ended with (MpExit's, MpClosed's) stays
 	 * three seconds, with a shot at two. True meanwhile; without a preview, false at once.
 	 */
 	private boolean endPreview(String what) {
@@ -930,51 +613,10 @@ public final class MpAutopilot {
 	 * The loaded game, every frame after the update: the landing party; while playing, hashes, the test desync and the
 	 * host's choice in the desync window; at the end, quit.
 	 */
-	/** Events for the players lost and back, and for a joining PC's host gone silent and heard again (SOS-177). */
-	private void lost(SetupSession setup, Departures d, long step) {
-		for (Departures.Gone g : d.gone())
-			if (d.lost(g.playerId()) && lostSeen.add(g.playerId()))
-				event("lost", "\"player\":" + g.playerId() + ",\"name\":\"" + clean(g.name()) + "\",\"holdStep\":" + d.holdStep()
-						+ ",\"step\":" + step);
-		for (java.util.Iterator<Integer> i = lostSeen.iterator(); i.hasNext();) {
-			int id = i.next();
-			if (!d.lost(id)) {
-				i.remove();
-				event("back", "\"player\":" + id + ",\"left\":" + inHold(d, id) + ",\"step\":" + step);
-			}
-		}
-		long silent = setup.hostSilentMs();
-		if (!hostSilentSeen && silent >= Departures.LOST_MS) {
-			hostSilentSeen = true;
-			event("hostsilent", "\"ms\":" + silent + ",\"step\":" + step);
-		} else if (hostSilentSeen && silent < Departures.BACK_MS) {
-			hostSilentSeen = false;
-			event("hostback", "\"step\":" + step);
-		}
-		if (guiPreview >= 0 && hostSilentSeen && silent >= Departures.LOST_MS + 2_000 && first("hostlostshot"))
-			guiShot("hostlost"); // the lost-host window, with its Leave the game
-	}
-
-	private static boolean inHold(Departures d, int id) {
-		for (Departures.Gone g : d.gone())
-			if (g.playerId() == id)
-				return true;
-		return false;
-	}
-
-	/** Whether a player of the open hold left, not only lost. */
-	private static boolean anyLeft(Departures d) {
-		for (Departures.Gone g : d.gone())
-			if (!d.lost(g.playerId()))
-				return true;
-		return false;
-	}
-
-	void game(SetupSession setup, EnginePlay engine, MpDesync desync, MpSaves saves, MpGone gone, MpExit exit, MpViews views,
+	void game(SetupSession setup, EnginePlay engine, MpDesync desync, MpSaves saves, MpExit exit,
 			MpLoading loading) {
 		loadingShot(setup, engine, engine.active() ? engine.step() : -1, loading);
-		if ((exit.outcome() != null || setup.closed() && saves.frozeHere() == null)
-				&& endPreview(exit.outcome() != null ? "exit" : "closed"))
+		if ((exit.outcome() != null || setup.closed()) && endPreview(exit.outcome() != null ? "exit" : "closed"))
 			return;
 		if (exit.outcome() != null && first("exit")) {
 			// the engine has ended: a desync's Save and exit, or a player's quit (SOS-79)
@@ -984,19 +626,6 @@ public final class MpAutopilot {
 				event("quitexit", "\"outcome\":\"" + clean(exit.outcome()) + "\",\"quitter\":" + saves.exitedQuitter() + ",\"me\":"
 						+ setup.localPlayerId());
 			CORE.annihilate();
-			return;
-		}
-		if (saves.frozeHere() != null) { // this PC left frozen (SOS-194)
-			if (first("frozeexit")) {
-				event("frozeexit", "\"outcome\":\"" + clean(saves.frozeHere()) + "\",\"save\":" + saves.lastDone().number());
-				frozeAt = System.nanoTime();
-			}
-			// with a GUI preview, the window it leaves with stays up for a shot (SOS-196)
-			long shown = System.nanoTime() - frozeAt;
-			if (guiPreview >= 0 && shown >= 2_000_000_000L && first("frozeshot"))
-				guiShot("frozeexit");
-			if (guiPreview < 0 || shown >= 3_000_000_000L)
-				CORE.annihilate();
 			return;
 		}
 		if (setup.closed()) {
@@ -1036,10 +665,6 @@ public final class MpAutopilot {
 		if (host && commands.takeSave()) { // a driver's save (SOS-162): pressed whatever the escape menu would refuse
 			exit.save();
 			event("saveorder", "\"step\":" + engine.step() + ",\"refusal\":\"" + clean(String.valueOf(exit.saveRefusal())) + "\"");
-		}
-		if (freeze >= 0 && engine.step() >= freeze && !freezePreview(exit) && first("freeze")) {
-			exit.freezeConfirmed(); // the escape menu's Leave and freeze, confirmed
-			event("freeze", "\"step\":" + engine.step());
 		}
 		if (quit >= 0 && engine.step() >= quit && !quitPreview(exit) && first("quit")) {
 			long at = engine.step();
@@ -1081,45 +706,14 @@ public final class MpAutopilot {
 			event("crash", "\"step\":" + step);
 			Runtime.getRuntime().halt(1); // no goodbye to the host: the connection just drops
 		}
-		deals(setup, step);
-		views(setup, engine, views, step);
 		commands.frame(engine, setup);
-		Departures d = setup.departures();
-		if (d.waiting() && d.holdStep() != seenGone) {
-			seenGone = d.holdStep();
-			goneSeenAt = now;
-			event("gone", "\"holdStep\":" + d.holdStep() + ",\"names\":\"" + clean(d.names()) + "\",\"step\":" + step);
-		}
-		lost(setup, d, step);
-		if (guiPreview >= 0 && d.waiting() && now - goneSeenAt > 2_000_000_000L && first("goneshot" + seenGone))
-			guiShot("gone"); // the disconnect window, the host's with its three choices (SOS-196)
-		chatShots(setup, engine, now);
 		if (commands.takeQuitAsk())
 			exit.quit(false); // as the escape menu's Quit to menu (SOS-203)
-		if (commands.leaveLost() && gone.canLeaveWithoutHost()) { // SOS-179: the window's button, then the test game quits
-			event("lefthostlost", "\"step\":" + step);
-			gone.leaveWithoutHost();
-			if (first("closed"))
-				event("closed", "\"reason\":\"left while the host was lost\"");
-			CORE.annihilate();
-			return;
-		}
-		// the host reads the window first, as a player would: every other PC shows the hold before the choice arrives;
-		// a hold of players only lost is waited out, as they may come back (SOS-177)
-		if (host && gone.waiting() && now - goneSeenAt > CHOOSE_AFTER_NANOS && (anyLeft(d) || commands.chooseLost()))
-			gone.choose(onGone.equals("continue") ? Departures.Choice.CONTINUE
-					: onGone.equals("freeze") ? Departures.Choice.FREEZE : Departures.Choice.RETURN);
-		// every removed player of the campaign, by Continue or missing at a resume
+		// every removed player of the campaign
 		if (setup.campaign() != null)
 			for (Campaign.Player p : setup.campaign().players())
 				if (p.slot() != 0 && engine.retired(p.slot()) && first("retired" + p.slot()))
 					event("retired", "\"slot\":" + p.slot() + ",\"step\":" + step);
-		for (int slot = 1; slot < LobbySettings.MAX_SLOTS; slot++) // every frozen player, on every PC (SOS-194)
-			if (engine.frozen(slot) && first("frozen" + slot))
-				event("frozen", "\"slot\":" + slot + ",\"step\":" + step);
-		for (Departures.Gone g : d.removed()) // a joining PC learns the campaign only from the first save order
-			if (engine.retired(g.slot()) && first("retired" + g.slot()))
-				event("retired", "\"slot\":" + g.slot() + ",\"step\":" + step);
 		DesyncHold hold = desync.shown();
 		if (hold != null && hold != seenHold) {
 			seenHold = hold;
@@ -1343,12 +937,6 @@ public final class MpAutopilot {
 		boolean inGame = w != null && w.kind() != Loading.Kind.WORLD_GENERATION && w.kind() != Loading.Kind.WORLD_INITIALIZATION;
 		if (w == null || w == shotLoading || inGame && (step < 0 || loading == null || step >= loading.freezeStep(w)))
 			return;
-		// this PC's own battle against NPCs is over: its city loads back before the window's own freeze (A6: a VIEW_END
-		// window replaced the fighter's BATTLE_END, and the shot waited forever for a frame the load never drew)
-		sosdet.LocalBattle own = inGame && engine != null && engine.active()
-				? engine.localBattleOf(setup.factions().humanSlotOf(setup.localPlayerId())) : null;
-		if (own != null && own.resultStep() >= 0)
-			return;
 		if (CoreState.changing())
 			return; // a whole-game load was asked this frame (B7: the assault's end overtook the window's step)
 		shotLoading = w;
@@ -1394,10 +982,6 @@ public final class MpAutopilot {
 	 * see them, with preview numbers: a {@code guipreview} event as each opens, for the screenshot tool (SOS-92).
 	 */
 	private void preview(EnginePlay engine) {
-		if (hoverGoods != null && hoverGoodsTab) // the Goods tab's Buy or Sell hover, as the depot's below (SOS-230)
-			MpPlayerWindow.priceHover(VIEW.hoverBox(), FACTIONS.getByIndex(1), hoverGoods, hoverImporting);
-		else if (hoverGoods != null) // the hover shows while the mouse is on a row: each frame, until the next window (SOS-153)
-			MpPlayers.depotHover(VIEW.hoverBox(), FACTIONS.getByIndex(1), hoverGoods, hoverImporting);
 		if (previewIndex >= 0 && !previewShot && System.nanoTime() - previewNanos >= PREVIEW_SHOT_NANOS) {
 			previewShot = true;
 			CORE.getGraphics().makeScreenShot(); // into the data folder's screenshots, named by time
@@ -1408,35 +992,14 @@ public final class MpAutopilot {
 		if (previewWindow != null)
 			previewWindow.close();
 		previewWindow = null;
-		hoverGoods = null;
-		hoverGoodsTab = false;
 		previewIndex++;
 		VIEW.messages().hideAll(); // a vanilla message the save brings (an event) would cover the windows the shots are for
-		String me = engine.factionName(0);
-		String them = engine.factionName(1);
 		String name;
 		switch (previewIndex) {
 		case 0: name = "siege-notice"; previewWindow = new MpSiegeNotice(16); break;
-		case 1: name = "outcome-defender-held"; previewWindow = new MpAssaultOutcome(1, 0, Assault.HELD, 71, false); break;
-		case 2: name = "outcome-defender-taken"; previewWindow = new MpAssaultOutcome(1, 0, Assault.TAKEN, 71, false); break;
-		case 3: name = "outcome-defender-retreat"; previewWindow = new MpAssaultOutcome(1, 0, Assault.RETREAT, 71, false); break;
-		case 4: name = "outcome-attacker-held"; previewWindow = new MpAssaultOutcome(0, 1, Assault.HELD, 71, true); break;
-		case 5: name = "outcome-attacker-retreat"; previewWindow = new MpAssaultOutcome(0, 1, Assault.RETREAT, 71, true); break;
-		case 6: name = "terms-attacker"; previewWindow = new MpAssaultTerms(1); break;
-		case 7: name = "notice-sacked"; previewWindow = new MpViewNotice("Assault", MpAssaultOutcome.termsText(them, me, AssaultTerms.SACK, 60, 1350763, 1200, 300, 150), true); break;
-		case 8: name = "notice-vassal"; previewWindow = new MpViewNotice("Assault", MpAssaultOutcome.termsText(them, me, AssaultTerms.VASSALAGE, 25, 0, 0, 0, 0), true); break;
-		case 9: name = "vanilla-npc-diplomacy"; previewNpc(false); break; // SOS-100: vanilla's deal with an NPC, to compare
-		case 10: name = "vanilla-npc-trade"; previewNpc(true); break;
-		case 11: name = "player-diplomacy"; VIEW.world().panels.clear(); MpPlayers.open(FACTIONS.getByIndex(1), true); break;
-		case 12: name = "faction-list"; VIEW.world().panels.clear(); VIEW.world().UI.factions.open(null); break; // SOS-134
-		case 13: name = "player-goods"; VIEW.world().panels.clear(); MpPlayers.openGoodsForPreview(FACTIONS.getByIndex(1)); break; // SOS-135
-		case 14: name = "export-depot"; VIEW.world().panels.clear(); previewDepot(); break; // SOS-136
-		case 15: name = "export-depot-over"; VIEW.world().panels.clear(); previewOverCap(false); break; // SOS-148
-		case 16: name = "import-depot-over"; VIEW.world().panels.clear(); previewOverCap(true); break; // SOS-148
-		case 17: name = "export-depot-hover"; previewHover(false); break; // SOS-153
-		case 18: name = "import-depot-hover"; previewHover(true); break; // SOS-153
-		case 19: name = "player-goods-buy-hover"; previewGoodsHover(true); break; // SOS-230
-		case 20: name = "player-goods-sell-hover"; previewGoodsHover(false); break; // SOS-230
+		case 1: name = "vanilla-npc-diplomacy"; previewNpc(false); break; // SOS-100: vanilla's deal with an NPC, to compare
+		case 2: name = "vanilla-npc-trade"; previewNpc(true); break;
+		case 3: name = "faction-list"; VIEW.world().panels.clear(); VIEW.world().UI.factions.open(null); break; // SOS-134
 		default:
 			VIEW.inters().popup.close();
 			if (first("guipreviewdone"))
@@ -1449,88 +1012,6 @@ public final class MpAutopilot {
 		previewShot = false;
 		event("guipreview", "\"name\":\"" + name + "\",\"step\":" + engine.step());
 	}
-
-	/**
-	 * Vanilla's Export depot window, as Economy & Trade opens it, for the first goods the other player (slot 1) would
-	 * buy, so its partner list shows them (SOS-136).
-	 */
-	private static void previewDepot() {
-		UIGoodsExport ex = new UIGoodsExport(true);
-		for (int i = 0; i < TR.ALL().size(); i++) {
-			if (PlayerDeals.price(1, TR.ALL().get(i).index(), false) > 0) {
-				ex.res.set(TR.ALL().get(i));
-				break;
-			}
-		}
-		VIEW.inters().popup.show(ex, null);
-	}
-
-	/**
-	 * A depot window with slot 1's row darkened (SOS-148): for the first goods slot 1's Import depot takes, this player's
-	 * export price is set one over slot 1's highest import price; with {@code importing}, for the first goods slot 1's
-	 * Export depot holds, this player's highest import price is set to 1. The prices are this PC's own city's settings,
-	 * which the depot's own sliders set the same way.
-	 */
-	private void previewOverCap(boolean importing) {
-		for (int i = 0; i < TR.ALL().size(); i++) {
-			TRADABLE t = TR.ALL().get(i);
-			if (PlayerDeals.depot(1, t.index(), importing, false) <= 0 || PlayerDeals.price(1, t.index(), importing) <= 0)
-				continue;
-			if (importing) {
-				t.pb().priceCapsI.set(1);
-				UIGoodsImport im = new UIGoodsImport();
-				im.res.set(t);
-				VIEW.inters().popup.show(im, null);
-			} else {
-				t.ps().priceCapsI.set(PlayerDeals.price(1, t.index(), false) + 1);
-				UIGoodsExport ex = new UIGoodsExport(true);
-				ex.res.set(t);
-				VIEW.inters().popup.show(ex, null);
-			}
-			event("depotover", "\"importing\":" + importing + ",\"goods\":\"" + t.key() + "\",\"dark\":"
-					+ MpPlayers.depotOverCap(FACTIONS.getByIndex(1), t, importing));
-			return;
-		}
-		event("depotover", "\"importing\":" + importing + ",\"goods\":\"none\"");
-	}
-
-	/** The depot hover of the other player's (slot 1) row, for the first goods that row is in (SOS-153). */
-	private void previewHover(boolean importing) {
-		VIEW.inters().popup.close();
-		for (int i = 0; i < TR.ALL().size(); i++) {
-			TRADABLE t = TR.ALL().get(i);
-			if (PlayerDeals.depot(1, t.index(), importing, false) > 0 && PlayerDeals.price(1, t.index(), importing) > 0) {
-				hoverGoods = t;
-				hoverImporting = importing;
-				return;
-			}
-		}
-	}
-
-	/**
-	 * The other player's (slot 1) Goods tab with the hover of its Buy ({@code buying}) or Sell figure, for the goods the
-	 * depot hovers of steps 17 and 18 showed, so their figures compare (SOS-230); a {@code goodsprice} event gives it.
-	 */
-	private void previewGoodsHover(boolean buying) {
-		VIEW.world().panels.clear();
-		Faction f = FACTIONS.getByIndex(1);
-		MpPlayers.openGoodsForPreview(f);
-		previewHover(buying);
-		hoverGoodsTab = true;
-		if (hoverGoods == null) {
-			event("goodsprice", "\"buying\":" + buying + ",\"goods\":\"none\"");
-			return;
-		}
-		int figure = buying ? MpPlayers.depotPrice(f, hoverGoods, true) : MpPlayers.depotReceived(f, hoverGoods);
-		event("goodsprice", "\"buying\":" + buying + ",\"goods\":\"" + hoverGoods.key() + "\",\"figure\":" + figure
-				+ ",\"dark\":" + MpPlayers.depotOverCap(f, hoverGoods, buying));
-	}
-
-	/** The goods whose depot hover the preview shows each frame; null for none. */
-	private TRADABLE hoverGoods;
-	private boolean hoverImporting;
-	/** The hover is the Goods tab's Buy or Sell, not the depot row's (SOS-230). */
-	private boolean hoverGoodsTab;
 
 	/** Vanilla's deal panel with the first NPC that has a capital: its Diplomacy, or with Trade drafted (SOS-100). */
 	private static void previewNpc(boolean trade) {
@@ -1601,75 +1082,9 @@ public final class MpAutopilot {
 		}
 	}
 
-	/** With a GUI preview: when this PC picked its spot, for the shot of the pick screen (SOS-198, SOS-213). */
-	private long spotPlacedAt;
-	/** The pick screen's shot waits: the spot's hover window shows meanwhile (SOS-213). */
-	private boolean spotHover;
-
 	/**
-	 * With a GUI preview, once this PC picked its spot: three seconds with the spot's hover window shown, then a shot named
-	 * {@code shot}, once ({@code key}). True while it waits.
+	 * With a GUI preview, on a joining PC's screens: a shot of the window once it is drawn (SOS-198).
 	 */
-	private boolean previewSpot(String key, String shot) {
-		if (guiPreview < 0 || once.containsKey(key))
-			return false;
-		if (spotPlacedAt == 0)
-			spotPlacedAt = System.nanoTime();
-		spotHover = true;
-		if (System.nanoTime() - spotPlacedAt >= 3_000_000_000L && first(key))
-			guiShot(shot);
-		return true;
-	}
-
-	/** With a GUI preview, while the pick screen's shot waits: the screen shows the picked spot's hover window. */
-	boolean spotHover() {
-		return spotHover;
-	}
-
-	/**
-	 * Hot-join (SOS-190), on the joining PC's snapshot: the nearest spot 7 tiles or more from the host's capital that the
-	 * carving rule takes (or {@code capital=X:Y} when the rule takes it, SOS-216), then Ready, once; with a GUI preview, a
-	 * shot of the screen three seconds after the spot is picked.
-	 */
-	void joinSettle(int hostX, int hostY, boolean placed, java.util.function.BiFunction<Integer, Integer, String> problem,
-			IntBinaryOperator placeAt, Runnable ready) {
-		if (VIEW.inters().load.isActivated()) {
-			VIEW.inters().load.deactivate(); // vanilla's "click to continue" after the snapshot's load, as settle's
-			return;
-		}
-		if (stageChat("joinsettling", s -> {
-		}))
-			return;
-		if (!placed && due() && first("joinplace")) {
-			if (capitalX >= 0) {
-				String why = problem.apply(capitalX, capitalY);
-				if (why == null) {
-					placeAt.applyAsInt(capitalX, capitalY);
-					event("joinsettled", "\"x\":" + capitalX + ",\"y\":" + capitalY);
-					return;
-				}
-				event("capitalrefused", "\"x\":" + capitalX + ",\"y\":" + capitalY + ",\"reason\":\"" + clean(why) + "\"");
-			}
-			for (int r = 7; r < WORLD.TWIDTH(); r++) {
-				int found = spiral(hostX, hostY, r, (x, y) -> problem.apply(x, y) == null ? 1 : 0);
-				if (found >= 0) {
-					int x = found >> 16, y = found & 0xFFFF;
-					placeAt.applyAsInt(x, y);
-					event("joinsettled", "\"x\":" + x + ",\"y\":" + y);
-					return;
-				}
-			}
-			event("joinsettled", "\"x\":-1");
-		}
-		spotHover = false;
-		if (placed && previewSpot("joinshot", "joinsettle")) // the pick screen as a newcomer sees it (SOS-198)
-			return;
-		if (placed && first("joinready")) {
-			event("joinready", "");
-			ready.run();
-		}
-	}
-
 	private boolean first(String what) {
 		return once.putIfAbsent(what, Boolean.TRUE) == null;
 	}

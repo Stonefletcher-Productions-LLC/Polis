@@ -46,17 +46,15 @@ public final class Protocol {
     private static final int PICK = 14, PICKS = 15, SLOT_MAP = 16, WORLD_PART = 17, LOADED = 18, START_SPOT = 19, GO = 20, WORLD_PLAYERS = 21;
     private static final int CURSOR = 22, STREAM = 23, RESYNC = 24; // 25 was Save and exit's own message, until SOS-68
     private static final int SAVE_AT = 26, SAVED = 27, SAVE_DONE = 28;
-    private static final int PLAYER_GONE = 29, GONE_CHOICE = 30, QUIT_ASK = 31;
+    private static final int QUIT_ASK = 31; // 29, 30 were PlayerGone and GoneChoice, until the co-op split
     private static final int VIEW_ASK = 32, VIEW_ANSWER = 33, VIEW_CLOSE = 34, VIEW_CITY = 35, VIEW_HASHES = 36;
     private static final int CHAT = 37, PAUSE = 38, VIEW_TAPE = 39, READY = 40;
     private static final int REPORT = 41, LOADING = 42;
-    private static final int PLAYER_LOST = 43, PLAYER_BACK = 44, HEARTBEAT = 45;
+    private static final int HEARTBEAT = 45; // 43, 44 were PlayerLost and PlayerBack, until the co-op split
     private static final int SEQUENCED = 46, RESUME = 47, RESUMED = 48;
     private static final int SETTLE_PART = 49;
-    private static final int RUNNING = 50, JOIN_PICK = 51, JOIN_PICKED = 52, RESTART = 53, RESTARTED = 54; // hot-join (SOS-190)
-    private static final int FREEZE_ASK = 55; // freeze (SOS-194)
-    private static final int REJOIN_PART = 56; // rejoin (SOS-195)
-    private static final int RESTART_CALL = 57, RESTART_VOTE = 58, RESTART_ANSWER = 59; // a battle's restart by vote (SOS-231)
+    private static final int RUNNING = 50; // 51-56 were hot-join and freeze, until the co-op split
+    private static final int RESTART_CALL = 57, RESTART_VOTE = 58, RESTART_ANSWER = 59; // a setup vote (SOS-231)
     private static final int COOP_JOIN = 60, COOP_ENTER = 61, NOTICE = 62; // co-op: a join while the game runs
     /** The longest chat notice the host sends, in characters. */
     private static final int MAX_NOTICE = 512;
@@ -102,7 +100,6 @@ public final class Protocol {
                     out.writeInt(w.yourId());
                     out.writeUTF(w.settings().difficulty());
                     out.writeByte(w.settings().maxPlayers());
-                    out.writeBoolean(w.settings().livingWorld());
                     out.writeByte(w.settings().titles().ordinal());
                     out.writeBoolean(w.settings().coop());
                     out.writeBoolean(w.settings().fromSave() != null);
@@ -141,29 +138,8 @@ public final class Protocol {
                     out.writeByte(RUNNING);
                     out.writeBoolean(r.returning());
                 }
-                case Message.Restarted r -> out.writeByte(RESTARTED);
-                case Message.JoinPick p -> {
-                    out.writeByte(JOIN_PICK);
-                    writePick(out, p.pick());
-                }
-                case Message.JoinPicked p -> {
-                    out.writeByte(JOIN_PICKED);
-                    out.writeUTF(p.problem());
-                }
-                case Message.Restart r -> {
-                    out.writeByte(RESTART);
-                    out.writeInt(r.number());
-                    writeCampaign(out, r.campaign());
-                    out.writeInt(r.newcomerId());
-                    out.writeInt(r.rejoinSlot());
-                    if (!r.rejoins()) {
-                        writePick(out, r.pick());
-                        out.writeDouble(r.credits());
-                    }
-                }
                 case Message.Leave l -> out.writeByte(LEAVE);
                 case Message.QuitAsk q -> out.writeByte(QUIT_ASK);
-                case Message.FreezeAsk q -> out.writeByte(FREEZE_ASK);
                 case Message.RestartCall c -> {
                     out.writeByte(RESTART_CALL);
                     out.writeLong(c.battle());
@@ -252,10 +228,6 @@ public final class Protocol {
                     out.writeByte(WORLD_PART);
                     writePiece(out, w.transfer(), w.index(), w.count(), w.bytes());
                 }
-                case Message.RejoinPart w -> {
-                    out.writeByte(REJOIN_PART);
-                    writePiece(out, 1, w.index(), w.count(), w.bytes()); // one per restart: its number is always 1
-                }
                 case Message.SettlePart w -> {
                     out.writeByte(SETTLE_PART);
                     writePiece(out, 1, w.index(), w.count(), w.bytes()); // one per setup: its number is always 1
@@ -341,27 +313,6 @@ public final class Protocol {
                     out.writeByte(SAVE_DONE);
                     out.writeInt(d.number());
                     out.writeUTF(d.outcome());
-                }
-                case Message.PlayerGone g -> {
-                    out.writeByte(PLAYER_GONE);
-                    out.writeInt(g.playerId());
-                    out.writeLong(g.holdStep());
-                }
-                case Message.GoneChoice c -> {
-                    out.writeByte(GONE_CHOICE);
-                    out.writeLong(c.holdStep());
-                    out.writeByte(c.choice());
-                }
-                case Message.PlayerLost l -> {
-                    out.writeByte(PLAYER_LOST);
-                    out.writeInt(l.playerId());
-                    out.writeLong(l.holdStep());
-                    out.writeLong(l.silentMs());
-                }
-                case Message.PlayerBack b -> {
-                    out.writeByte(PLAYER_BACK);
-                    out.writeInt(b.playerId());
-                    out.writeLong(b.holdStep());
                 }
                 case Message.CoopJoin j -> {
                     out.writeByte(COOP_JOIN);
@@ -506,10 +457,6 @@ public final class Protocol {
             case REFUSED -> new Message.Refused(refusal(in.readUnsignedByte()), refusalDetail(in));
             case START -> new Message.Start(in.readBoolean());
             case RUNNING -> new Message.Running(in.readBoolean());
-            case RESTARTED -> new Message.Restarted();
-            case JOIN_PICK -> new Message.JoinPick(pick(in));
-            case JOIN_PICKED -> new Message.JoinPicked(text(in, MAX_REASON, "join problem"));
-            case RESTART -> restart(in);
             case LEAVE -> new Message.Leave();
             case MAP_BUILD -> new Message.MapBuild(number(in, "build"), size(in));
             case BUILD_READY -> new Message.BuildReady(number(in, "build"));
@@ -528,10 +475,6 @@ public final class Protocol {
             case WORLD_PART -> {
                 Piece p = piece(in, "transfer", "world");
                 yield new Message.WorldPart(p.number(), p.index(), p.count(), p.data());
-            }
-            case REJOIN_PART -> {
-                Piece p = piece(in, "rejoin", "rejoin world");
-                yield new Message.RejoinPart(p.index(), p.count(), p.data());
             }
             case SETTLE_PART -> {
                 Piece p = piece(in, "settling", "settling world");
@@ -554,16 +497,6 @@ public final class Protocol {
             case SAVE_AT -> saveAt(in);
             case SAVED -> new Message.Saved(number(in, "save"), in.readLong(), text(in, MAX_REASON, "save problem"));
             case SAVE_DONE -> new Message.SaveDone(number(in, "save"), text(in, MAX_OUTCOME, "save outcome"));
-            case PLAYER_GONE -> new Message.PlayerGone(playerId(in), step(in, "player gone hold"));
-            case GONE_CHOICE -> {
-                long hold = step(in, "gone choice hold");
-                int choice = in.readUnsignedByte();
-                if (choice > Message.GoneChoice.FREEZE)
-                    throw new IOException("Polis: gone choice " + choice);
-                yield new Message.GoneChoice(hold, choice);
-            }
-            case PLAYER_LOST -> new Message.PlayerLost(playerId(in), step(in, "player lost hold"), step(in, "player lost silence"));
-            case PLAYER_BACK -> new Message.PlayerBack(playerId(in), step(in, "player back hold"));
             case COOP_JOIN -> {
                 int id = playerId(in);
                 int pc = in.readUnsignedByte();
@@ -595,7 +528,6 @@ public final class Protocol {
                 yield new Message.Resumed(received);
             }
             case QUIT_ASK -> new Message.QuitAsk();
-            case FREEZE_ASK -> new Message.FreezeAsk();
             case RESTART_CALL -> new Message.RestartCall(battle(in));
             case RESTART_VOTE -> restartVote(in);
             case RESTART_ANSWER -> new Message.RestartAnswer(number(in, "restart vote"), in.readBoolean());
@@ -635,7 +567,6 @@ public final class Protocol {
     private static LobbySettings settings(DataInputStream in) throws IOException {
         String difficulty = in.readUTF();
         int max = in.readUnsignedByte();
-        boolean livingWorld = in.readBoolean();
         TitlesMode titles = titles(in);
         boolean coop = in.readBoolean();
         String fromSave = in.readBoolean() ? in.readUTF() : null;
@@ -643,7 +574,7 @@ public final class Protocol {
         try {
             if (in.readBoolean())
                 resume = new LobbySettings.Resume(campaign(in), in.readInt());
-            return new LobbySettings(difficulty, max, resume, livingWorld, titles, coop, fromSave);
+            return new LobbySettings(difficulty, max, resume, titles, coop, fromSave);
         } catch (IllegalArgumentException e) {
             throw new IOException(e.getMessage(), e);
         }
@@ -779,22 +710,6 @@ public final class Protocol {
             players.add(new LobbyPlayer(id, name, host));
         }
         return new Message.Roster(players);
-    }
-
-    private static Message.Restart restart(DataInputStream in) throws IOException {
-        int number = number(in, "save");
-        polis.campaign.Campaign c = campaign(in);
-        int id = playerId(in);
-        int rejoinSlot = in.readInt();
-        if (rejoinSlot < Message.Restart.NO_REJOIN || rejoinSlot >= LobbySettings.MAX_SLOTS)
-            throw new IOException("Polis: restart rejoining slot " + rejoinSlot);
-        FactionPick pick = rejoinSlot == Message.Restart.NO_REJOIN ? pick(in) : null;
-        double credits = rejoinSlot == Message.Restart.NO_REJOIN ? in.readDouble() : 0;
-        try {
-            return new Message.Restart(number, c, id, pick, credits, rejoinSlot);
-        } catch (IllegalArgumentException e) {
-            throw new IOException(e.getMessage(), e);
-        }
     }
 
     private static Refusal refusal(int ordinal) throws IOException {

@@ -11,7 +11,7 @@ import util.gui.misc.GButt;
 /**
  * Polis: the window when the session closed under this PC's player in play and no other window says so (spec §11
  * Host disconnect): the host disconnected or closed the game, the host removed or dropped this PC, or a stream broke.
- * It shows the session's reason once, ends the engine and stops the game, as {@link MpGone}'s Return to the last save
+ * It shows the session's reason once, ends the engine and stops the game, as the host's own Leave
  * does, and offers the main menu. Every other end of the session ends the engine with its own window (Return to the
  * last save, other game data, a save that ends the session, Leave and freeze), and every Leave this PC's player chose
  * ends it too: a session closed while the engine still runs is one nobody reported. Once per frame from {@link MpPlay},

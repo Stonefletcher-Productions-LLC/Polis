@@ -55,10 +55,6 @@ final class MpScreenLobby extends GUI.Shadower implements SC {
 	private CampaignRecord resumed;
 	/** Why this PC left a resume lobby by itself: it lacks the save. Null otherwise. */
 	private String resumeProblem;
-	/** A frozen player's PC coming back into the running game (SOS-195): no snapshot; the host's restart, then its own save. */
-	private boolean returning;
-	/** With {@link #returning}: the setup the host's restart made, until its slot map is here. */
-	private SetupSession restarted;
 	private int shownChanges = -1;
 	private int shownPlayers;
 	private final GText[] rows = new GText[LobbySettings.MAX_PLAYERS];
@@ -363,7 +359,6 @@ final class MpScreenLobby extends GUI.Shadower implements SC {
 	/** The lobby has started: its connection and players go to the setup; the host starts the first build. */
 	private void startSetup() {
 		world = new WorldGenAdapter();
-		returning = session.running() && session.returning();
 		setup = session.handOver(world, new WorldSetupAdapter());
 		if (setup.isHost() && resumed == null && !setup.fromSave()) // co-op from a save has no map to build (spec §5 Co-op)
 			setup.build(mp.prefs.mapSize);
@@ -376,21 +371,11 @@ final class MpScreenLobby extends GUI.Shadower implements SC {
 			status.clear().add(setup.closedReason());
 			return;
 		}
-		if (setup.candidate() && setup.coop()) {
+		if (setup.candidate()) {
 			// co-op (spec §5 Co-op): this PC joins the running game; it loads the host's game once all of it is here
 			byte[] save = setup.takeWorld();
 			if (save != null)
 				leaveMenu(new MpWorldLoad(setup, save));
-			return;
-		}
-		if (setup.candidate() && returning) {
-			comeBack();
-			return;
-		}
-		if (setup.candidate()) { // hot-join (SOS-190): this PC picks on the host's snapshot
-			byte[] snapshot = setup.takeSettleWorld();
-			if (snapshot != null)
-				leaveMenu(new MpJoinSettle(setup, snapshot));
 			return;
 		}
 		if (setup.fromSave()) {
@@ -409,32 +394,6 @@ final class MpScreenLobby extends GUI.Shadower implements SC {
 		if (setup.step().pendingBuild() == 0)
 			return;
 		leaveMenu(new MpGameBuild(setup, world, mp.mapSizeMemory()));
-	}
-
-	/**
-	 * A frozen player's PC coming back (SOS-195): once the host's restart is here and its slot map with it, this PC loads
-	 * its own latest save of the campaign, the one its city froze in; every load then reads the host's world.
-	 */
-	private void comeBack() {
-		if (restarted == null)
-			restarted = setup.takeRestart();
-		if (restarted == null)
-			return;
-		restarted.update();
-		if (restarted.closed()) {
-			status.clear().add(restarted.closedReason());
-			return;
-		}
-		if (restarted.factions() == null || !restarted.factions().initialized())
-			return;
-		Message.Restart r = restarted.restartInfo();
-		CampaignRecord own = MpSaves.store().latest(r.campaign().id());
-		if (own == null || own.slot() != r.rejoinSlot() || !Files.exists(DataFolders.layout().save(own.file())))
-			throw new IllegalStateException("Polis: this PC has no save of " + r.campaign().name() + " in slot "
-					+ r.rejoinSlot() + " to come back from" + (own == null ? "" : " (its latest: save " + own.number() + ")"));
-		SetupSession next = restarted;
-		restarted = null;
-		leaveMenu(new MpWorldLoad(next, own));
 	}
 
 	private void leaveMenu(snake2d.CORE_STATE.Constructor next) {
@@ -474,8 +433,6 @@ final class MpScreenLobby extends GUI.Shadower implements SC {
 			settings.add(mp.modes.name(ls.difficulty())).add(",  ").add(shownPlayers).add(" / ").add(ls.maxPlayers()).add(" players");
 		if (ls != null && ls.resume() != null)
 			settings.add(",  ").add(ls.resume().campaign().name()).add(", save ").add(ls.resume().number());
-		if (ls != null && ls.livingWorld())
-			settings.add(",  living world");
 		if (ls != null && ls.coop())
 			settings.add(",  co-op (shared city)");
 		if (ls != null && ls.fromSave() != null)
@@ -483,29 +440,22 @@ final class MpScreenLobby extends GUI.Shadower implements SC {
 		if (ls != null && ls.titles() != TitlesMode.NONE)
 			settings.add(",  titles: ").add(ls.titles().label);
 		settings.color(COLORS.label);
-		settings.adjustWidth(); // wraps at the block's width: a living world's line is longer than the block (SOS-187)
+		settings.adjustWidth();
 
 		status.clear();
 		switch (session.state()) {
 			case CONNECTING -> status.add("Connecting to the host...");
-			case OPEN -> status.add(session.running() && session.returning()
-					? "The game is under way. The host is asked whether you can come back to your city."
-					: session.running() && ls != null && ls.coop()
+			case OPEN -> status.add(session.running() && ls != null && ls.coop()
 					? "The game is under way. The host is asked whether you can join it and play the city together."
-					: session.running()
-					? "The game is under way. The host is asked whether you can join it with a city-state of your own."
 					: !session.isHost() ? "Waiting for the host to start."
 					: ls != null && ls.resume() != null && !missing(ls.resume(), players).isEmpty()
 							? "Still missing: " + missing(ls.resume(), players) + (session.canStart()
 									? resumed != null && resumed.lastReports()
-											? ". Wait for them, or start without them: you choose then whether they are frozen or removed."
+											? ". Wait for them, or start without them: they are removed from the campaign."
 											: ". Wait for them, or start now: they are removed from the campaign, and can join its game again only as a new player."
 									: ". The player in the campaign's first slot has to be in before it can start.")
 							: session.canStart() ? "Start the lobby when everyone is in." : "Waiting for players. Start needs 2 or more.");
-			case STARTED -> status.add(session.running() && session.returning()
-					? "The host lets you back in. Every game saves and reloads with your city in it..."
-					: session.running() && ls != null && ls.coop() ? "The host lets you in. Getting the host's game..."
-					: session.running() ? "The host lets you in. Getting a copy of the world to pick your spot on..."
+			case STARTED -> status.add(session.running() && ls != null && ls.coop() ? "The host lets you in. Getting the host's game..."
 					: resumed != null ? "The lobby has started. Loading your save of the campaign..."
 					: "The lobby has started. Building the game for the map...");
 			case CLOSED -> status.add(resumeProblem != null ? resumeProblem : session.closedReason());

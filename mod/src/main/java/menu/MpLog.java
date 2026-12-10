@@ -16,7 +16,6 @@ import game.GAME;
 import game.VERSION;
 import game.faction.FACTIONS;
 import snake2d.LOG;
-import sosdet.Assault;
 import sosdet.DesyncHold;
 import sosdet.OwnBattle;
 import sosdet.Stats;
@@ -44,7 +43,7 @@ import polis.session.SetupSession;
  * Polis: the playtest log's game side (SOS-63). From the world's load to the session's end it writes, to
  * {@code %APPDATA%/songsofsyx/polis/logs} (SOS-155): the session, the network's notes, the players, every 600 steps the step,
  * the state hash, the engine's counters and this player's treasury, the battles, the desyncs with the engine's report,
- * the resyncs, the deals, treaties, tariffs and realms between players ({@link MpDiplomacyLog}), and every
+ * the resyncs, and every
  * exception {@link MpPlay} and {@link MpWorldLoad} see. Each frame only compares a few values; it builds text only when it
  * writes. The log never stops the game: a failure of its own is logged, and the log stops.
  */
@@ -67,12 +66,6 @@ final class MpLog {
 	private long statusWireOut, statusWireIn;
 	private long statusNanos = System.nanoTime();
 	private OwnBattle battle;
-	private boolean localBattle;
-	/** Each slot's battle against NPCs whose result step is logged already (SOS-162: a test checks it applied once, at one step). */
-	private final sosdet.LocalBattle[] resultLogged = new sosdet.LocalBattle[polis.lobby.LobbySettings.MAX_SLOTS];
-	/** The assault last seen, and whether its invasion had started then (SOS-92 B). */
-	private Assault assault;
-	private boolean assaultStarted;
 	private boolean battleAwaiting;
 	private DesyncHold hold;
 	private long desyncStep = -1;
@@ -81,7 +74,6 @@ final class MpLog {
 	/** The engine's last speed line logged (SOS-94): each change of the agreed speed's reason is logged once. */
 	private String speedNotice;
 	private long resyncedStep = -1;
-	private final MpDiplomacyLog diplomacy;
 	private final MpTransferLog transfers;
 	/** A frame or a hold this long is a freeze worth a line (SOS-158). */
 	private static final long FREEZE_NANOS = 1_000_000_000L;
@@ -152,8 +144,7 @@ final class MpLog {
 		this.recorder = both.recorder();
 		this.setup = setup;
 		this.engine = engine;
-		this.diplomacy = new MpDiplomacyLog(setup);
-		this.transfers = new MpTransferLog(setup);
+		this.transfers = new MpTransferLog(setup, engine);
 		LongSupplier step = () -> engine.active() ? engine.step() : -1; // inside the step too: no allocation
 		this.world = new WorldWatch(step);
 		if (recorder != null)
@@ -409,12 +400,10 @@ final class MpLog {
 		world.drain(worldLines);
 		freezes();
 		battle();
-		assault();
 		desync(desync);
 		if (frames % DIPLOMACY_FRAMES == 1) {
 			window();
 			rings.look(this); // reading allocates: a few times a second, which the rings hold seconds of
-			diplomacy.look(this);
 			transfers.look(this);
 			speedNotice();
 			world.poll(worldLines);
@@ -574,18 +563,6 @@ final class MpLog {
 	}
 
 	private void battle() {
-		if (engine.localBattle() != localBattle) {
-			localBattle = !localBattle;
-			line((localBattle ? "a player's battle against NPCs starts at step " : "the last battle against NPCs is over at step ")
-					+ engine.step());
-		}
-		for (int slot = 0; slot < resultLogged.length; slot++) {
-			sosdet.LocalBattle l = engine.localBattleOf(slot);
-			if (l != null && l != resultLogged[slot] && l.resultStep() >= 0) {
-				resultLogged[slot] = l;
-				line("local battle result: slot " + slot + "'s battle engaged at step " + l.engage + " applies at step " + l.resultStep());
-			}
-		}
 		OwnBattle b = engine.battle();
 		if (b != battle) {
 			if (battle != null)
@@ -598,23 +575,6 @@ final class MpLog {
 		if (b != null && battleAwaiting && !b.awaiting()) {
 			battleAwaiting = false;
 			line("battle loaded at step " + engine.step() + ": its save was " + engine.battleBytes() + " bytes");
-		}
-	}
-
-	/** The assault on a player's capital: Storm, the invasion's start, its end and the outcome (SOS-92 B). */
-	private void assault() {
-		Assault a = engine.assault();
-		if (a != assault) {
-			if (assault != null)
-				line("assault over at step " + engine.step() + ": " + assault);
-			assault = a;
-			assaultStarted = false;
-			if (a != null)
-				line("Storm: " + a);
-		}
-		if (a != null && !assaultStarted && a.started()) {
-			assaultStarted = true;
-			line("assault: the invasion starts at step " + engine.step());
 		}
 	}
 

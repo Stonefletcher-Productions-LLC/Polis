@@ -5,14 +5,16 @@ import java.util.Map;
 
 /**
  * Host, co-op (spec §5 Co-op): which joining PC is dropped so the shared city plays on. A PC whose connection goes
- * silent is dropped once silent for {@link Departures#LOST_MS}, as long as a lost player holds every PC in own-city mode;
- * a PC whose connection stays alive but whose game makes no progress while the host is ahead of it (a frozen game, a
- * load that never ends) once it has stood still so for {@link #STUCK_MS}, or {@link #FIRST_HASH_MS} for one that has
- * just joined and hashed nothing yet; and a PC that desynced {@link #DESYNCS} times in the session. A dropped player
- * can join the running game again. Plain Java; the host's session feeds it the engine's figures.
+ * silent is dropped once silent for {@link #LOST_MS}; a PC whose connection stays alive but whose game makes no progress
+ * while the host is ahead of it (a frozen game, a load that never ends) once it has stood still so for {@link #STUCK_MS},
+ * or {@link #FIRST_HASH_MS} for one that has just joined and hashed nothing yet; and a PC that desynced {@link #DESYNCS}
+ * times in the session. A dropped player can join the running game again. Plain Java; the host's session feeds it the
+ * engine's figures.
  */
 public final class CoopDrops {
 
+    /** A PC's connection silent this long is dropped (SOS-177); the network beats every second. */
+    public static final long LOST_MS = 5_000;
     /** A PC standing still this long while the host is {@link #BEHIND_STEPS} past it is dropped. */
     public static final long STUCK_MS = 30_000;
     /** A PC that just joined has this long to load the host's game and make its first hash. */
@@ -62,7 +64,7 @@ public final class CoopDrops {
         Seen s = pcs.get(pc);
         if (s == null)
             return null;
-        if (silentMs >= Departures.LOST_MS)
+        if (silentMs >= LOST_MS)
             return Why.SILENT;
         // the time counts only while it stands still and the host is ahead: a hold or a pause stops every PC alike
         boolean behind = peerStep < 0 || hostStep - peerStep >= BEHIND_STEPS;

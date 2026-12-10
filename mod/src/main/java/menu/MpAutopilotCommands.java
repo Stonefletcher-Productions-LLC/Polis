@@ -45,11 +45,8 @@ import sosdet.game.cmd.Sieges;
 import sosdet.game.cmd.StepPrompts;
 import sosdet.game.cmd.World;
 import sosdet.game.cmd.WorldBattles;
-import sosdet.game.deal.DealBook;
 import sosdet.game.siege.AssaultTerms;
 import polis.game.EnginePlay;
-import polis.game.PlayerDeals;
-import polis.game.PlayerStations;
 import polis.net.ConditionedNode;
 import polis.net.NetConditions;
 import polis.session.SetupSession;
@@ -71,70 +68,57 @@ import world.map.regions.Region;
  * {@code cmd} event. Battles are fought on their own with {@code battles=auto}: Fight, Start, fight on, and accept the
  * result, so a battle never waits for the agent.
  *
- * <p>Actions: {@code status}; {@code shot} (an in-game screenshot, as the screenshot key); {@code ui diplomacy|world|city|profile};
- * {@code war}; {@code peace <denari>}; {@code trade}; {@code accept} (every proposal to this player); {@code army} (a new
- * army at the capital); {@code mercs} (the mercenary bands for hire); {@code merc <index>} (hire one into the first army);
- * {@code divs} (the city's divisions); {@code attach <division|all>} (the city army screen's send out, to the first army);
- * {@code attack} (the first army intercepts the other player's nearest army); {@code fight}, {@code start}, {@code retreat}
- * (the open battle prompt or battle); {@code speed <x>} (host); {@code press <x>} (a speed button on any PC); {@code view} (ask to view the other player's city) and
- * {@code closeview} (SOS-82); {@code route} (the walk to the other player's capital, SOS-122); {@code say <text>} (the chat, SOS-110); {@code pause} (as the pause key); {@code pop} (this
- * city's people); {@code besiege} (the first army besieges the other player's capital); {@code siegewait} (test tooling:
- * the siege of the other player's capital has waited long enough); {@code storm} (test tooling for the prompt: the next
- * siege prompt is answered with Storm, and the first army's siege order opens it); {@code sally}; {@code fallback} (the
- * next sally prompt is answered with Fall Back); {@code assault} (the
- * assault running and the last one over); {@code terms sack|vassalage <percent> [moved:killed:freed]} (the attacker's
- * outcome, the people being of the city's largest race); {@code order all|<division> <tx> <ty>} (as placing a division in
- * the battle UI, to that tile); {@code teleport <tx> <ty>} (test tooling: the
- * first army stands at that world tile); {@code npcbesiege} (test tooling: the strongest NPC army marches on this
- * city); {@code nudge} (test tooling: a forced desync in a battle or an assault); {@code assaultretreat} (an attacker orders the retreat from the assault);
- * {@code invasionattack} (the invasion message's Attack on this city's oldest invasion, SOS-145); {@code charge} (test
- * tooling: this PC's divisions in its battle fight on their own); {@code rout} (test tooling: on this PC, the enemy
- * divisions' morale stays below zero until the battle ends, so they desert; only for a battle nobody watches);
- * {@code raid} (this city's invasion, this player's raid and its state, the raiders, the treasury, the last messages);
- * {@code raidally} (test tooling: a free raider raids this player through its weakest NPC neighbour that trades with
- * it, made strong enough to destroy that neighbour, whose Help message then shows; SOS-223); {@code allyhelp} (that
- * message's Request Assistance, as its button);
- * {@code victoryaccept} (the Accept of the newest won invasion's spoils message, with every lot selected);
- * {@code nextmessage} (the open message closes, as its close button, and the next queued one opens); {@code ui look X Y}
- * (the world map centred on tile X Y, SOS-187).
+ * <p>Actions: {@code status}; {@code shot} (an in-game screenshot, as the screenshot key); {@code ui world|city|profile};
+ * {@code army} (a new army at the capital); {@code mercs} (the mercenary bands for hire); {@code merc <index>} (hire one
+ * into the first army); {@code divs} (the city's divisions); {@code attach <division|all>} (the city army screen's send
+ * out, to the first army); {@code attack} (the first army intercepts the target's nearest army); {@code fight},
+ * {@code start}, {@code retreat} (the open battle prompt or battle); {@code speed <x>} (host); {@code press <x>} (a
+ * speed button on any PC); {@code route} (the walk to the target's capital, SOS-122); {@code say <text>} (the chat,
+ * SOS-110); {@code pause} (as the pause key); {@code pop} (this city's people); {@code besiege} (the first army besieges
+ * the target's capital); {@code siegewait} (test tooling: the siege of the target's capital has waited long enough);
+ * {@code storm} (test tooling for the prompt: the next siege prompt is answered with Storm, and the first army's siege
+ * order opens it); {@code sally}; {@code fallback} (the next sally prompt is answered with Fall Back); {@code order
+ * all|<division> <tx> <ty>} (as placing a division in the battle UI, to that tile); {@code teleport <tx> <ty>} (test
+ * tooling: the first army stands at that world tile); {@code npcbesiege} (test tooling: the strongest NPC army marches
+ * on this city); {@code nudge} (test tooling: a forced desync in a battle); {@code invasionattack} (the invasion
+ * message's Attack on this city's oldest invasion, SOS-145); {@code charge} (test tooling: this PC's divisions in its
+ * battle fight on their own); {@code rout} (test tooling: on this PC, the enemy divisions' morale stays below zero until
+ * the battle ends, so they desert); {@code raid} (this city's invasion, this player's raid and its state, the raiders,
+ * the treasury, the last messages); {@code raidally} (test tooling: a free raider raids this player through its weakest
+ * NPC neighbour that trades with it, made strong enough to destroy that neighbour, whose Help message then shows;
+ * SOS-223); {@code allyhelp} (that message's Request Assistance, as its button); {@code victoryaccept} (the Accept of the
+ * newest won invasion's spoils message, with every lot selected); {@code nextmessage} (the open message closes, as its
+ * close button, and the next queued one opens); {@code ui look X Y} (the world map centred on tile X Y, SOS-187).
  *
  * <p>Three-player test tooling (SOS-162), each applied at a step the host stamps, on every PC that runs what it changes:
- * {@code target <slot>} (the player that {@code war}, {@code peace}, {@code ally}, {@code trade}, {@code cancel},
- * {@code attack}, {@code besiege}, {@code siegewait}, {@code storm} and {@code view} act on; by default slot 1, or 0 on
- * slot 1's PC); {@code cancel} (every treaty with that player ends at once); {@code pick <n>} (the n-th of this player's
- * armies, from 0, is "the first army" of the army commands); {@code auto on|off} (battles=auto answers this PC's prompts,
- * or leaves them to their time-outs); {@code attacknpc} (the first army intercepts the nearest NPC army at war with this
- * player); {@code diplo} (the relations between the players, their NPC wars and vassals, and each one's stance with the others' NPC vassals); {@code dipmess} (this PC's game time and its "Relations Worsen"
- * and "Agreement Cancelled" messages, with their senders, SOS-226); {@code morale player|enemy|mine|theirs}
- * (from its step, that side's morale is held below zero until the battle ends, on every PC that runs the battle; it
- * replaces {@code rout} wherever a battle runs on more than one PC, and a view opened after it would desync);
- * {@code recruit <n>} (n of this city's citizens join a new division at once, trained and equipped; then {@code attach});
- * {@code giveregion <slot>} (the NPC region nearest that player's capital, not a capital, becomes theirs: a world command);
- * {@code givevassal <slot> [skip]} (the nearest NPC faction with no overlord, other than faction {@code skip}, becomes that
- * player's vassal: a world command);
- * {@code teleportnear <x> <y>} and {@code teleportarmy <army> <x> <y>} (the first army, or any army, an NPC's included,
- * stands on the passable tile nearest x, y); {@code besiegeregion <region>} (the first army besieges that region);
- * {@code regionat <region>} (its owner, centre and garrison); {@code townof <faction>} (that NPC faction's region nearest
- * the first army, not its capital); {@code stormnext} (the next siege prompt is answered with Storm); {@code ui region <region>} (its panel);
- * {@code armypower <army>} (its power, as vanilla weighs a world battle's sides: the weaker NPC side withdraws at once);
- * {@code fillarmy <army>} (any army's supplies full, which its power counts);
+ * {@code target <slot>} (the faction that {@code attack}, {@code besiege}, {@code siegewait} and {@code storm} act on; by
+ * default slot 1, or 0 on slot 1's PC); {@code pick <n>} (the n-th of this player's armies, from 0, is "the first army"
+ * of the army commands); {@code auto on|off} (battles=auto answers this PC's prompts, or leaves them to their time-outs);
+ * {@code attacknpc} (the first army intercepts the nearest NPC army at war with this player); {@code dipmess} (this PC's
+ * game time and its "Relations Worsen" and "Agreement Cancelled" messages, with their senders, SOS-226); {@code morale
+ * player|enemy|mine|theirs} (from its step, that side's morale is held below zero until the battle ends, on every PC that
+ * runs the battle; it replaces {@code rout} wherever a battle runs on more than one PC); {@code recruit <n>} (n of this
+ * city's citizens join a new division at once, trained and equipped; then {@code attach}); {@code giveregion <slot>} (the
+ * NPC region nearest that player's capital, not a capital, becomes theirs: a world command); {@code givevassal <slot>
+ * [skip]} (the nearest NPC faction with no overlord, other than faction {@code skip}, becomes that player's vassal: a
+ * world command); {@code teleportnear <x> <y>} and {@code teleportarmy <army> <x> <y>} (the first army, or any army, an
+ * NPC's included, stands on the passable tile nearest x, y); {@code besiegeregion <region>} (the first army besieges
+ * that region); {@code regionat <region>} (its owner, centre and garrison); {@code townof <faction>} (that NPC faction's
+ * region nearest the first army, not its capital); {@code stormnext} (the next siege prompt is answered with Storm);
+ * {@code ui region <region>} (its panel); {@code armypower <army>} (its power, as vanilla weighs a world battle's sides:
+ * the weaker NPC side withdraws at once); {@code fillarmy <army>} (any army's supplies full, which its power counts);
  * {@code battlemen} (the men on each side of the battle this PC runs);
  * {@code netoutage <seconds>} (this PC's connections carry nothing either way for up to 60 s), {@code netcut} (this
  * PC's internet drops: every connection breaks and comes back by itself, SOS-178) and {@code netstats}, all only with
  * {@code SOSGSGMP_NETEM} set (SOS-175); {@code leavelost} (join: once the lost-host window shows, its Leave the game
  * is pressed and the game quits: SOS-179); {@code chooselost} (host: from now a hold of players only lost is chosen
  * for too, as {@code ongone} says, as for players who left);
- * {@code state} (the prompts, battle, view and terms open on this PC); {@code save} (host: the escape menu's Save
+ * {@code state} (the prompts, battle and terms open on this PC); {@code save} (host: the escape menu's Save
  * Campaign, at any time, a battle included).
  *
  * <p>Window and settings test tooling: {@code iconify} and {@code restore} (the game window minimises or comes back);
  * {@code admitauto <n>} (the immigration panel's "Auto admit limit" of the capital's race set to n, as its input does)
  * and {@code admitautoget} (that limit as the input shows it and the game's own value).
- *
- * <p>A battle's restart by vote (SOS-231): {@code restartcall [battle]} (this player calls a vote on the battle they
- * see: the multiplayer panel's Restart battle, or with {@code battle} the battle's own Restart); {@code restartanswer
- * yes|no|none} (this player's answer to the open vote, or none: the window waits out its 30 s); {@code restartstate}
- * (the battle this PC sees, its key, why it can't restart, and the open vote).
  */
 final class MpAutopilotCommands {
 
@@ -281,69 +265,6 @@ final class MpAutopilotCommands {
 		}.perform();
 	}
 
-	/**
-	 * Test aid (SOS-197): the factions whose capitals this PC's human reaches by vanilla's diplomatic rule (SEA when over
-	 * water), and for each human how many of its regions this PC's fog leaves clear, with "reach" when vanilla's rule
-	 * reaches it and "trade" when its trade does, which player treaties need.
-	 */
-	private static String reach() {
-		world.map.regions.Region cap = FACTIONS.player().capitolRegion();
-		if (cap == null)
-			return "reach: no capital";
-		StringBuilder b = new StringBuilder("reach of slot " + FACTIONS.player().index() + " from " + cap.cx() + "," + cap.cy() + ":");
-		for (world.map.pathing.WRegFinder.RegDist d : world.WORLD.PATH().regFinder.all(cap,
-				world.map.pathing.WRegFinder.Treaty.FACTION_REACHABLE, world.map.pathing.WRegSel.DUMMY()))
-			if (d.reg.capitol() && d.reg.faction() != null && d.reg.faction() != FACTIONS.player())
-				b.append(" [").append(d.reg.faction().index()).append(' ').append(d.reg.faction().name)
-						.append(d.water ? " SEA" : "").append(" d").append(d.distance).append(']');
-		b.append(" | clear regions of humans:");
-		for (int h : Hooks.humanSlots()) {
-			Faction f = FACTIONS.getByIndex(h);
-			int seen = 0;
-			int all = 0;
-			for (world.map.regions.Region r : world.WORLD.REGIONS().active())
-				if (r.faction() == f) {
-					all++;
-					seen += world.WORLD.FOW().is(r.cx(), r.cy()) ? 0 : 1;
-				}
-			b.append(' ').append(h).append(':').append(seen).append('/').append(all)
-					.append(world.region.RD.DIST().reachable(f) ? " reach" : "")
-					.append(f != FACTIONS.player() && Engine.tradeReaches(h) ? " trade" : "");
-		}
-		return b.toString();
-	}
-
-	/**
-	 * Test aid (SOS-224): this PC's city's stock of one good as a deal reads it, live: owned and vanilla's available,
-	 * what a deal may give (spare), the export depots' stock, goods promised and leaving, and what a deal brings in:
-	 * diplomacy goods still owed (bought, on the way or being carried in) and those already stored (in, the kept days).
-	 */
-	private static String goods(TRADABLE t) {
-		int export = t instanceof init.trade.TRADABLEO<?> o && o.t instanceof init.resources.RESOURCE r
-				? SETT.ROOMS().EXPORT.tally.amount.get(r) : 0;
-		TRADE_TYPE d = TRADE_TYPE.diplomacy;
-		util.statistics.HISTORY_INT in = FACTIONS.player().res().in(game.faction.FResources.RTYPE.DIPLOMACY).history(t);
-		int stored = 0;
-		for (int k = 0; k < in.historyRecords(); k++)
-			stored += in.get(k);
-		return "good " + t.index() + " " + t.name + ": owned " + t.ps().playerOwned() + " available "
-				+ FACTIONS.player().res().getAvailable(t) + " spare " + PlayerDeals.spare(t.index()) + " export " + export
-				+ " promised " + t.ps().promised().get(null) + " outgoing " + t.ps().attempting(null) + " owed "
-				+ (t.pb().toBeAdded().get(d) + t.pb().toBeStored().get(d) + t.pb().attempting(d)) + " in " + stored;
-	}
-
-	/** Test aid (SOS-224): {@link #goods} of each good this city has in its export depots, the most there first. */
-	private static String goodsInExport() {
-		List<init.trade.TRADABLEO<init.resources.RESOURCE>> held = new ArrayList<>();
-		for (init.trade.TRADABLEO<init.resources.RESOURCE> t : TR.RES())
-			if (SETT.ROOMS().EXPORT.tally.amount.get(t.t) > 0)
-				held.add(t);
-		held.sort((x, y) -> Integer.compare(SETT.ROOMS().EXPORT.tally.amount.get(y.t), SETT.ROOMS().EXPORT.tally.amount.get(x.t)));
-		StringBuilder b = new StringBuilder("goods:");
-		for (TRADABLE t : held)
-			b.append(' ').append(goods(t)).append(';');
-		return b.toString();
-	}
 
 	private Faction other() {
 		return FACTIONS.getByIndex(target >= 0 ? target : Engine.local() == 0 ? 1 : 0);
@@ -375,8 +296,6 @@ final class MpAutopilotCommands {
 			return admitAuto();
 		case "status":
 			return status(engine);
-		case "reach":
-			return reach();
 		case "shot":
 			if (setup.loading().shown() != null) // a shot at a loading window's freeze would deadlock the game (SOS-158)
 				return "refused: a loading window is open";
@@ -385,10 +304,6 @@ final class MpAutopilotCommands {
 		case "ui":
 			if (a.length < 2)
 				return "ui what?";
-			if (a[1].equals("diplomacy")) {
-				MpPlayers.open(other(), true);
-				return "opened " + other().name + "'s window, Diplomacy tab";
-			}
 			if (a[1].equals("world")) {
 				VIEW.world().activate();
 				return "world view";
@@ -422,60 +337,6 @@ final class MpAutopilotCommands {
 				return "profile window";
 			}
 			return "unknown view " + a[1];
-		case "war": {
-			String why = PlayerDeals.warRefusal(slot);
-			if (why != null)
-				return "refused: " + why;
-			PlayerDeals.declareWar(slot);
-			return "war declared on " + other().name;
-		}
-		case "peace":
-		case "ally":
-		case "pact":
-		case "trade": {
-			int treaty = a[0].equals("peace") ? DealBook.PEACE : a[0].equals("ally") ? DealBook.ALLY
-					: a[0].equals("pact") ? DealBook.PACT : DealBook.TRADE;
-			int credits = a.length > 1 ? Integer.parseInt(a[1]) : 0;
-			DealBook.Terms t = new DealBook.Terms(treaty, credits, 0, new int[0], new int[0]);
-			String why = PlayerDeals.refusal(slot, t);
-			if (why != null)
-				return "refused: " + why;
-			PlayerDeals.propose(slot, t);
-			return "proposed";
-		}
-		case "accept": {
-			int n = 0;
-			for (DealBook.Proposal p : PlayerDeals.open())
-				if (p.to() == FACTIONS.player().index() && PlayerDeals.acceptRefusal(p.id()) == null) {
-					PlayerDeals.answer(p.id(), true);
-					n++;
-				}
-			return "accepted " + n;
-		}
-		case "give": { // test tooling (SOS-224): a deal giving N of tradable I to the target, nothing in return
-			DealBook.Terms t = new DealBook.Terms(DealBook.NO_TREATY, 0, 0,
-					new int[] {Integer.parseInt(a[1]), Integer.parseInt(a[2])}, new int[0]);
-			String why = PlayerDeals.refusal(slot, t);
-			if (why != null)
-				return "refused: " + why;
-			PlayerDeals.propose(slot, t);
-			return "proposed";
-		}
-		case "acceptid": { // test tooling (SOS-224): accepts the one proposal with this ID
-			int id = Integer.parseInt(a[1]);
-			String why = PlayerDeals.acceptRefusal(id);
-			if (why != null)
-				return "refused: " + why;
-			PlayerDeals.answer(id, true);
-			return "answered " + id;
-		}
-		case "declineid": { // test tooling (SOS-224): declines the one proposal with this ID
-			int id = Integer.parseInt(a[1]);
-			PlayerDeals.answer(id, false);
-			return "declined " + id;
-		}
-		case "goods": // test tooling (SOS-224): this city's goods as a deal reads them; one tradable with an index
-			return a.length > 1 ? goods(TR.ALL().get(Integer.parseInt(a[1]))) : goodsInExport();
 		case "army": {
 			int[] at = armyTile(); // the engine picks a tile itself only for a player with no army yet
 			if (!World.armyCreate(at[0], at[1]))
@@ -493,15 +354,6 @@ final class MpAutopilotCommands {
 		case "auto":
 			autoBattles = a[1].equals("on");
 			return "battles answered " + (autoBattles ? "by the autopilot" : "by their time-outs");
-		case "cancel": {
-			String why = PlayerDeals.cancelRefusal(slot);
-			if (why != null)
-				return "refused: " + why;
-			PlayerDeals.cancel(slot);
-			return "treaties with " + other().name + " cancelled";
-		}
-		case "diplo":
-			return diplo();
 		case "dipmess":
 			return dipmess();
 		case "state":
@@ -765,81 +617,12 @@ final class MpAutopilotCommands {
 			sosdet.game.cmd.Events.raidCapitalForTest(raider);
 			return "raider " + raider + " invades the capital, " + GAME.raiders().ALL().get(raider).army.men + " men";
 		}
-		case "station": { // the picked army stations at the target player's capital (SOS-233)
-			WArmy w = firstArmy();
-			String why = PlayerStations.stationRefusal(w, slot);
-			if (why != null)
-				return "refused: " + why;
-			PlayerStations.station(w, slot);
-			return "army " + w.armyIndex() + " stations at " + other().name + "'s capital";
-		}
-		case "stationend": // the picked army, stationed, comes back (its player), or the target's first one at this capital is sent away (the host)
-		case "stationsupply": { // the target's first army stationed at this capital, supplied from this city (SOS-233)
-			WArmy w = PlayerStations.stationed(firstArmy()) ? firstArmy() : null;
-			for (PlayerStations.Stationed s : PlayerStations.between(slot, FACTIONS.player().index()))
-				if (w == null)
-					w = s.army();
-			boolean end = a[0].equals("stationend");
-			String why = end ? PlayerStations.endRefusal(w) : PlayerStations.supplyRefusal(w);
-			if (why != null)
-				return "refused: " + why;
-			if (end)
-				PlayerStations.end(w);
-			else
-				PlayerStations.supply(w);
-			return (end ? "ends the stationing of army " : "supplies army ") + w.armyIndex();
-		}
-		case "stationgrant": { // the picked army, stationed: its host commands its soldiers (on, the default) or no longer (off) (batch 13)
-			WArmy w = firstArmy();
-			boolean on = a.length < 2 || !a[1].equals("off");
-			String why = PlayerStations.grantRefusal(w);
-			if (why != null)
-				return "refused: " + why;
-			PlayerStations.grant(w, on);
-			return "army " + w.armyIndex() + (on ? " gives its host command" : " takes command back");
-		}
-		case "stationmarch": // hook M15's click: the picked army marches beside the target player's capital and stations there (batch 13)
-			if (!MpStationFlow.offers(firstArmy(), other().capitolRegion()))
-				return "refused: the map offers no Station at " + other().name + "'s capital";
-			MpStationFlow.order(firstArmy(), other().capitolRegion());
-			return "army " + firstArmy().armyIndex() + " marches to " + other().name + "'s capital to station";
-		case "stations": { // every stationed army: its player, host, men, tile, supplies and command (SOS-233)
-			StringBuilder b = new StringBuilder("stations:");
-			for (PlayerStations.Stationed s : PlayerStations.all()) {
-				b.append(" [").append(s.owner()).append(" at ").append(s.host());
-				if (s.army() != null) {
-					int sup = 0;
-					for (int i = 0; i < AD.supplies().all.size(); i++)
-						sup += AD.supplies().all.get(i).current().get(s.army());
-					b.append(" army ").append(s.army().armyIndex()).append(" men ").append(AD.men(null).get(s.army()))
-							.append(" at ").append(s.army().ctx()).append(',').append(s.army().cty()).append(" supplies ").append(sup)
-							.append(" granted ").append(PlayerStations.granted(s.army()))
-							.append(" city ").append(PlayerStations.inCity(s.army())).append(" camp ").append(PlayerStations.inCamp(s.army()));
-				}
-				b.append(']');
-			}
-			return b.toString();
-		}
-		case "entries": { // the city's active entry points' tiles (owner, 2026-11-19: stationed soldiers come and go by them)
+		case "entries": { // the city's active entry points' tiles (owner, 2026-11-19)
 			StringBuilder b = new StringBuilder("entries: size ").append(settlement.main.SETT.TWIDTH).append(' ').append(settlement.main.SETT.THEIGHT);
 			for (settlement.entry.EntryPoints.EntryPoint p : settlement.main.SETT.ENTRY().points.active())
 				b.append(" [").append(p.coo().x()).append(',').append(p.coo().y()).append(']');
 			return b.toString();
 		}
-		case "campstate": { // the division popup's Leave for the camp for division D: hidden, ready, or why not (owner, 2026-11-19)
-			String st = PlayerStations.campState(Integer.parseInt(a[1]));
-			return "camp " + (st == null ? "hidden" : st.isEmpty() ? "ready" : "refused: " + st);
-		}
-		case "camp": { // Leave for the camp pressed for division D (owner, 2026-11-19)
-			int d = Integer.parseInt(a[1]);
-			String st = PlayerStations.campState(d);
-			if (!"".equals(st))
-				return "refused: " + (st == null ? "no Leave for the camp for division " + d : st);
-			PlayerStations.camp(d);
-			return "division " + d + " leaves for the camp";
-		}
-		case "moverefusal": // why the picked army can't move, as the move tool says (owner, 2026-11-19)
-			return "move " + (PlayerStations.moveRefusal(firstArmy()) == null ? "allowed" : "refused: " + PlayerStations.moveRefusal(firstArmy()));
 		case "moveto": { // the picked army walks to X Y, as the move tool's click orders (a command, applied at its step)
 			WArmy w = firstArmy();
 			if (w == null)
@@ -858,27 +641,6 @@ final class MpAutopilotCommands {
 					n++;
 				}
 			return n + " divisions recalled, each a command";
-		}
-		case "stationdivs": { // the city's divisions holding a stationed army's soldiers: player, men, mustered, centre tile (SOS-234)
-			StringBuilder b = new StringBuilder("stationdivs:");
-			for (Div d : GAME.ARMIES().player().divisions()) {
-				int owner = PlayerStations.divOwner(d.index());
-				if (owner < 0)
-					continue;
-				long x = 0, y = 0;
-				int n = 0;
-				for (settlement.entity.ENTITY e : settlement.main.SETT.ENTITIES().getAllEnts())
-					if (e instanceof settlement.entity.humanoid.Humanoid h && !e.isRemoved() && h.division() == d) {
-						x += h.tc().x();
-						y += h.tc().y();
-						n++;
-					}
-				b.append(" [div ").append(d.index()).append(" of ").append(owner).append(" men ").append(d.menNrOf())
-						.append(" target ").append(d.info.men()).append(" mustered ").append(d.settings().mustering())
-						.append(" at ").append(n == 0 ? -1 : x / n).append(',').append(n == 0 ? -1 : y / n)
-						.append(" selectable ").append(OwnArmy.selectable(d)).append(']');
-			}
-			return b.toString();
 		}
 		case "armypower": { // an army's power, as vanilla weighs the sides of a world battle (SOS-162)
 			WArmy w = WORLD.ENTITIES().armies.tryGet(Integer.parseInt(a[1]));
@@ -917,9 +679,6 @@ final class MpAutopilotCommands {
 		case "npcwar":
 			Sieges.npcWarForTest(FACTIONS.player().index(), Integer.parseInt(a[1]));
 			return "at war with " + a[1] + ", at its step on every PC";
-		case "assaultretreat":
-			MpViews.current().retreat();
-			return "retreat ordered";
 		case "fallback":
 			fallBack = true;
 			return "the next sally prompt falls back";
@@ -983,20 +742,6 @@ final class MpAutopilotCommands {
 			Engine.sallyOut();
 			return "sallying out";
 		}
-		case "assault":
-			return "now " + Engine.assault() + "; last " + Engine.lastAssault() + "; awaiting terms " + Engine.assaultTaken()
-					+ (Engine.assault() != null ? "; " + sosdet.game.GameAssault.fight() : "");
-		case "terms": {
-			int kind = a[1].equals("vassalage") ? AssaultTerms.VASSALAGE
-					: a[1].equals("eliminate") ? AssaultTerms.ELIMINATE : AssaultTerms.SACK;
-			int percent = Integer.parseInt(a[2]);
-			int[] people = a.length > 3 ? people(a[3]) : AssaultTerms.NO_PEOPLE;
-			String why = Engine.assaultTermsRefusal(kind, percent, people);
-			if (why != null)
-				return "refused: " + why;
-			Engine.assaultTerms(kind, percent, people);
-			return "terms chosen";
-		}
 		case "order": {
 			int x = Integer.parseInt(a[2]) * C.TILE_SIZE, y = Integer.parseInt(a[3]) * C.TILE_SIZE, n = 0;
 			for (Div d : OwnArmy.own().divisions())
@@ -1028,32 +773,15 @@ final class MpAutopilotCommands {
 			World.armyIntercept(w, target);
 			return "intercepting army " + target.armyIndex();
 		}
-		case "join":
-			return WorldBattles.allyAnswer(true) ? "Join" : "no session";
-		case "stayout":
-			return WorldBattles.allyAnswer(false) ? "Stay out" : "no session";
 		case "fight":
 			return WorldBattles.engage() ? "Fight" : "no session";
 		case "start":
 			return MapBattles.deploy() ? "Start" : "no session";
 		case "retreat":
 			return MapBattles.retreat() ? "Retreat" : "no session";
-		case "view": {
-			MpViews views = MpViews.current();
-			String why = views == null ? "no session" : views.askRefusal(slot);
-			if (why != null)
-				return "refused: " + why;
-			views.ask(slot);
-			return "asked to view " + other().name + "'s city";
-		}
 		case "endat": // a driver ends the run early, at the same step on every PC
 			endAt = Long.parseLong(a[1]);
 			return "the run ends at step " + endAt;
-		case "closeview":
-			if (MpViews.current() == null)
-				return "no session";
-			MpViews.current().close(sosdet.View.CLOSED);
-			return "closing the view";
 		case "look":
 			return look(a);
 		case "speed":
@@ -1076,106 +804,9 @@ final class MpAutopilotCommands {
 					b.append(d.index()).append(" (men ").append(d.menNrOf()).append(") ");
 			return b.length() == 0 ? "none mustered" : "mustered: " + b;
 		}
-		case "restartcall": // a vote to restart the battle this PC sees: the panel's button, or the battle's own (SOS-231)
-			return restartCall(a.length > 1 && a[1].equals("battle"), engine, setup);
-		case "restartanswer": { // this PC's answer to the open restart vote: yes, no, or none (SOS-231)
-			int vote = setup.restartVotes().heardOpen();
-			if (vote == 0)
-				return "refused: no restart vote open";
-			if (a[1].equals("none"))
-				return "vote " + vote + " left unanswered";
-			setup.answerRestart(vote, a[1].equals("yes"));
-			return "vote " + vote + " answered " + a[1];
-		}
-		case "restartstate": { // the battle this PC sees, whether it can restart, the open vote (SOS-231)
-			long k = engine.battleHere();
-			return "battle " + k + (k == sosdet.BattleKey.NONE ? "" : " " + sosdet.BattleKey.of(k) + ", refusal "
-					+ engine.restartRefusal(k)) + ", open vote " + setup.restartVotes().heardOpen();
-		}
-		case "depotmsg": // the depot's message with player traders counted, beside vanilla's (SOS-210)
-			return depotMessage(a[1].equals("import"));
 		default:
 			return "unknown action";
 		}
-	}
-
-	/**
-	 * Test tooling (SOS-231): this PC's player calls a vote to restart the battle they see, with the multiplayer panel's
-	 * Restart battle, or with {@code battle} the battle's own Restart, which SOSDET turns into the call.
-	 */
-	private static String restartCall(boolean own, EnginePlay engine, SetupSession setup) {
-		long k = engine.battleHere();
-		if (k == sosdet.BattleKey.NONE)
-			return "refused: no battle here";
-		if (!own) {
-			MpRestartVote.call(setup, engine);
-			return "restart vote called for battle " + k;
-		}
-		BattleState b = VIEW.b().state();
-		if (b == null)
-			return "refused: no battle map on this PC";
-		b.reloadBattle();
-		return "battle's Restart pressed for battle " + k;
-	}
-
-	/**
-	 * Test tooling (SOS-210): for goods another player trades with this one, sets this city's price cap to one only
-	 * that player meets, opens the depot's window for a shot, and says vanilla's message and the mod's. Goods where the
-	 * NPCs alone miss the cap come first.
-	 */
-	private String depotMessage(boolean importing) {
-		String fallback = null;
-		for (int i = 0; i < TR.ALL().size(); i++) {
-			TRADABLE t = TR.ALL().get(i);
-			if (importing ? !t.pb().importing() : t.ps().exporting() != null)
-				continue; // this city's depot isn't set to the goods: vanilla's own message stands
-			LIST<Faction> all = FACTIONS.active();
-			for (int k = 0; k < all.size(); k++) {
-				Faction f = all.get(k);
-				if (!PlayerDeals.otherPlayer(f) || !PlayerDeals.tradeReaches(f.index()))
-					continue;
-				int p = MpPlayers.depotPrice(f, t, importing);
-				if (p <= 0)
-					continue;
-				int cap;
-				int npc;
-				if (importing) {
-					npc = FACTIONS.player().trade.pricesBuy.get(t);
-					cap = p + 1; // the player sells under it
-					if (npc > 0 && npc != Integer.MAX_VALUE && npc <= cap && fallback == null) {
-						fallback = t.key();
-						continue; // the NPCs meet it too: vanilla is right there
-					}
-				} else {
-					npc = FACTIONS.player().trade.pricesSell.get(t);
-					int toll = p - t.ps().priceCapsI.get();
-					cap = polis.trade.DepotPrice.highestAsked(PlayerDeals.price(f.index(), t.index(), false), toll);
-					if (cap <= npc || cap <= 0)
-						continue; // no cap the player pays and the NPCs don't
-				}
-				if (importing) {
-					t.pb().priceCapsI.set(cap);
-					view.ui.goods.UIGoodsImport im = new view.ui.goods.UIGoodsImport();
-					im.res.set(t);
-					VIEW.inters().popup.show(im, null);
-				} else {
-					t.ps().priceCapsI.set(cap);
-					view.ui.goods.UIGoodsExport ex = new view.ui.goods.UIGoodsExport(true);
-					ex.res.set(t);
-					VIEW.inters().popup.show(ex, null);
-				}
-				return t.key() + " with " + f.name + ": player " + MpPlayers.depotPrice(f, t, importing) + ", npc " + npc + ", cap "
-						+ cap + ", trade agreement " + DIP.get(FACTIONS.player(), f).trades + " | vanilla: "
-						+ message(importing ? t.pb().problem() : t.ps().problem(), importing ? t.pb().warning() : t.ps().warning())
-						+ " | mod: " + message(importing ? MpDepotMessages.importProblem(t) : MpDepotMessages.exportProblem(t),
-								importing ? MpDepotMessages.importWarning(t) : MpDepotMessages.exportWarning(t));
-			}
-		}
-		return "no goods where only another player meets a cap" + (fallback == null ? "" : " (NPCs meet it too for " + fallback + ")");
-	}
-
-	private static String message(CharSequence problem, CharSequence warning) {
-		return problem != null ? "problem: " + problem : warning != null ? "warning: " + warning : "none";
 	}
 
 	/** Test tooling: holds every enemy division's morale below zero, so its soldiers desert (vanilla's PlanEscape). */
@@ -1355,10 +986,6 @@ final class MpAutopilotCommands {
 	/** The battles on their own (battles=auto): Fight, Start, fight on, Close, and accept the result. */
 	private void battles(SetupSession setup) {
 		BattleState b = VIEW.b().state();
-		if (Engine.viewing() != null) {
-			question(); // a watcher only watches, but a question holds its view open
-			return;
-		}
 		if (b != null) {
 			if (Engine.battle() != null && Engine.battle().awaiting())
 				return;
@@ -1432,20 +1059,6 @@ final class MpAutopilotCommands {
 			return; // a captured settlement's choice: left to its time-out
 		}
 		event.accept("battle", "\"what\":\"" + what + "\",\"step\":" + Engine.step());
-	}
-
-	/** The people by race and fate for the terms: a split of the city's largest race, moved:killed:freed. */
-	private static int[] people(String split) {
-		int[] in = Engine.assaultPeopleInCity(Engine.assaultTaken().defender);
-		int largest = 0;
-		for (int r = 0; r < in.length; r++)
-			if (in[r] > in[largest])
-				largest = r;
-		int[] people = new int[in.length * AssaultTerms.FATES];
-		String[] counts = split.split(":");
-		for (int f = 0; f < counts.length; f++)
-			people[largest * AssaultTerms.FATES + f] = Integer.parseInt(counts[f]);
-		return people;
 	}
 
 	/** The nearest settlement of an NPC faction: a test's way to a battle against NPCs. */
@@ -1591,41 +1204,13 @@ final class MpAutopilotCommands {
 		BattleState b = VIEW.b().state();
 		Object prompt = Hooks.worldPromptHere() ? Hooks.worldPrompt() : null;
 		return "prompt " + (prompt == null ? "none" : prompt.getClass().getSimpleName()) + ", sally " + Hooks.worldPromptSally()
-				+ ", ally asked " + engine.allyAsked() + ", battle " + (b == null ? "none" : b.deploying() ? "deploying"
+				+ ", battle " + (b == null ? "none" : b.deploying() ? "deploying"
 						: Hooks.battleConcludeOpen() ? "over" : "running")
-				+ ", viewing " + (Engine.viewing() != null) + ", terms " + (Engine.assaultTaken() != null)
+				+ ", terms " + (Engine.assaultTaken() != null)
 				+ ", notice " + VIEW.inters().fullScreen.isActivated() + ", step " + engine.step()
 				+ String.format(Locale.ROOT, ", speed %.1f%s", GAME.SPEED.speedTarget(), GAME.SPEED.isPaused() ? " paused" : "")
 				+ ", own army " + (b == null ? -1 : sosdet.game.OwnArmy.own().index())
 				+ ", table " + (Hooks.commanders() != null && Hooks.commanders().set());
-	}
-
-	/**
-	 * Each human's relations with the others, their NPC wars and vassals, and their stance with another human's NPC
-	 * vassal ({@code npc-Colleagues}: SOS-140, SOS-226), for a test's log.
-	 */
-	private static String diplo() {
-		StringBuilder b = new StringBuilder();
-		for (int i = 0; i < FACTIONS.MAX(); i++) {
-			Faction h = FACTIONS.getByIndex(i);
-			if (!(h instanceof game.faction.player.Player) || !h.isActive())
-				continue;
-			b.append(h.index()).append(' ').append(h.name).append(":");
-			for (int j = 0; j < FACTIONS.MAX(); j++) {
-				Faction o = FACTIONS.getByIndex(j);
-				if (o == h || o == null || !o.isActive())
-					continue;
-				boolean human = o instanceof game.faction.player.Player;
-				String rel = DIP.WAR().is(h, o) ? "war" : DIP.overlord(o) == h ? "vassal" : DIP.overlord(h) == o ? "overlord"
-						: human && DIP.get(h, o) != null ? DIP.get(h, o).name.toString()
-						: DIP.overlord(o) instanceof game.faction.player.Player ? "npc-" + DIP.get(h, o).name.toString().replace(' ', '-')
-						: null;
-				if (rel != null)
-					b.append(' ').append(o.index()).append('=').append(rel);
-			}
-			b.append(" regions ").append(h.realm().regions()).append("; ");
-		}
-		return b.toString();
 	}
 
 	/**

@@ -109,18 +109,9 @@ public interface SetupSession {
 
     /**
      * Host: builds the world around every player's picks, locks them, and sends every PC its slot and the save; this
-     * PC loads it too ({@link #takeWorld}). Check {@link FactionStep#canInitialize()} first. In a living world
-     * (SOS-187) the first press, once {@link FactionStep#canBuildForSettling()}, builds the world around the host alone
-     * and sends it to every PC to settle on ({@link #takeSettleWorld}); the second, once the others settled, carves
-     * their city-states into it on this PC and sends that.
+     * PC loads it too ({@link #takeWorld}). Check {@link FactionStep#canInitialize()} first.
      */
     void initialize();
-
-    /**
-     * A living world (SOS-187): the world built around the host, once it is all here, for this PC to load and settle on;
-     * returned once, null otherwise.
-     */
-    byte[] takeSettleWorld();
 
     /** The host's world save, once it is all here, for this PC to load; returned once, null otherwise. */
     byte[] takeWorld();
@@ -150,9 +141,6 @@ public interface SetupSession {
     /** Test tooling (SOS-175): the network conditions this PC's connections suffer, or null in normal play. */
     ConditionedNode testNetwork();
 
-    /** City viewing's requests and transfers on this PC (spec §10, SOS-82), from {@link #play} on; null before. */
-    ViewRequests views();
-
     /** Sends what this PC's engine made since the last call. Once per frame, after {@link #play}. */
     void exchange();
 
@@ -175,9 +163,6 @@ public interface SetupSession {
     /** The host's latest world resync once all of it is here, for this PC to load at its step; returned once, else null. */
     WorldResync takeResync();
 
-    /** Players whose PC left the running game, and the hold for them (spec §11 Disconnects, SOS-65); for reading. */
-    Departures departures();
-
     /**
      * The round trip to player {@code playerId}'s PC from the network's heartbeats, in ms, or -1: before the first,
      * or with no connection to it (a joining PC reaches only the host) (SOS-177).
@@ -190,25 +175,6 @@ public interface SetupSession {
     default long hostSilentMs() {
         return 0;
     }
-
-    /** Host: a spectator's slot whose PC left the game, once; null when none did. */
-    default Integer takeSpectatorLeft() {
-        return null;
-    }
-
-    /** Host: the spectator in {@code slot} is too far behind: their PC is dropped with a message (spec §11). */
-    default void dropSpectator(int slot) {
-    }
-
-    /** Host: the player in {@code slot} was eliminated: saves say so from now on, and a resume lets them back to watch. */
-    default void eliminated(int slot) {
-    }
-
-    /**
-     * Host, while {@link Departures#waiting}: Continue without the players gone (call it once the engine removed them)
-     * or Return to the last save, which ends the session on every PC. Every PC hears the choice.
-     */
-    void chooseGone(Departures.Choice choice);
 
     /** Who paused the game, and the pauses every PC heard (spec §4). */
     Pauses pauses();
@@ -225,23 +191,22 @@ public interface SetupSession {
     /** This PC's player paused or unpaused the game; every PC hears it, this one too, in the host's order. */
     void pause(boolean paused);
 
-    /** The votes to restart a battle (spec §8, SOS-231): every opening and result the host announced, in its order. */
+    /** The setup's votes (spec §8, SOS-231): every opening and result the host announced, in its order. Only the new-world vote remains. */
     RestartVotes restartVotes();
 
     /**
-     * This PC's player calls a vote to restart {@code battle} (SOSDET's {@code BattleKey} as a long). The host opens it for
-     * every player in the session, or refuses it to this player while another vote is open; a battle that can't restart
-     * cancels it at the host's next {@link #checkRestart}. {@code Message.RestartCall.NEW_WORLD}: the host's vote, during
-     * the factions step, for a new world; passed, every PC goes back to the map step and the host builds again.
+     * This PC's player calls the vote for a new world ({@code Message.RestartCall.NEW_WORLD}) during the factions step.
+     * The host opens it for every player in the session, or refuses it to this player while another vote is open; passed,
+     * every PC goes back to the map step and the host builds again.
      */
-    void callRestart(long battle);
+    void callRestart(long subject);
 
     /** This PC's player answers the open vote {@code vote}. */
     void answerRestart(int vote, boolean yes);
 
     /**
-     * Host, every frame while a vote is open: {@code refusal}, the engine's reason its battle can't restart now, cancels
-     * it; else the vote ends once decided or its time is up. Every PC hears the result.
+     * Host, every frame while a vote is open: {@code refusal} cancels it; else the vote ends once decided or its time is
+     * up. Every PC hears the result.
      */
     void checkRestart(String refusal);
 
@@ -279,21 +244,6 @@ public interface SetupSession {
 
     /** Host: the first player who asked to quit and wasn't taken yet, once; -1 when none. */
     int takeQuitAsk();
-
-    /**
-     * A joining PC: its player chose Leave and freeze (spec §11 Freezing a player, SOS-194); the host saves the campaign
-     * on every PC, then this PC leaves and the host freezes its human.
-     */
-    void askFreeze();
-
-    /** Host: the first player who asked to leave frozen and wasn't taken yet, once; -1 when none. */
-    int takeFreezeAsk();
-
-    /**
-     * Host: a player whose Leave and freeze save is done on every PC, once; -1 when none. They leave without a hold,
-     * the campaign has them frozen, and the host freezes their human now.
-     */
-    int takeFrozenLeaver();
 
     /** This PC saved for order {@code number} with world hash {@code hash}, or couldn't: {@code problem}, null when it saved. */
     void saved(int number, long hash, String problem);
@@ -333,14 +283,14 @@ public interface SetupSession {
     /** Keeps {@code log} as this session's playtest log (the lobby's hand-over, SOS-246). */
     void keepLog(SessionLog log);
 
-    // ------------------------------------------------------------------ hot-join (SOS-190, docs/archive/hot-join-restart.md)
+    // ------------------------------------------------------------------ joining a running game (spec §5 Co-op)
 
     /** Host: the name of the PC that asks to join the running game, waiting for the host's answer; else null. */
     default String joinAsk() {
         return null;
     }
 
-    /** Host: the name of the accepted PC that is picking its spot; else null. */
+    /** Host: the name of the accepted PC that is joining; else null. */
     default String joining() {
         return null;
     }
@@ -350,73 +300,9 @@ public interface SetupSession {
         throw new UnsupportedOperationException("Polis: only the host answers a join");
     }
 
-    /** Host: the save the accepted PC picks its spot on, sent to it. */
-    default void sendSnapshot(byte[] save) {
-        throw new UnsupportedOperationException("Polis: only the host sends a snapshot");
-    }
-
-    /** Host: the joining PC's pick, once, to check on the live world; else null. */
-    default FactionPick takeJoinPick() {
-        return null;
-    }
-
-    /** Host: the live world's answer to the pick: null takes it (the founding save follows), else why not. */
-    default void answerJoinPick(String problem) {
-        throw new UnsupportedOperationException("Polis: only the host answers a pick");
-    }
-
-    /**
-     * Host, once the founding save {@code number} is done: every PC restarts from its copy of it, the newcomer in
-     * {@code slot} at {@code pick} with {@code credits}; the newcomer gets {@code foundingSave}. Returns the setup that
-     * replaces this one over the same connection.
-     */
-    default SetupSession restart(int number, int slot, FactionPick pick, double credits, byte[] foundingSave) {
-        throw new UnsupportedOperationException("Polis: only the host restarts");
-    }
-
-    /** Host: whether the PC that asks to join, or is joining, is a frozen player coming back (SOS-195). */
-    default boolean joinReturning() {
-        return false;
-    }
-
-    /**
-     * Host, a rejoin (SOS-195), once the founding save {@code number} is done: every PC gets the host's rejoin files
-     * {@code rejoinFiles} and restarts from its own save, the returning PC from its last one; then the frozen player's slot
-     * thaws. Returns the setup that replaces this one over the same connection.
-     */
-    default SetupSession restartRejoin(int number, byte[] rejoinFiles) {
-        throw new UnsupportedOperationException("Polis: only the host restarts");
-    }
-
-    /** A setup made by a rejoin's restart: the host's rejoin files, every PC's load reads them; else null (SOS-195). */
-    default byte[] rejoinFiles() {
-        return null;
-    }
-
-    /** Joined PC: the setup that replaces this one after the host's restart, once; else null. */
-    default SetupSession takeRestart() {
-        return null;
-    }
-
-    /** A setup made by a hot-join restart: the restart, so every PC's load adds the newcomer; else null. */
-    default polis.net.Message.Restart restartInfo() {
-        return null;
-    }
-
-    /**
-     * A resume: whether its missing players are frozen at the start (true) or removed (false), as the host's Start said,
-     * the same on every PC (spec §11 Resuming). False for a new game and for a hot-join's restart, where nobody is missing.
-     */
-    boolean freezesMissing();
-
-    /** This PC asked to join a running game and picks on the host's snapshot (hot-join). */
+    /** Co-op: this PC asked to join a running game. */
     default boolean candidate() {
         return false;
-    }
-
-    /** The joining PC: the host's answer to its pick (empty: taken), once; else null. */
-    default String takeJoinPicked() {
-        return null;
     }
 
     // ------------------------------------------------------------------ co-op: joining the running game (spec §5 Co-op)

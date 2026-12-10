@@ -47,7 +47,6 @@ final class MpLoadingWindow extends MpWindow {
 			case WORLD_GENERATION -> "World generation";
 			case WORLD_INITIALIZATION -> "World initialization";
 			case BATTLE_START, BATTLE_END -> "Battle";
-			case VIEW_START, VIEW_END -> "View";
 		};
 	}
 

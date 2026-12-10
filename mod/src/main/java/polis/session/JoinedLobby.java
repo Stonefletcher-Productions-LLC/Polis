@@ -29,8 +29,6 @@ public final class JoinedLobby implements LobbySession {
     private boolean handedOver;
     /** Hot-join (SOS-190): the game is under way, and the host is asked whether this PC joins it. */
     private boolean running;
-    /** With {@link #running}: this PC's player is frozen in the campaign and comes back (SOS-195). */
-    private boolean returning;
     /** The host's Start: a resume's missing players are frozen at the start, not removed. */
     private boolean freezeMissing;
     private List<LobbyPlayer> players = List.of();
@@ -103,10 +101,8 @@ public final class JoinedLobby implements LobbySession {
                 state = LobbyState.STARTED;
                 freezeMissing = s.freezeMissing(); // every PC freezes or removes as the host chose
             }
-            case Message.Running r -> { // hot-join (SOS-190): the host is asked whether this PC joins, or comes back (SOS-195)
+            case Message.Running r -> // a joining PC (SOS-190): the host is asked whether this PC joins
                 running = true;
-                returning = r.returning();
-            }
             case Message.Leave l -> close("The host closed the lobby.");
             case Message.Unsupported u -> close("The host runs another version of the mod (protocol " + u.version() + ").");
             case Message.Hello h -> close("The host sent a message only a joining PC sends.");
@@ -125,11 +121,6 @@ public final class JoinedLobby implements LobbySession {
     @Override
     public boolean running() {
         return running;
-    }
-
-    @Override
-    public boolean returning() {
-        return returning;
     }
 
     @Override
@@ -181,8 +172,7 @@ public final class JoinedLobby implements LobbySession {
             throw new IllegalStateException("Polis: only a started lobby hands over, once (state " + state + ", handed over " + handedOver + ")");
         handedOver = true;
         JoinedSetup s = new JoinedSetup(node, localId, players, world, factions, settings.resume(),
-                settings.livingWorld(), settings.titles(), settings.coop(), settings.fromSave() != null, chat, builds, running,
-                freezeMissing);
+                settings.titles(), settings.coop(), settings.fromSave() != null, chat, builds, running);
         s.keepLog(log);
         return s;
     }

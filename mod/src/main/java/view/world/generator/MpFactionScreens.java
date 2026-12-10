@@ -6,8 +6,7 @@ import util.gui.misc.GButt;
 
 /**
  * Polis: what the race and Customize Faction screens ({@link MpFactionStage}) need from the flow that shows them:
- * the setup's factions step ({@link MpFactions}) or a hot-join's pick of its city-state ({@link MpJoinScreens},
- * SOS-198). Both show the same screens, each with its own side panel.
+ * the setup's factions step ({@link MpFactions}).
  */
 interface MpFactionScreens {
 
@@ -20,7 +19,7 @@ interface MpFactionScreens {
 	/** Shows {@code content} in the generator's centred panel titled {@code title}, in place of any other screen. */
 	void showCentred(GuiSection content, CharSequence title);
 
-	/** Customize Faction's Next, to the location screen; null when Ready is on Customize (a living world's joiners). */
+	/** Customize Faction's Next, to the location screen; null when Ready is on Customize. */
 	GButt.ButtPanel afterCustomize();
 
 	/**

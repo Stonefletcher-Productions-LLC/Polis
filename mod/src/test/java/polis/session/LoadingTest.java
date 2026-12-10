@@ -17,16 +17,16 @@ public class LoadingTest {
 
     @Test
     void aWindowOpensOnceAndClosesWithItsTimes() {
-        loading.open(Kind.VIEW_START, 3000, "Bob is opening Ann's city.", 1000);
-        loading.open(Kind.VIEW_START, 3000, "again", 1100);
-        assertEquals("Bob is opening Ann's city.", loading.shown().text(), "the open window stays as it opened");
+        loading.open(Kind.BATTLE_START, 3000, "Ann's battle is loading.", 1000);
+        loading.open(Kind.BATTLE_START, 3000, "again", 1100);
+        assertEquals("Ann's battle is loading.", loading.shown().text(), "the open window stays as it opened");
         loading.frame(1016);
         loading.frame(8416); // this PC's own freeze: 7.4 s
         loading.frame(8432);
-        loading.close(Kind.VIEW_START, 3000, 9000, "by the host");
+        loading.close(Kind.BATTLE_START, 3000, 9000, "by the host");
         assertNull(loading.shown());
         Loading.Window opened = loading.takeOpened();
-        assertEquals(Kind.VIEW_START, opened.kind());
+        assertEquals(Kind.BATTLE_START, opened.kind());
         assertNull(loading.takeOpened(), "each opening is told once");
         Loading.Closed c = loading.takeClosed();
         assertEquals(8000, c.openMs());
@@ -42,24 +42,24 @@ public class LoadingTest {
         loading.open(Kind.BATTLE_START, 8190, "Ann's battle is loading.", 12016); // this PC still sees the step ahead
         assertNull(loading.shown());
         assertTrue(loading.wasClosed(Kind.BATTLE_START, 8190));
-        assertFalse(loading.wasClosed(Kind.VIEW_START, 8190), "another kind at the same step is another window");
+        assertFalse(loading.wasClosed(Kind.BATTLE_END, 8190), "another kind at the same step is another window");
     }
 
     @Test
     void theHostsCloseBeforeThisPcSawTheFreezeKeepsItClosed() {
-        loading.close(Kind.VIEW_END, 4200, 0, "by the host");
+        loading.close(Kind.BATTLE_END, 4200, 0, "by the host");
         assertNull(loading.takeClosed(), "nothing was open, so nothing closed");
-        loading.open(Kind.VIEW_END, 4200, "Bob is returning.", 10);
+        loading.open(Kind.BATTLE_END, 4200, "Bob is returning.", 10);
         assertNull(loading.shown());
     }
 
     @Test
     void aNewerFreezeReplacesTheOpenWindow() {
-        loading.open(Kind.VIEW_START, 3000, "first", 0);
+        loading.open(Kind.BATTLE_END, 3000, "first", 0);
         loading.open(Kind.BATTLE_START, 3030, "second", 500);
         assertEquals("second", loading.shown().text());
         assertEquals("replaced", loading.takeClosed().how());
-        loading.open(Kind.VIEW_START, 3000, "first", 600);
+        loading.open(Kind.BATTLE_END, 3000, "first", 600);
         assertEquals("second", loading.shown().text(), "the replaced window counts as closed");
     }
 
@@ -78,16 +78,16 @@ public class LoadingTest {
     @Test
     void manyClosedWindowsForgetTheOldestOnly() {
         for (int i = 0; i < 100; i++) {
-            loading.open(Kind.VIEW_START, i, "v", i);
-            loading.close(Kind.VIEW_START, i, i, "by the host");
+            loading.open(Kind.BATTLE_START, i, "v", i);
+            loading.close(Kind.BATTLE_START, i, i, "by the host");
         }
-        assertTrue(loading.wasClosed(Kind.VIEW_START, 99));
-        assertTrue(loading.wasClosed(Kind.VIEW_START, 36));
-        assertFalse(loading.wasClosed(Kind.VIEW_START, 0), "64 remembered: long past steps are never ahead again");
+        assertTrue(loading.wasClosed(Kind.BATTLE_START, 99));
+        assertTrue(loading.wasClosed(Kind.BATTLE_START, 36));
+        assertFalse(loading.wasClosed(Kind.BATTLE_START, 0), "64 remembered: long past steps are never ahead again");
     }
 
     @Test
     void aNegativeKeyIsRefused() {
-        assertThrows(IllegalArgumentException.class, () -> loading.open(Kind.VIEW_START, -1, "x", 0));
+        assertThrows(IllegalArgumentException.class, () -> loading.open(Kind.BATTLE_START, -1, "x", 0));
     }
 }

@@ -6,7 +6,7 @@ index e1e9614..b231b75 100644
  			
  			
  			if (!div.settings().mustering()) {
-+				if (menu.MpPlayers.inGame())
++				if (menu.MpInGame.inGame())
 +					continue; // Polis hook M14 (docs/hooks.md): in multiplayer a division shows only while mustered (SOS-211)
  				div.order().dest.get(forCurrent);
  				COORDINATE c = forCurrent.centrePixel();

@@ -6,10 +6,10 @@ import java.util.List;
 import polis.net.Message;
 
 /**
- * Votes to restart a battle (spec §8, SOS-231). A vote goes through the host, like a pause: any player calls it, the
- * host opens it for every player in the session and counts the answers ({@link RestartTally}), one vote at a time, and
- * every PC hears the opening and the result in the host's order. The restart itself goes through the engine's log, which
- * the host's game side writes when a vote passes. Plain Java; the sessions feed it, the game side takes each message.
+ * The votes the host opens in the setup (spec §8, SOS-231): a vote goes through the host, like a pause, the host opens
+ * it for every player in the session and counts the answers ({@link RestartTally}), one vote at a time, and every PC
+ * hears the opening and the result in the host's order. Only the new-world vote remains in co-op: passed, every PC goes
+ * back to the map step and the host builds again. Plain Java; the sessions feed it, the game side takes each message.
  */
 public final class RestartVotes {
 
@@ -45,13 +45,13 @@ public final class RestartVotes {
     }
 
     /**
-     * Host: player {@code caller} calls a vote to restart {@code battle}, with {@code voters} every player in the session
+     * Host: player {@code caller} calls the setup's vote {@code subject}, with {@code voters} every player in the session
      * now. The opening for every PC, or the refusal for the caller only while another vote is open.
      */
-    Message.RestartVote call(int caller, long battle, List<Integer> voters, long nowMs) {
+    Message.RestartVote call(int caller, long subject, List<Integer> voters, long nowMs) {
         if (open != null)
-            return refusal(caller, battle, "Another restart vote is open.");
-        open = new RestartTally(++last, caller, battle, voters, nowMs);
+            return refusal(caller, subject, "Another restart vote is open.");
+        open = new RestartTally(++last, caller, subject, voters, nowMs);
         return announce(Message.RestartVote.OPEN, "");
     }
 
