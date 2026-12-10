@@ -2,16 +2,22 @@
 //
 // Reads the game from SOS_GAME_DIR and never copies game files into the
 // repository. Output: build/mod/Polis, a Songs of Syx mod folder whose jar
-// holds the mod's classes and the game classes compiled from the mod's hooks
-// (mod/patches, listed in docs/hooks.md). The launcher puts a mod's script jar
-// ahead of SongsOfSyx.jar, so those classes replace the game's own; the engine
-// (SOSDET) ships its patches the same way and never touches the same files.
+// holds the mod's classes, the engine's classes and the game classes compiled
+// from the mod's hooks (mod/patches, listed in docs/hooks.md). The launcher puts
+// a mod's script jar ahead of SongsOfSyx.jar, so those classes replace the
+// game's own. The engine (SOSDET) is one product with the mod: its jar is
+// merged into ours at packaging time (ADR 0017), and the build fails if both
+// jars ship the same class.
 
+import java.io.IOException
 import java.io.PrintWriter
 import java.io.StringWriter
 import java.net.URLClassLoader
 import java.security.MessageDigest
+import java.util.jar.Manifest
 import java.util.zip.ZipFile
+
+import org.gradle.api.file.DuplicatesStrategy
 
 plugins {
     java
@@ -57,23 +63,41 @@ val verifyGameJar by tasks.registering {
 // ---------------------------------------------------------------- the engine
 
 /**
- * SOSDET's built mod jar, compile-only like the game jar and never shipped: players install SOSDET as its own mod
- * (ADR 0007). SOSDET_DIR names the SOSDET repository; by default it sits next to this one.
+ * SOSDET's built mod jar, compiled against like the game jar (ADR 0007) and merged into ours at packaging time
+ * (ADR 0017). SOSDET_DIR names the SOSDET repository; by default it sits next to this one.
  */
-fun engineJar(): File {
-    val dir = providers.environmentVariable("SOSDET_DIR").orNull?.let { file(it) } ?: rootDir.resolve("../SOSDET")
-    return dir.resolve("build/mod/SOSDET/V71/script/SOSDET.jar")
-}
+fun engineDir(): File =
+    providers.environmentVariable("SOSDET_DIR").orNull?.let { file(it) } ?: rootDir.resolve("../SOSDET")
+
+fun engineJar(): File = engineDir().resolve("build/mod/SOSDET/V71/script/SOSDET.jar")
 
 val verifyEngineJar by tasks.registering {
     group = "verification"
-    description = "Checks that the SOSDET jar the mod compiles against exists."
+    description = "Checks that the SOSDET jar the mod compiles against and merges exists."
     doLast {
         val jar = engineJar()
         if (!jar.isFile) {
             throw GradleException("Polis: no SOSDET jar at $jar; build SOSDET first (gradlew.bat assemble there), or set SOSDET_DIR")
         }
     }
+}
+
+/** The engine jar's manifest, read when the jar is packaged: the framework jar records the engine it carries. */
+fun engineManifest(): Manifest = ZipFile(engineJar()).use { jar ->
+    val entry = jar.getEntry("META-INF/MANIFEST.MF")
+    if (entry == null) Manifest() else jar.getInputStream(entry).use { Manifest(it) }
+}
+
+/** A repository's short HEAD for the manifest; "unknown" when git is not installed or the folder is not a checkout. */
+fun gitCommit(dir: File): String {
+    if (!dir.isDirectory) return "unknown"
+    val process = try {
+        ProcessBuilder("git", "-C", dir.absolutePath, "rev-parse", "--short", "HEAD").redirectErrorStream(true).start()
+    } catch (e: IOException) {
+        return "unknown" // a manifest value never blocks a build
+    }
+    val out = process.inputStream.bufferedReader().readText().trim()
+    return if (process.waitFor() == 0 && out.isNotEmpty()) out else "unknown"
 }
 
 val ecjTool: Configuration by configurations.creating
@@ -178,7 +202,7 @@ fun classesUnder(dir: File): Map<String, File> =
     else dir.walkTopDown().filter { it.isFile && it.name.endsWith(".class") }.associateBy { it.relativeTo(dir).invariantSeparatorsPath }
 
 val compileGamePatches by tasks.registering {
-    description = "Compiles the patched game files with ECJ at the shipped class level (16), against the game and the mod."
+    description = "Compiles the patched game files with ECJ at the shipped class level (16), against the game, the mod and the engine."
     dependsOn(applyPatches, tasks.compileJava)
     inputs.dir(patchedSourceDir)
     inputs.files(sourceSets.main.get().output.classesDirs)
@@ -188,7 +212,9 @@ val compileGamePatches by tasks.registering {
         out.deleteRecursively()
         out.mkdirs()
         val sources = patchedSourceDir.get().asFile.walkTopDown().filter { it.isFile && it.name.endsWith(".java") }.toList()
-        ecj("16", sourceSets.main.get().output.classesDirs.files.toList() + gameJar(), sources, out)
+        // The engine jar is on the class path: M12's merged trade settings call sosdet.game.cmd.Laws, as SOSDET's own
+        // copy of those two game files does.
+        ecj("16", sourceSets.main.get().output.classesDirs.files.toList() + gameJar() + engineJar(), sources, out)
         // Ship only the classes a hook changed; the game's own copies serve for the rest (as in SOSDET).
         ZipFile(gameJar()).use { jar ->
             classesUnder(out).forEach { (name, file) ->
@@ -209,12 +235,30 @@ fun isModClass(path: String) = path.startsWith("polis/") || path.startsWith("men
     path.startsWith("view/sett/ui/minimap/Mp")
 
 tasks.jar {
-    description = "The mod's script jar: mod classes plus the game classes compiled from the hooks."
-    dependsOn(compileGamePatches)
+    description = "The framework's script jar: Polis classes, the engine's classes and both patch sets' game classes."
+    dependsOn(compileGamePatches, verifyEngineJar)
     archiveFileName.set("Polis.jar")
+    // A class shipped by both jars is a one-owner violation across the two repositories (ADR 0010, ADR 0017), so the
+    // merge fails rather than letting the launcher's order pick a winner.
+    duplicatesStrategy = DuplicatesStrategy.FAIL
     from(gamePatchClassesDir)
+    from({ zipTree(engineJar()) }) {
+        exclude("META-INF/**")
+        // SOSDET's 96-cmd-laws and Polis's M12 both change these two game files. M12 carries the engine's hunks (the
+        // trade settings go through sosdet.game.cmd.Laws) and compiles the merged file here, so the engine's copies
+        // must not go in as well; every other shared class still fails the build.
+        exclude("view/ui/goods/UIGoodsExport*.class", "view/ui/goods/UIGoodsImport*.class")
+    }
     manifest {
-        attributes("Implementation-Title" to "Polis", "Implementation-Version" to project.version)
+        val engine = engineManifest()
+        attributes(
+            "Implementation-Title" to "Polis",
+            "Implementation-Version" to project.version,
+            "Engine-Title" to (engine.mainAttributes.getValue("Implementation-Title") ?: "unknown"),
+            "Engine-Version" to (engine.mainAttributes.getValue("Implementation-Version") ?: "unknown"),
+            "Engine-Commit" to gitCommit(engineDir()),
+            "Mod-Commit" to gitCommit(rootDir),
+        )
     }
     doFirst {
         sourceSets.main.get().output.classesDirs.forEach { dir ->
@@ -227,13 +271,17 @@ tasks.jar {
 
 val checkJar by tasks.registering {
     group = "verification"
-    description = "Checks that the mod jar holds only mod classes and the hooked game classes (AGENTS.md packaging rule)."
+    description = "Checks that the jar holds only Polis classes, the engine's classes and the game classes the two patch sets replace (AGENTS.md packaging rule)."
     dependsOn(tasks.jar)
     doLast {
         val hooked = classesUnder(gamePatchClassesDir.get().asFile).keys
+        val engine = ZipFile(engineJar()).use { jar ->
+            jar.entries().asSequence().map { it.name }.filter { it.endsWith(".class") }.toSet()
+        }
         ZipFile(tasks.jar.get().archiveFile.get().asFile).use { jar ->
             val wrong = jar.entries().asSequence().map { it.name }
-                .filter { it.endsWith(".class") && !isModClass(it) && it !in hooked }.toList()
+                .filter { it.endsWith(".class") && !it.startsWith("sosdet/") && it !in engine && !isModClass(it) && it !in hooked }
+                .toList()
             if (wrong.isNotEmpty()) throw GradleException("Polis: unexpected classes in the mod jar: $wrong")
         }
     }
@@ -254,7 +302,7 @@ val modInfo by tasks.registering {
             """
             VERSION: "$version",
             NAME: "Polis",
-            DESC: "Co-op for Songs of Syx V71: two to eight players run one settlement together, tick for tick. Needs SOSDET.",
+            DESC: "Deterministic engine and multiplayer framework for Songs of Syx V71: one shared city, tick for tick.",
             AUTHOR: "Stonefletcher Productions",
             INFO: "https://github.com/Stonefletcher-Productions-LLC/Polis",
             """.trimIndent() + "\n")
