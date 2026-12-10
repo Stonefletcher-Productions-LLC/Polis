@@ -773,19 +773,9 @@ public final class MpAutopilot {
 		return true;
 	}
 
-	/**
-	 * A test desync on this PC only, as SOSDET's rig {@code wcorrupt} makes it: the second human's rebellion timer,
-	 * which the world hash covers, 1000 s on.
-	 */
+	/** A test desync on the joining PC. An active NPC's treasury is hashed even in a single-faction co-op game. */
 	private void corruptWorld(long step) {
-		try {
-			java.lang.reflect.Field timer = game.events.world.EventWorldRebellion.class.getDeclaredField("timer");
-			timer.setAccessible(true);
-			double[] t = (double[]) timer.get(GAME.events().rebellion);
-			t[1] += 1000;
-		} catch (ReflectiveOperationException e) {
-			throw new IllegalStateException("Polis autopilot: corrupt", e);
-		}
+		game.faction.FACTIONS.NPCs().get(0).credits().inc(1000, game.faction.FCredits.CTYPE.TRIBUTE);
 		event("corrupt", "\"step\":" + step);
 	}
 
@@ -958,7 +948,7 @@ public final class MpAutopilot {
 				f.setAccessible(true);
 				return f;
 			} catch (NoSuchFieldException e) {
-				throw new IllegalStateException("Polis autopilot: no snake2d.CORE.newState (V71, build 71.44)", e);
+				throw new IllegalStateException("Polis autopilot: no snake2d.CORE.newState (V71, build 71.94)", e);
 			}
 		}
 
@@ -966,7 +956,7 @@ public final class MpAutopilot {
 			try {
 				return NEW_STATE.get(null) != null;
 			} catch (IllegalAccessException e) {
-				throw new IllegalStateException("Polis autopilot: snake2d.CORE.newState unreadable (V71, build 71.44)", e);
+				throw new IllegalStateException("Polis autopilot: snake2d.CORE.newState unreadable (V71, build 71.94)", e);
 			}
 		}
 	}

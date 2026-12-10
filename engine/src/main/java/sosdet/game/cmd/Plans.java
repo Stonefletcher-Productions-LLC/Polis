@@ -50,7 +50,7 @@ final class Plans {
     private static boolean rebuild(PlanRecord r, RoomBlueprintImp blue, boolean strict) {
         RoomPlacer p = PlanStores.placer();
         p.init(blue, 0);
-        p.setUpgrade(r.upgrade); // init's upgrade is reset by the instance's own init (V71.44); the UI sets it after
+        p.setUpgrade(r.upgrade); // init's upgrade is reset by the instance's own init (V71.94); the UI sets it after
         if (r.structure >= 0) {
             p.structure.set(Tools.building(r.structure));
         }
@@ -63,7 +63,7 @@ final class Plans {
         }
     }
 
-    /** {@code PlacableMultiTool.place}, V71.44, with the room placer's area tool over the record's tiles. */
+    /** {@code PlacableMultiTool.place}, V71.94, with the room placer's area tool over the record's tiles. */
     static boolean area(RoomPlacer p, PlanRecord r, boolean strict) {
         if (r.area.count == 0) {
             return true;
@@ -154,7 +154,7 @@ final class Plans {
     }
 
     /**
-     * The placer's caches keyed on {@code GAME.updateI()} (V71.44: {@code UtilStats}, {@code UtilExtraCost},
+     * The placer's caches keyed on {@code GAME.updateI()} (V71.94: {@code UtilStats}, {@code UtilExtraCost},
      * {@code PlacerDoor}): the UI or an earlier command in this step may have filled them for another plan, so
      * {@code createProblem()} and the UI read fresh values after a rebuild.
      */
@@ -166,7 +166,7 @@ final class Plans {
         Tools.setInt(Tools.field(door.getClass(), "tick"), door, NO_TICK);
     }
 
-    /** {@code UtilHistory.clear()}, V71.44: a rebuilt plan's undo steps would undo the rebuild, not the player's. */
+    /** {@code UtilHistory.clear()}, V71.94: a rebuilt plan's undo steps would undo the rebuild, not the player's. */
     static void clearHistory(RoomPlacer p) {
         Object history = PlanStores.get(Tools.field(RoomPlacer.class, "history"), p);
         try {
@@ -175,7 +175,7 @@ final class Plans {
             clear.invoke(history);
         } catch (NoSuchMethodException e) {
             throw new IllegalStateException("SOSDET: no method " + history.getClass().getName()
-                    + ".clear() (game V71.44 expected)", e);
+                    + ".clear() (game V71.94 expected)", e);
         } catch (IllegalAccessException | InvocationTargetException e) {
             throw new IllegalStateException("SOSDET: cannot call " + history.getClass().getName() + ".clear()", e);
         }

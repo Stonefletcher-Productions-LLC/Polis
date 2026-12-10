@@ -28,7 +28,7 @@ import game.battle.thread.order.BattleOrderTask;
  */
 public final class WorldStatics {
 
-    private static final String VERSION = " (SOSDET supports Songs of Syx V71, build 71.44)";
+    private static final String VERSION = " (SOSDET supports Songs of Syx V71, build 71.94)";
     private static final Class<?> CAPITOL = className("world.region.RDMilitaryGar$WDivsCapitol");
     private static final Field SUPPLIES = field(CAPITOL, "supplies");
     private static final Field SUPPLIES_UP = field(CAPITOL, "upI");

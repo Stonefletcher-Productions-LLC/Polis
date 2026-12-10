@@ -251,9 +251,15 @@ python rig\suite.py --dry-run   what would run, and the state of each recording;
 | Scenario | Full | Short | Checked by |
 |---|---|---|---|
 | `field` | the field battle, 3 copies at 5, 7 and 10x, 36,000 steps | 3,000 steps | copies, expected hashes |
-| `assault` | Mogus-72 with its invasion, 3 copies, 36,000 steps | 6,000 steps | copies, expected hashes |
-| `ownworld` | Mogus-72 own cities (M4): followers, world resync at 3,000, `m3.txt` actions, 108,000 steps | 6,000 steps, resync at 1,500, no actions | copies only |
+| `assault` | Mogus-72 with its invasion, 3 copies, 36,000 steps | River Kings, 6,000 steps | copies, expected hashes |
+| `ownworld` | Mogus-72 own cities (M4): followers, world resync at 3,000, `m3.txt` actions, 108,000 steps | River Kings, 6,000 steps, resync at 1,500, no actions | copies only |
 | `mapbattle` | Mogus-72 besieged, Engage, the battle on the battle map (MB12), 2 copies, 36,000 steps | not in it | copies, expected hashes |
+
+The 71.94 short suite uses the shipped River Kings city. In a disposable test profile, extract
+`data/saves/examples/River Kings-1a158776683-47004e-0-ab3.save` from the game's `base/data.zip`
+(CRC32 `1c7521d6`) into `songsofsyx/saves/saves` as both `SOSDET-River-Kings.save` and
+`sosmp-det-base.save`. The latter seeds field generation. Recording the field creates
+`SOSDET-suite-field-short.save` in that profile for subsequent replays.
 
 Every scenario passes only when its copies are identical at every step and no engine reports a desync. A recorded one must also match its expected hashes. `--record` runs it with copy 1 as the host and keeps two things in `rig\golden\<scenario>.txt` and `<scenario>.log.gz`: copy 1's hash every 300 steps and at the end, and the host's AI log, which holds the general's changes and the player's actions at their steps. A field recording also keeps its generated battle in your saves folder as `SOSDET-suite-<scenario>.save`, since a generated battle's bytes differ between runs. A later run replays that log on every copy (`--replay`, with `--battle-save` for the field battle), so its steps must give the same hashes. A recording names the scenario's arguments, its save's checksum, the start hash and the engine's AI log and hash formats; when one differs, the scenario says `RECORD` and to record again, and starts no game. Any `RECORD` makes the suite's overall result FAIL. The own-city world can't be replayed, since a `--follow` run needs a host, so only its copies are compared.
 

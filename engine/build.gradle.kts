@@ -25,8 +25,8 @@ repositories {
 
 // ---------------------------------------------------------------- the game
 
-/** SHA-256 of SongsOfSyx.jar, V71 build 71.44: the one game build SOSDET supports (requirements §2). */
-val pinnedGameJarSha256 = "fe0137c05408e5ee9e31f06fc44fe37a5d4372d9c985b280f0852d1347c0224b"
+/** SHA-256 of SongsOfSyx.jar, V71 build 71.94: the one game build SOSDET supports (requirements §2). */
+val pinnedGameJarSha256 = "6305987d9819fd8b9578193786ec124d910770a1c6d434252ab6f7a440b55cdd"
 
 fun gameDir(): File {
     val path = providers.environmentVariable("SOS_GAME_DIR").orNull
@@ -52,7 +52,7 @@ val verifyGameJar by tasks.registering {
         val digest = MessageDigest.getInstance("SHA-256").digest(jar.readBytes())
         val sha = digest.joinToString("") { "%02x".format(it) }
         if (sha != pinnedGameJarSha256) {
-            throw GradleException("SOSDET: $jar is not Songs of Syx V71 build 71.44 (SHA-256 $sha, expected $pinnedGameJarSha256)")
+            throw GradleException("SOSDET: $jar is not Songs of Syx V71 build 71.94 (SHA-256 $sha, expected $pinnedGameJarSha256)")
         }
     }
 }
@@ -60,12 +60,9 @@ val verifyGameJar by tasks.registering {
 val gameSourcesDir = layout.buildDirectory.dir("game-sources")
 
 val gameSources by tasks.registering(Sync::class) {
-    description = "Copies the game's shipped source (unpacked folder, or Steam's sources jar) to build/game-sources."
+    description = "Extracts the sources shipped with the pinned Steam build."
     dependsOn(verifyGameJar)
-    from({
-        val folder = gameDir().resolve("info/SongsOfSyx-sources")
-        if (folder.isDirectory) folder else zipTree(gameDir().resolve("info/SongsOfSyx-sources.jar"))
-    })
+    from({ zipTree(gameDir().resolve("info/source/SongsOfSyx-sources.jar")) })
     include("**/*.java")
     into(gameSourcesDir)
 }
@@ -87,10 +84,11 @@ dependencies {
  * (a JDK: --release needs its ct.sym). -proc:none matters: without it ECJ's annotation processing
  * pass reorders bridge methods in 26 classes, and the rebuild is no longer byte-identical.
  */
-fun ecj(release: String, classpath: List<File>, sources: List<File>, dest: File) {
+fun ecj(release: String, classpath: List<File>, sources: List<File>, dest: File, useRuntimeSymbols: Boolean = false) {
     if (sources.isEmpty()) return
     dest.mkdirs()
-    val args = listOf("--release", release, "-g", "-preserveAllLocals", "-encoding", "UTF-8", "-nowarn", "-proc:none",
+    val target = if (useRuntimeSymbols) listOf("-source", release, "-target", release) else listOf("--release", release)
+    val args = target + listOf("-g", "-preserveAllLocals", "-encoding", "UTF-8", "-nowarn", "-proc:none",
         "-cp", classpath.joinToString(File.pathSeparator) { it.absolutePath }, "-d", dest.absolutePath) +
         sources.map { it.absolutePath }
     val log = StringWriter()
@@ -173,11 +171,18 @@ fun applyPatchSet(patches: List<File>, dest: File, ownedElsewhere: Map<String, S
         }
     }
     for (patch in patches) {
-        val process = ProcessBuilder("git", "apply", "--whitespace=nowarn", patch.absolutePath)
-            .directory(dest).redirectErrorStream(true).start()
+        val builder = ProcessBuilder("git", "apply", "--ignore-space-change", "--whitespace=nowarn", patch.absolutePath)
+            .directory(dest).redirectErrorStream(true)
+        builder.environment()["GIT_CEILING_DIRECTORIES"] = dest.parentFile.absolutePath
+        val process = builder.start()
         val output = process.inputStream.bufferedReader().readText()
         if (process.waitFor() != 0) {
             throw GradleException("SOSDET: ${patch.name} no longer applies to the game source:\n$output")
+        }
+        for (path in touchedFiles(patch)) {
+            if (dest.resolve(path).readBytes().contentEquals(src.resolve(path).readBytes())) {
+                throw GradleException("SOSDET: ${patch.name} left $path unchanged")
+            }
         }
     }
 }
@@ -286,6 +291,9 @@ val fullRebuildCheck by tasks.registering {
         ecj("8", listOf(libs), javaFilesIn(src.resolve("snake2d")), out)
         ecj("8", listOf(libs, out), javaFilesIn(src.resolve("src/integrations")), out)
         ecj("16", listOf(libs, out), sourcePackages.drop(2).flatMap { javaFilesIn(src.resolve(it)) }, out)
+        // Steam's sampler records the JRE 21 final modifier on ConcurrentHashMap.KeySetView.
+        // The Java 16 symbol table omits it. Match that one class while retaining class version 60.
+        ecj("16", listOf(libs, out), listOf(src.resolve("game/profile/ProfilerSampler.java")), out, useRuntimeSymbols = true)
 
         val rebuilt = classesUnder(out)
         val problems = mutableListOf<String>()

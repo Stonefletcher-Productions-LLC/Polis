@@ -51,7 +51,7 @@ Version 1 is one game: a shared city, played by two to sixteen players.
 | Store | Steam only |
 | Hosting | Listen server: the host plays and hosts |
 | Networking | Two modes: direct IP (an open port, or a VPN such as Radmin VPN), or Steam P2P under Songs of Syx's own App ID (1162750) |
-| Game version | The version in the working folder, pinned. The mod is not updated for later game versions. |
+| Game version | Songs of Syx 0.71.94, pinned. Each later build requires a verified port. |
 | Game files and mods | Every player needs the same game files and the same mods, in the same load order. The lobby checks this (section 5). |
 
 ## 4. Session and time

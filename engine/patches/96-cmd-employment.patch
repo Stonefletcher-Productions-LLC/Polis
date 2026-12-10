@@ -241,30 +241,25 @@ diff -ru -U2 a/view/sett/ui/room/UIRoomTable.java b/view/sett/ui/room/UIRoomTabl
  					equip.addGrid(s, i++, 3, 0, 0);
  					
 diff -ru -U2 a/view/sett/ui/room/priority/Row.java b/view/sett/ui/room/priority/Row.java
---- a/view/sett/ui/room/priority/Row.java	2026-06-20 10:30:04.000000000 +0500
-+++ b/view/sett/ui/room/priority/Row.java	2026-11-30 23:18:18.927103300 -0500
-@@ -123,7 +123,8 @@
- 			protected void clickA() {
- 				for (Card c : cardsSmall) {
+--- a/view/sett/ui/room/priority/Row.java
++++ b/view/sett/ui/room/priority/Row.java
+@@ -91,5 +91,6 @@
+ 				for (Card c : cards) {
  					if (groupFilter.active(c.g)) {
 -						emp.priorities.inc(c.e, 1);
 +						if (!sosdet.game.cmd.Employment.groupPriorityInc(emp, c.e, 1)) // SOSDET: a work group's priority is a command (ADR 0002)
 +							emp.priorities.inc(c.e, 1);
  					}
  				}
- 				super.clickA();
-@@ -141,7 +142,8 @@
- 			protected void clickA() {
- 				for (Card c : cardsSmall) {
+@@ -109,5 +110,6 @@
+ 				for (Card c : cards) {
  					if (groupFilter.active(c.g)) {
 -						emp.priorities.inc(c.e, -1);
 +						if (!sosdet.game.cmd.Employment.groupPriorityInc(emp, c.e, -1)) // SOSDET: a work group's priority is a command (ADR 0002)
 +							emp.priorities.inc(c.e, -1);
  					}
  				}
- 				super.clickA();
-@@ -179,7 +181,8 @@
- 		if (dragging != null) {
+@@ -137,5 +139,6 @@
  			if (!MButt.LEFT.isDown()) {
  				if (draggingTo != null) {
 -					emp.priorities.set(dragging.e, draggingTo.prio);
@@ -272,43 +267,34 @@ diff -ru -U2 a/view/sett/ui/room/priority/Row.java b/view/sett/ui/room/priority/
 +						emp.priorities.set(dragging.e, draggingTo.prio);
  					SETT.ROOMS().employment.setTargets();
  				}
- 				dragging = null;
-@@ -208,7 +211,7 @@
- 		
+@@ -166,5 +169,5 @@
  		b.textLL(¤¤MasterPrio);
  		b.tab(4);
 -		b.add(GFORMAT.i(b.text(), emp.priority.get()));
 +		b.add(GFORMAT.i(b.text(), sosdet.game.cmd.Employment.priorityShown(emp, emp.priority.get()))); // SOSDET: shows this PC's value until its command applies (commands.md, Settings)
  		b.NL();
  		
- 		b.textLL(Dic.¤¤Employees);
-@@ -231,7 +234,7 @@
- 				
+@@ -189,5 +192,5 @@
  				b.tab(1);
  				double wf = STATS.WORK().workforce(g);
 -				b.add(GFORMAT.i(b.text(), emp.priorities.get(g)));
 +				b.add(GFORMAT.i(b.text(), sosdet.game.cmd.Employment.groupPriorityShown(emp, g, emp.priorities.get(g)))); // SOSDET: shows this PC's value until its command applies (commands.md, Settings)
  				b.tab(3);
  				b.add(GFORMAT.i(b.text(), tt));
- 				b.tab(5);
-@@ -337,7 +340,7 @@
- 		private boolean is(Card c) {
+@@ -295,5 +298,5 @@
  			if (!groupFilter.active(c.g))
  				return false;
 -			int p = CLAMP.i(emp.priorities.get(c.e), 0, emp.priorities.max(c.e));
 +			int p = CLAMP.i(sosdet.game.cmd.Employment.groupPriorityShown(emp, c.e, emp.priorities.get(c.e)), 0, emp.priorities.max(c.e)); // SOSDET: shows this PC's value until its command applies (commands.md, Settings)
  			return p == prio;
  		}
- 		
-@@ -485,7 +488,7 @@
- 			
+@@ -506,5 +509,5 @@
  			add(e.blueprint().iconBig(), 0, 0);
  			
 -			addDownC(0, new GTarget(20, false, true,e.priority));
 +			addDownC(0, new GTarget(20, false, true,sosdet.game.cmd.Employment.priorityInput(e))); // SOSDET: a workplace's master priority is a setting; its buttons count from the value shown (commands.md, Settings)
  
  			
- 			SPRITE hh = new SPRITE.Imp(60, 14) {
 diff -ru -U2 a/view/sett/ui/room/priority/Table.java b/view/sett/ui/room/priority/Table.java
 --- a/view/sett/ui/room/priority/Table.java	2026-05-20 09:41:50.000000000 +0500
 +++ b/view/sett/ui/room/priority/Table.java	2026-11-30 23:18:18.951936900 -0500

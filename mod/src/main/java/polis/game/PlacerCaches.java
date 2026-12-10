@@ -8,7 +8,7 @@ import settlement.room.main.placement.RoomPlacer;
 import settlement.room.main.placement.UtilExtraCost;
 
 /**
- * Polis: the room planner's caches keyed on {@code GAME.updateI()} (V71.44: {@code UtilStats}, the needed
+ * Polis: the room planner's caches keyed on {@code GAME.updateI()} (V71.94: {@code UtilStats}, the needed
  * resources, workers and stats; {@code UtilExtraCost}; {@code PlacerDoor}, the walls and openings). Vanilla moves
  * {@code updateI} every frame, paused too; in a session SOSDET moves it once per step and not at all while paused, so a
  * room planned while paused kept the stats it had when planning began. Once per frame between steps they are marked

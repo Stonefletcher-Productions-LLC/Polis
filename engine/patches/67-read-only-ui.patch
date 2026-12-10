@@ -42,29 +42,24 @@ diff -ru -U2 a/game/faction/trade/ResourcePrices.java b/game/faction/trade/Resou
  			echeck = GAME.updateI();
  			edible = 0;
  			edibleLow = Integer.MAX_VALUE;
-diff -ru -U2 a/init/sprite/imps/SpriteHead.java b/init/sprite/imps/SpriteHead.java
---- a/init/sprite/imps/SpriteHead.java	2026-03-02 09:06:46.000000000 +0500
-+++ b/init/sprite/imps/SpriteHead.java	2026-11-06 20:34:49.020144900 +0500
-@@ -24,7 +24,7 @@
- import util.rendering.RenderData.RenderIterator;
+diff --git a/init/sprite/imps/SpriteHead.java b/init/sprite/imps/SpriteHead.java
+--- a/init/sprite/imps/SpriteHead.java
++++ b/init/sprite/imps/SpriteHead.java
+@@ -26,5 +26,5 @@
  import util.rendering.ShadowBatch;
  
 -class SpriteHead extends Sheet{
 +public class SpriteHead extends Sheet{ // SOSDET: public for the step's tile sweep (SOS-154)
  
  	private final TILE_SHEET spikes;
- 	
-@@ -49,7 +49,7 @@
+@@ -56,5 +56,5 @@
+ 			return;
  		
- 		Race r = RACES.all().getC(random&0x0FF);
- 		
--		if (RND.oneIn(CORE.getGraphics().fps()*4)) {
-+		if (!sosdet.Hooks.outsideStep() && RND.oneIn(CORE.getGraphics().fps()*4)) {
+-		if (RND.oneIn(CORE.getGraphics().fps()*4/speed)) {
++		if (!sosdet.Hooks.outsideStep() && RND.oneIn(CORE.getGraphics().fps()*4/speed)) {
  			SETT.THINGS().gore.bleed(it.tx()*C.TILE_SIZE+C.TILE_SIZEH, it.ty()*C.TILE_SIZE+C.TILE_SIZEH, 0, 0, r.appearance().colors.blood);
  		}
- 		
-@@ -84,9 +84,24 @@
- 		HSprite.renderHead(shadow, r, gender,  tile&3, random, x, y);
+@@ -91,7 +91,22 @@
  	}
  	
 +	/**
@@ -88,7 +83,6 @@ diff -ru -U2 a/init/sprite/imps/SpriteHead.java b/init/sprite/imps/SpriteHead.ja
 +		int r2 = (int) (GUTIL.ran2().get(tile) + TIME.days().bitsSinceStart());
  		
  		if (count < (r2 & 0x0FF))
- 			return false;
 diff -ru -U2 a/settlement/entity/animal/Sprite.java b/settlement/entity/animal/Sprite.java
 --- a/settlement/entity/animal/Sprite.java	2025-11-26 10:31:26.000000000 -0500
 +++ b/settlement/entity/animal/Sprite.java	2026-11-29 14:45:44.791475500 -0500
@@ -455,7 +449,7 @@ diff -ru -U2 a/settlement/tilemap/floor/Floors.java b/settlement/tilemap/floor/F
  	}
  	
 +	@Override
-+	protected void update(double ds, game.debug.Profiler profiler) {
++	protected void update(double ds, game.profile.Profiler profiler) {
 +		// SOSDET: in a session the step does on a slice of the map what drawing did on the tiles this PC showed (SOS-154)
 +		int to = sosdet.Hooks.citySweepTo(TAREA);
 +		for (int tile = sosdet.Hooks.citySweepFrom(TAREA); tile < to; tile++) {

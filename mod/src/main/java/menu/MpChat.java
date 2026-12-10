@@ -39,7 +39,7 @@ public final class MpChat extends Interrupter implements MpPanelButton.Panel {
 	}
 
 	private MpChat(SetupSession setup) {
-		super(true, true, false);
+		super("POLIS_CHAT", true, true, false);
 		chat = setup.chat();
 		box = new MpChatBox(WIDTH, ROWS, setup::say);
 		box.show(chat);

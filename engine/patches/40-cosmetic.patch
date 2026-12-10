@@ -42,106 +42,89 @@ diff -ru -U2 a/game/audio/Music.java b/game/audio/Music.java
  				}else {
  					current.setGain(fade);
  				}
-diff -ru -U2 a/game/audio/Sound.java b/game/audio/Sound.java
---- a/game/audio/Sound.java	2025-10-14 10:59:08.000000000 +0500
-+++ b/game/audio/Sound.java	2026-10-24 21:16:09.030768500 +0500
-@@ -2,7 +2,6 @@
- 
- import game.GAME;
- import snake2d.util.datatypes.RECTANGLE;
--import snake2d.util.rnd.RND;
- import snake2d.util.sets.LIST;
- import view.main.VIEW;
- 
-@@ -16,7 +15,7 @@
- 	}
- 
- 	public void rnd(RECTANGLE body) {
--		rnd(body, 0.8f + RND.rFloat(0.2));
-+		rnd(body, 0.8f + sosdet.Cosmetic.rFloat(0.2));
- 	}
- 	
- 	public void rnd(RECTANGLE body,double gain) {
-@@ -24,7 +23,7 @@
- 	}
- 	
- 	public void rnd(int cx, int cy) {
--		rnd(cx, cy, 0.8f + RND.rFloat(0.2));
-+		rnd(cx, cy, 0.8f + sosdet.Cosmetic.rFloat(0.2));
- 	}
- 	
- 	public void rnd(int x, int y, double gain) {
-@@ -36,7 +35,7 @@
- 		
- 		if (VIEW.world().isActive())
- 			return;
--		all.rnd().rnd(x, y, gain*AUDIO.mono().sGain);
-+		all.get(sosdet.Cosmetic.rInt(all.size())).rnd(x, y, gain*AUDIO.mono().sGain);
- 	}
- 	
- 	
-diff -ru -U2 a/game/audio/SoundFile.java b/game/audio/SoundFile.java
---- a/game/audio/SoundFile.java	2024-03-11 13:30:06.000000000 +0500
-+++ b/game/audio/SoundFile.java	2026-10-24 21:16:09.031765600 +0500
-@@ -5,7 +5,6 @@
- import snake2d.CORE;
- import snake2d.SoundEffect;
- import snake2d.util.datatypes.RECTANGLE;
--import snake2d.util.rnd.RND;
- import snake2d.util.sets.LISTE;
- import util.keymap.MAPPED;
- 
-@@ -40,7 +39,7 @@
- 	}
- 	
- 	public void rnd(RECTANGLE body) {
--		rnd(body, 0.8f + RND.rFloat(0.2));
-+		rnd(body, 0.8f + sosdet.Cosmetic.rFloat(0.2));
- 	}
- 	
- 	public void rnd(RECTANGLE body,double gain) {
-@@ -51,7 +50,7 @@
- 		gain *= this.gain;
- 		if (gain <= 0)
- 			return;
--		float pitch = RND.rFloat1(this.pitch);
-+		float pitch = sosdet.Cosmetic.rFloat1(this.pitch);
- 		sound.play(x, y, pitch, (float)gain, false);
- 	}
- 
-diff -ru -U2 a/game/audio/SoundRace.java b/game/audio/SoundRace.java
---- a/game/audio/SoundRace.java	2026-04-09 18:55:02.000000000 +0500
-+++ b/game/audio/SoundRace.java	2026-10-24 21:16:09.031765600 +0500
-@@ -6,7 +6,6 @@
- import settlement.entity.humanoid.Humanoid;
+diff --git a/game/audio/SoundRace.java b/game/audio/SoundRace.java
+--- a/game/audio/SoundRace.java
++++ b/game/audio/SoundRace.java
+@@ -11,5 +11,5 @@
  import snake2d.SoundSimple;
  import snake2d.util.datatypes.RECTANGLE;
 -import snake2d.util.rnd.RND;
- import util.keymap.MAPPED;
++import sosdet.Cosmetic;
+ import snake2d.util.sets.LIST;
+ import view.main.VIEW;
+@@ -62,14 +62,14 @@
+ 			return;
  
- public final class SoundRace implements MAPPED, SoundSimple{
-@@ -57,18 +56,18 @@
+-		SoundFile s = all[race.index].all.rnd(); 
++		SoundFile s = all[race.index].all.get(Cosmetic.rInt(all[race.index].all.size())); 
+ 		
+-		if (RND.rFloat() > s.frequency)
++		if (Cosmetic.rFloat(1) > s.frequency)
+ 			return;
+ 		
+-		double gain = AUDIO.mono().sGain*(0.8f + RND.rFloat(0.2))*s.gain*1.0 / Math.max(1, VIEW.current().soundZoomout());
++		double gain = AUDIO.mono().sGain*(0.8f + Cosmetic.rFloat(0.2))*s.gain*1.0 / Math.max(1, VIEW.current().soundZoomout());
+ 		if (gain <= 0)
+ 			return;
+ 		
+-		double pitch = RND.rFloat1(s.pitch);
++		double pitch = Cosmetic.rFloat1(s.pitch);
+ 		s.sound.play(cx, cy, (float)pitch, (float)gain, false);
+ 
+@@ -86,12 +86,12 @@
+ 		SoundFile s = all[race.index].all.getC(ri); 
+ 		
+-		if (RND.rFloat() > s.frequency)
++		if (Cosmetic.rFloat(1) > s.frequency)
+ 			return;
+ 		
+-		double gain = AUDIO.mono().sGain*(0.8f + RND.rFloat(0.2))*s.gain*1.0 / Math.max(1, VIEW.current().soundZoomout());
++		double gain = AUDIO.mono().sGain*(0.8f + Cosmetic.rFloat(0.2))*s.gain*1.0 / Math.max(1, VIEW.current().soundZoomout());
+ 		if (gain <= 0)
+ 			return;
+ 		
+-		double pitch = RND.rFloat1(s.pitch);
++		double pitch = Cosmetic.rFloat1(s.pitch);
+ 		s.sound.play(cx, cy, (float)pitch, (float)gain, false);
+ 
+@@ -112,10 +112,10 @@
+ 			return;
+ 		
+-		SoundFile s = all[race.index].all.rnd(); 
++		SoundFile s = all[race.index].all.get(Cosmetic.rInt(all[race.index].all.size())); 
+ 		
+-		if (RND.rFloat() > s.frequency)
++		if (Cosmetic.rFloat(1) > s.frequency)
+ 			return;
+ 		
+-		double gain = AUDIO.mono().sGain*(0.8f + RND.rFloat(0.2))*s.gain*1.0 / Math.max(1, VIEW.current().soundZoomout());
++		double gain = AUDIO.mono().sGain*(0.8f + Cosmetic.rFloat(0.2))*s.gain*1.0 / Math.max(1, VIEW.current().soundZoomout());
+ 		if (gain <= 0)
+ 			return;
+@@ -125,7 +125,7 @@
+ 
+ 	public boolean play(Race race) {
+-		SoundFile s = all[race.index].all.rnd(); 
++		SoundFile s = all[race.index].all.get(Cosmetic.rInt(all[race.index].all.size())); 
+ 		
+-		float pitch = RND.rFloat1(s.pitch);
++		float pitch = Cosmetic.rFloat1(s.pitch);
+ 		return s.sound.play(pitch, (float)(AUDIO.mono().sGain*s.gain), true);
  	}
+@@ -150,5 +150,5 @@
  	
- 	public void play(Race race, int cx, int cy) {
--		SoundFile f = all[FACTIONS.player().race().index].all.rnd();
-+		SoundFile f = all[FACTIONS.player().race().index].all.get(sosdet.Cosmetic.rInt(all[FACTIONS.player().race().index].all.size()));
- 		f.sound.play(cx, cy, 1.0f, (float)f.gain, false);
- 	}
- 	
+ 	public void play(Race race, float pitch) {
+-		SoundFile s = all[race.index].all.rnd(); 
++		SoundFile s = all[race.index].all.get(Cosmetic.rInt(all[race.index].all.size())); 
+ 		
+ 		s.sound.play(pitch, s.gain, true);
+@@ -157,5 +157,5 @@
  	@Override
  	public boolean play(boolean priority) {
--		SoundFile f = all[FACTIONS.player().race().index].all.rnd();
-+		SoundFile f = all[FACTIONS.player().race().index].all.get(sosdet.Cosmetic.rInt(all[FACTIONS.player().race().index].all.size()));
- 		return f.sound.play(1.0f, (float)f.gain, false);
+-		SoundFile s = all[FACTIONS.player().race().index].all.rnd(); 
++		SoundFile s = all[FACTIONS.player().race().index].all.get(Cosmetic.rInt(all[FACTIONS.player().race().index].all.size())); 
+ 		return s.sound.play(1f, (float)(s.gain), true);
  	}
- 	
- 	public void rnd(RECTANGLE body) {
--		rnd(body, 0.8f + RND.rFloat(0.2));
-+		rnd(body, 0.8f + sosdet.Cosmetic.rFloat(0.2));
- 	}
- 	
- 	public void rnd(RECTANGLE body,double gain) {
 diff -ru -U2 a/game/event/actions/_EARTHQUAKE.java b/game/event/actions/_EARTHQUAKE.java
 --- a/game/event/actions/_EARTHQUAKE.java	2025-04-03 09:13:04.000000000 +0500
 +++ b/game/event/actions/_EARTHQUAKE.java	2026-10-24 21:16:09.032764400 +0500
@@ -189,24 +172,21 @@ diff -ru -U2 a/init/resources/GrowableSprite.java b/init/resources/GrowableSprit
  	private final static Pollen[] pollen = new Pollen[0x04F];
  	private static int SET = 16;
  	
-diff -ru -U2 a/settlement/room/service/hygine/well/Constructor.java b/settlement/room/service/hygine/well/Constructor.java
---- a/settlement/room/service/hygine/well/Constructor.java	2026-06-17 18:45:58.000000000 +0500
-+++ b/settlement/room/service/hygine/well/Constructor.java	2026-10-24 21:16:09.033768600 +0500
-@@ -34,7 +34,9 @@
- 	private final ROOM_WELL blue;
+diff --git a/settlement/room/service/hygine/well/Constructor.java b/settlement/room/service/hygine/well/Constructor.java
+--- a/settlement/room/service/hygine/well/Constructor.java
++++ b/settlement/room/service/hygine/well/Constructor.java
+@@ -35,5 +35,7 @@
  	
- 	final FurnisherStat services = new FurnisherStat.FurnisherStatI(this);
+ 	final FurnisherStat services;
 +	static { sosdet.Hooks.cosmeticBegin(); } // SOSDET: visual values drawn when the class loads, maybe inside the step (SOS-32)
  	private static final Founatain fountain = new Founatain();
 +	static { sosdet.Hooks.cosmeticEnd(); }
  	static final int codeService = 1;
  
- 	protected Constructor(ROOM_WELL blue, RoomInitData init)
 diff -ru -U2 a/settlement/thing/ThingsCorpses.java b/settlement/thing/ThingsCorpses.java
---- a/settlement/thing/ThingsCorpses.java	2026-06-18 21:14:04.000000000 +0500
-+++ b/settlement/thing/ThingsCorpses.java	2026-11-29 16:31:50.662399100 -0500
-@@ -195,7 +195,9 @@
- 		return holder.getNext(corpse);
+--- a/settlement/thing/ThingsCorpses.java
++++ b/settlement/thing/ThingsCorpses.java
+@@ -196,5 +196,7 @@
  	}
  	
 +	static { sosdet.Hooks.cosmeticBegin(); } // SOSDET: visual values drawn when the class loads, maybe inside the step (SOS-32)
@@ -214,30 +194,25 @@ diff -ru -U2 a/settlement/thing/ThingsCorpses.java b/settlement/thing/ThingsCorp
 +	static { sosdet.Hooks.cosmeticEnd(); }
  	
  	final class SpecialHolder {
- 		
-@@ -405,6 +407,7 @@
- 				if (!indu.race().physics.decays) {
+@@ -406,4 +408,5 @@
  					decay = 0;
  				}
 +				if (!sosdet.Hooks.outsideStep()) // SOSDET: drawing wrote the corpse's saved dirtiness on the PC that drew it
  				STATS.NEEDS().DIRTINESS.setD(indu, decay);
  
- 				if (intact)
-@@ -417,11 +420,14 @@
- 				
+@@ -418,4 +421,6 @@
  				int d = (int)(5*decay);
  				if (d > 0) {
 +					float sosdetFly = flyTimer; // SOSDET: the saved buzz timer moved only while drawn; with a session on a timer of this PC's own
 +					flyTimer = sosdet.Hooks.drawTimer(this, sosdetFly);
  					flyTimer += ds*decay;
  					if (flyTimer >= 0) {
- 						this.flyTimer = -RND.rFloat(15f);
- 						SETT.THINGS().corpses.soundDecay.rnd(indu.race(), hitbox);
+@@ -423,4 +428,5 @@
+ 						SETT.THINGS().corpses.soundDecay.rnd(indu.race(), hitbox.cX(), hitbox.cY(), true);
  					}
 +					flyTimer = sosdet.Hooks.drawTimerEnd(this, flyTimer, sosdetFly);
  					ThingsCorpses.flies.render(ran, d, x, y);
  				}
- 			}
 diff -ru -U2 a/settlement/thing/pointlight/FireSparks.java b/settlement/thing/pointlight/FireSparks.java
 --- a/settlement/thing/pointlight/FireSparks.java	2025-09-12 16:12:40.000000000 +0500
 +++ b/settlement/thing/pointlight/FireSparks.java	2026-10-24 21:16:09.034764900 +0500
@@ -345,3 +320,20 @@ diff -ru -U2 a/world/map/regions/centre/Sparks.java b/world/map/regions/centre/S
  	private final static int AMOUNT = 256;
  	private final static int length = 128;
  	private final static double duration = 10;
+diff --git a/snake2d/SoundCore.java b/snake2d/SoundCore.java
+--- a/snake2d/SoundCore.java
++++ b/snake2d/SoundCore.java
+@@ -19,5 +19,5 @@
+ import snake2d.util.datatypes.COORDINATE;
+ import snake2d.util.misc.CLAMP;
+-import snake2d.util.rnd.RND;
++import sosdet.Cosmetic;
+ import snake2d.util.sets.LinkedList;
+ 
+@@ -324,5 +324,5 @@
+ 				return false;
+ 			}
+-			if (!RND.oneIn(1 << buff.currentPlays)) {
++			if (!Cosmetic.oneIn(1 << buff.currentPlays)) {
+ 				unlock();
+ 				return false;

@@ -36,8 +36,8 @@ sourceSets {
 
 // ---------------------------------------------------------------- the game
 
-/** SHA-256 of SongsOfSyx.jar, V71 build 71.44: the one game build the mod supports (AGENTS.md Project Facts). */
-val pinnedGameJarSha256 = "fe0137c05408e5ee9e31f06fc44fe37a5d4372d9c985b280f0852d1347c0224b"
+/** SHA-256 of SongsOfSyx.jar, V71 build 71.94: the one game build the mod supports (AGENTS.md Project Facts). */
+val pinnedGameJarSha256 = "6305987d9819fd8b9578193786ec124d910770a1c6d434252ab6f7a440b55cdd"
 
 fun gameDir(): File {
     val path = providers.environmentVariable("SOS_GAME_DIR").orNull
@@ -55,7 +55,7 @@ val verifyGameJar by tasks.registering {
         if (!jar.isFile) throw GradleException("Polis: no SongsOfSyx.jar in $jar")
         val sha = MessageDigest.getInstance("SHA-256").digest(jar.readBytes()).joinToString("") { "%02x".format(it) }
         if (sha != pinnedGameJarSha256) {
-            throw GradleException("Polis: $jar is not Songs of Syx V71 build 71.44 (SHA-256 $sha, expected $pinnedGameJarSha256)")
+            throw GradleException("Polis: $jar is not Songs of Syx V71 build 71.94 (SHA-256 $sha, expected $pinnedGameJarSha256)")
         }
     }
 }
@@ -144,11 +144,13 @@ fun touchedFiles(patch: File): List<String> = patch.readLines()
 
 val applyPatches by tasks.registering {
     description = "Copies the game files the hooks touch to build/patched-src and applies mod/patches there."
-    dependsOn(verifyGameJar)
+    dependsOn(verifyGameJar, ":engine:gameSources")
+    val gameSources = project(":engine").layout.buildDirectory.dir("game-sources")
+    inputs.dir(gameSources)
     inputs.files(fileTree(patchesDir) { include("*.patch") })
     outputs.dir(patchedSourceDir)
     doLast {
-        val src = gameDir().resolve("info/SongsOfSyx-sources")
+        val src = gameSources.get().asFile
         val dest = patchedSourceDir.get().asFile
         dest.deleteRecursively()
         dest.mkdirs()
@@ -162,7 +164,7 @@ val applyPatches by tasks.registering {
             }
         }
         for (patch in patchFiles()) {
-            val builder = ProcessBuilder("git", "apply", "--whitespace=nowarn", patch.absolutePath)
+            val builder = ProcessBuilder("git", "apply", "--ignore-space-change", "--whitespace=nowarn", patch.absolutePath)
                 .directory(dest).redirectErrorStream(true)
             // build/ lies inside this repository; inside a repository git apply skips paths that aren't the
             // repository's own, without an error. Stop git from finding it, so the patch applies to dest.

@@ -309,7 +309,7 @@ public final class ToolActions {
         return true;
     }
 
-    /** PlacableMultiTool.place, V71.44: the room's area tool after a square drag (its plan stays on this PC). */
+    /** PlacableMultiTool.place, V71.94: the room's area tool after a square drag (its plan stays on this PC). */
     private static void drag(PlacableMulti tool, Box box) {
         tool.finishChecking(box);
         if (tool.isPlacable(box, PLACER_TYPE.SQUARE) != null) {
@@ -462,7 +462,7 @@ public final class ToolActions {
         return false;
     }
 
-    /** SFrame's Build (create, V71.44), then the tool closing; in a session the create hook makes it one command. */
+    /** SFrame's Build (create, V71.94), then the tool closing; in a session the create hook makes it one command. */
     private static void build() {
         RoomPlacer placer = SETT.ROOMS().placement.placer;
         CharSequence problem = placer.createProblem();
@@ -624,7 +624,7 @@ public final class ToolActions {
             build.setAccessible(true);
             build.setBoolean(c, false);
         } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("SOSDET rig: no trash flag in the room tool (V71.44 expected)", e);
+            throw new IllegalStateException("SOSDET rig: no trash flag in the room tool (V71.94 expected)", e);
         }
         VIEW.s().tools.placer.deactivate();
     }
@@ -663,7 +663,7 @@ public final class ToolActions {
             f.setAccessible(true);
             bits = (Bitmap2D) f.get(SETT.MAINTENANCE());
         } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("SOSDET rig: no MAINTENANCE.pisser (V71.44 expected)", e);
+            throw new IllegalStateException("SOSDET rig: no MAINTENANCE.pisser (V71.94 expected)", e);
         }
         int n = 0;
         for (int y = b.y1(); y < b.y2(); y++) {
@@ -701,7 +701,7 @@ public final class ToolActions {
         Rig.note("plan-switch-tool: the plan ended with the room tool, no plan tile left");
     }
 
-    /** The room placer's plan (its class is package-private in V71.44). */
+    /** The room placer's plan (its class is package-private in V71.94). */
     /** The menu's quick save; the save itself notes the plan tiles it finds on the map (none), then the plan's own. */
     private static void gameSave() {
         boolean[] first = {true};

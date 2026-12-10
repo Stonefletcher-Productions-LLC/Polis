@@ -10,7 +10,7 @@ Read this page for the build and the test tools. `AGENTS.md` holds the coding ru
 
 | | |
 | --- | --- |
-| Game | Songs of Syx **V71, build 71.44**, from Steam. The build checks the game jar against that build's SHA-256 and stops on any other |
+| Game | Songs of Syx **V71, build 71.94**, from Steam. The build checks the game jar against that build's SHA-256 and stops on any other |
 | JDK | **21 or newer**, named by `JAVA_HOME`. The game ships a JRE, not a JDK |
 | Git | on `PATH`: the build applies the hooks in `mod/patches/` with `git apply` |
 | Python | 3.9 or newer, for the test tools in `tools/` only. Nothing in the mod uses it |

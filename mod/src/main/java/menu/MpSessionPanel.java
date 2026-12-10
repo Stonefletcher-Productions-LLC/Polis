@@ -83,7 +83,7 @@ final class MpSessionPanel extends Interrupter implements MpPanelButton.Panel {
 	}
 
 	private MpSessionPanel(SetupSession setup, WorldSetupAdapter game, EnginePlay engine, MpSaves saves) {
-		super(true, true, false);
+		super("POLIS_SESSIONPANEL", true, true, false);
 		this.setup = setup;
 		this.game = game;
 		this.engine = engine;

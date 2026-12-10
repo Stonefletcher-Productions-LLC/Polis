@@ -5,12 +5,12 @@ import util.error.ErrorMessage;
 
 /**
  * Stops the game at start-up on any build but the one SOSDET's patches were made from (SOS-126). The launcher compares
- * the major version only, so a 71.x update would otherwise run the new game with 71.44's patched classes, single player
+ * the major version only, so a 71.x update would otherwise run the new game with 71.94's patched classes, single player
  * too. {@code VERSION_STRING} isn't a compile-time constant, so this reads the running game's value.
  */
 public final class GameBuild {
 
-    private static final String SUPPORTED = "0.71.44";
+    private static final String SUPPORTED = "0.71.94";
 
     private GameBuild() {
     }
@@ -34,7 +34,7 @@ public final class GameBuild {
             return null;
         }
         return "SOSDET works only with Songs of Syx " + SUPPORTED + ", and this game is " + build + ".\n\n"
-                + "To play, disable SOSDET and the mods that need it, such as SOS GSG MP, in the game's launcher.\n"
-                + "They can be enabled again when SOSDET has an update for this build.";
+                + "To play without multiplayer, disable Polis in the game's launcher. "
+                + "If you enabled SOSDET separately, disable it too.";
     }
 }

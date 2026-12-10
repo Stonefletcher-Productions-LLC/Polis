@@ -283,7 +283,7 @@ public final class RoomActions {
                     Integer.parseInt(a[1])));
             return true;
         case "trainer-limit": // trainer-limit <n>: the first barracks type's recruits limit
-            Rig.later(() -> Rooms.trainerLimit(SETT.ROOMS().BARRACKS.get(0), Integer.parseInt(a[1])));
+            Rig.later(() -> Rooms.trainerLimit(settlement.room.military.training.ROOM_M_TRAINER.ALL().get(0), Integer.parseInt(a[1])));
             return true;
         case "move-new": // move-new <kind> <slot> <source kind>: the "closest source" button's new order
             Rig.later(() -> Rooms.moveOrderNew(room(a[1]), Integer.parseInt(a[2]), room(a[3])));

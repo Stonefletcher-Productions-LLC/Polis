@@ -40,7 +40,7 @@ public final class Diplomacy {
     static final int TRIBUTE_ACCEPT = 8005;
     static final int NPC_STANCE_FOR_TEST = 8006;
 
-    /** The only {@code UIDipMessAction} in V71.44: a vassal asking for its freedom. */
+    /** The only {@code UIDipMessAction} in V71.94: a vassal asking for its freedom. */
     private static final String VASSAL_REQUEST = "game.events.faction.player.WarMessages$VassalRequest";
 
     static final List<Command> ALL = List.of(

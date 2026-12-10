@@ -45,7 +45,7 @@ public final class CopyTools {
 
     static final String NOTICE = "SOSDET: this room can't be copied in a multiplayer session.";
 
-    /** {@code JsonValue.JsonValueJson}, V71.44: public, but nested in a package-private class. */
+    /** {@code JsonValue.JsonValueJson}, V71.94: public, but nested in a package-private class. */
     private static final String JSON_VALUE_CLASS = "snake2d.util.file.JsonValue$JsonValueJson";
 
     static final List<Command> ALL = List.of(
@@ -91,7 +91,7 @@ public final class CopyTools {
         }
         PrintRecord p = new PrintRecord(print.blue.index(), print.width, print.height,
                 (int[]) PlanStores.get(Tools.field(SavedPrint.class, "data"), print));
-        // SavedPrintsPlacer.structure(), V71.44, without its write of mud into the room placer
+        // SavedPrintsPlacer.structure(), V71.94, without its write of mud into the room placer
         TBuilding structure = SETT.ROOMS().placement.placer.structure.get();
         if (structure == null) {
             structure = SETT.TERRAIN().BUILDINGS.MUD;
@@ -122,7 +122,7 @@ public final class CopyTools {
         }
         CmdWriter w = new CmdWriter(MASS_COPY);
         TileArea.write(w, rec.x1(), rec.y1(), rec.width(), rec.height(), source::is);
-        // PlacableFixedTool.click, V71.44: the footprint's first tile is the cursor less half the footprint
+        // PlacableFixedTool.click, V71.94: the footprint's first tile is the cursor less half the footprint
         Commands.capture(w.i(tx + second.width() / 2).i(ty + second.height() / 2).i(second.rot()).b(Job.overwrite)
                 .b(Tools.get(Tools.roadConvert(), SETT.JOBS().roads)));
         return true;
@@ -256,7 +256,7 @@ public final class CopyTools {
             return false;
         }
 
-        // UICopier's source, dest and second (package-private, V71.44), new for this command
+        // UICopier's source, dest and second (package-private, V71.94), new for this command
         Class<?> sourceType = Tools.field(UICopier.class, "source").getType();
         Class<?> destType = Tools.field(UICopier.class, "dest").getType();
         Class<?> secondType = Tools.field(UICopier.class, "second").getType();
@@ -293,7 +293,7 @@ public final class CopyTools {
 
     /**
      * Whether a source of blueprint {@code from} can be placed as {@code b}: the swap button's choices ({@code BSwap},
-     * V71.44): the same kind of room, indoors or not alike, that the player may build.
+     * V71.94): the same kind of room, indoors or not alike, that the player may build.
      */
     private static boolean swappable(RoomBlueprint b, RoomBlueprintImp from) {
         if (!(b instanceof RoomBlueprintImp)) {
@@ -336,18 +336,18 @@ public final class CopyTools {
         try {
             return Class.forName(JSON_VALUE_CLASS, false, Json.class.getClassLoader());
         } catch (ClassNotFoundException e) {
-            throw new IllegalStateException("SOSDET: no class " + JSON_VALUE_CLASS + " (game V71.44 expected)", e);
+            throw new IllegalStateException("SOSDET: no class " + JSON_VALUE_CLASS + " (game V71.94 expected)", e);
         }
     }
 
-    /** A non-public constructor of the game, V71.44, resolved per use (a copy is a rare UI action). */
+    /** A non-public constructor of the game, V71.94, resolved per use (a copy is a rare UI action). */
     private static Constructor<?> constructor(Class<?> c, Class<?>... params) {
         try {
             Constructor<?> k = c.getDeclaredConstructor(params);
             k.setAccessible(true);
             return k;
         } catch (NoSuchMethodException e) {
-            throw new IllegalStateException("SOSDET: no constructor of " + c.getName() + " (game V71.44 expected)", e);
+            throw new IllegalStateException("SOSDET: no constructor of " + c.getName() + " (game V71.94 expected)", e);
         }
     }
 

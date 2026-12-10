@@ -19,8 +19,9 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import zipfile
 
-SRC = pathlib.Path(os.environ["SOS_GAME_DIR"]) / "info" / "SongsOfSyx-sources"
+SRC = pathlib.Path(os.environ["SOS_GAME_DIR"]) / "info" / "source" / "SongsOfSyx-sources.jar"
 REPO = pathlib.Path(__file__).resolve().parent.parent  # the repository (or worktree) this copy lives in
 CR, LF = bytes([13]), bytes([10])
 CRLF = chr(13) + chr(10)
@@ -61,11 +62,13 @@ files, edits = spec["FILES"], spec["EDITS"]
 patch = REPO / "patches" / (name + ".patch")
 
 work = pathlib.Path(tempfile.mkdtemp())
-for side in ("a", "b"):
+with zipfile.ZipFile(SRC) as archive:
     for f in files:
-        dst = work / side / f
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(SRC / f, dst)
+        source = archive.read(f)
+        for side in ("a", "b"):
+            dst = work / side / f
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.write_bytes(source)
 if patch.exists():
     r = subprocess.run(["git", "-c", "core.autocrlf=false", "apply", "-p1", str(patch)], cwd=work / "b", capture_output=True, text=True)
     if r.returncode != 0:

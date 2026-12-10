@@ -150,17 +150,15 @@ diff -ru -U2 a/view/battle/BattlePlacerAttack.java b/view/battle/BattlePlacerAtt
  		}
  
 diff -ru -U2 a/view/battle/BattlePlacerPlace.java b/view/battle/BattlePlacerPlace.java
---- a/view/battle/BattlePlacerPlace.java	2025-11-24 10:07:00.000000000 +0500
-+++ b/view/battle/BattlePlacerPlace.java	2026-11-19 22:29:38.739906700 +0500
-@@ -48,7 +48,7 @@
- 			GAME.ARMIES().placer.deploy(s.selection(), a.start.x(), w.pixel().x(), a.start.y(), w.pixel().y());
+--- a/view/battle/BattlePlacerPlace.java
++++ b/view/battle/BattlePlacerPlace.java
+@@ -51,5 +51,5 @@
  			if (VIEW.b().state() != null && VIEW.b().state().deploying()) {
  			
 -				GAME.ARMIES().initAndTeleport(s.selection());
 +				if (!sosdet.game.AiHooks.teleport(s.selection())) GAME.ARMIES().initAndTeleport(s.selection());
  				
  
- 			}
 diff -ru -U2 a/view/battle/BattlePlacerSpin.java b/view/battle/BattlePlacerSpin.java
 --- a/view/battle/BattlePlacerSpin.java	2025-11-19 14:20:18.000000000 +0500
 +++ b/view/battle/BattlePlacerSpin.java	2026-11-19 22:29:38.739906700 +0500
