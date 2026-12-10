@@ -20,7 +20,7 @@ import snake2d.util.gui.clickable.CLICKABLE;
 import snake2d.util.gui.renderable.RENDEROBJ;
 import snake2d.util.sprite.SPRITE;
 import sosdet.game.deal.TradeTally;
-import sosgsgmp.game.PlayerDeals;
+import polis.game.PlayerDeals;
 import util.colors.GCOLOR;
 import util.data.GETTER.GETTER_IMP;
 import util.gui.common.UIPickerArmy;
@@ -41,7 +41,7 @@ import world.map.regions.Region;
 import world.region.RD;
 
 /**
- * SOSGSGMP: another player's faction window, beside vanilla's faction list as an NPC's is (spec §6; SOS-76). Vanilla's
+ * Polis: another player's faction window, beside vanilla's faction list as an NPC's is (spec §6; SOS-76). Vanilla's
  * window works only on an NPC, so this one is built from the same parts for a player: the banner header, which says
  * "Player" where vanilla shows the stance, and the tabs Realm, Goods, Boosts, Diplomacy and Armies (stationing, SOS-233). There is no Court: a player
  * has no court. A new window is made at each open; vanilla's list clears the old one.

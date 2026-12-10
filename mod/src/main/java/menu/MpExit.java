@@ -6,17 +6,17 @@ import java.util.List;
 import game.GAME;
 import snake2d.CORE;
 import snake2d.util.misc.ACTION;
-import sosgsgmp.campaign.CampaignRecord;
-import sosgsgmp.campaign.SaveOrder;
-import sosgsgmp.game.EnginePlay;
-import sosgsgmp.game.WorldSetupAdapter;
-import sosgsgmp.lobby.LobbyPlayer;
-import sosgsgmp.session.SetupSession;
+import polis.campaign.CampaignRecord;
+import polis.campaign.SaveOrder;
+import polis.game.EnginePlay;
+import polis.game.WorldSetupAdapter;
+import polis.lobby.LobbyPlayer;
+import polis.session.SetupSession;
 import util.gui.misc.GButt;
 import view.main.VIEW;
 
 /**
- * SOSGSGMP: the escape menu's Save Campaign, Quit to menu and Exit (spec §11 Saving, SOS-79; docs/archive/escape-save.md),
+ * Polis: the escape menu's Save Campaign, Quit to menu and Exit (spec §11 Saving, SOS-79; docs/archive/escape-save.md),
  * and every save that ends the session: a player's quit and a desync's Save and exit (SOS-68). A quit saves the
  * campaign on every PC first: the host orders the save, and a joining PC asks the host for it. While no save can start
  * (a battle), the player can leave without one instead. Once the save is done, the session ends on every PC; the player

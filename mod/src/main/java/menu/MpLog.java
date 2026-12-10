@@ -20,29 +20,29 @@ import sosdet.Assault;
 import sosdet.DesyncHold;
 import sosdet.OwnBattle;
 import sosdet.Stats;
-import sosgsgmp.game.DataFolders;
-import sosgsgmp.game.EnginePlay;
-import sosgsgmp.game.WindowWatch;
-import sosgsgmp.game.WorldWatch;
-import sosgsgmp.lobby.Builds;
-import sosgsgmp.lobby.GameFiles;
-import sosgsgmp.lobby.LobbyPlayer;
-import sosgsgmp.log.IncidentCopies;
-import sosgsgmp.log.PlayLog;
-import sosgsgmp.log.Recorder;
-import sosgsgmp.log.SessionCopy;
-import sosgsgmp.log.SessionLog;
-import sosgsgmp.log.SameLine;
-import sosgsgmp.net.Protocol;
-import sosgsgmp.session.Chat;
-import sosgsgmp.session.EngineLink;
-import sosgsgmp.session.Loading;
-import sosgsgmp.session.Pauses;
-import sosgsgmp.session.SetupSession;
+import polis.game.DataFolders;
+import polis.game.EnginePlay;
+import polis.game.WindowWatch;
+import polis.game.WorldWatch;
+import polis.lobby.Builds;
+import polis.lobby.GameFiles;
+import polis.lobby.LobbyPlayer;
+import polis.log.IncidentCopies;
+import polis.log.PlayLog;
+import polis.log.Recorder;
+import polis.log.SessionCopy;
+import polis.log.SessionLog;
+import polis.log.SameLine;
+import polis.net.Protocol;
+import polis.session.Chat;
+import polis.session.EngineLink;
+import polis.session.Loading;
+import polis.session.Pauses;
+import polis.session.SetupSession;
 
 /**
- * SOSGSGMP: the playtest log's game side (SOS-63). From the world's load to the session's end it writes, to
- * {@code %APPDATA%/songsofsyx/sosgsgmp/logs} (SOS-155): the session, the network's notes, the players, every 600 steps the step,
+ * Polis: the playtest log's game side (SOS-63). From the world's load to the session's end it writes, to
+ * {@code %APPDATA%/songsofsyx/polis/logs} (SOS-155): the session, the network's notes, the players, every 600 steps the step,
  * the state hash, the engine's counters and this player's treasury, the battles, the desyncs with the engine's report,
  * the resyncs, the deals, treaties, tariffs and realms between players ({@link MpDiplomacyLog}), and every
  * exception {@link MpPlay} and {@link MpWorldLoad} see. Each frame only compares a few values; it builds text only when it
@@ -69,7 +69,7 @@ final class MpLog {
 	private OwnBattle battle;
 	private boolean localBattle;
 	/** Each slot's battle against NPCs whose result step is logged already (SOS-162: a test checks it applied once, at one step). */
-	private final sosdet.LocalBattle[] resultLogged = new sosdet.LocalBattle[sosgsgmp.lobby.LobbySettings.MAX_SLOTS];
+	private final sosdet.LocalBattle[] resultLogged = new sosdet.LocalBattle[polis.lobby.LobbySettings.MAX_SLOTS];
 	/** The assault last seen, and whether its invasion had started then (SOS-92 B). */
 	private Assault assault;
 	private boolean assaultStarted;
@@ -175,11 +175,11 @@ final class MpLog {
 		}
 		MpLog l = new MpLog(file, setup, engine);
 		if (fresh && l.log.failure() == null)
-			LOG.ln("SOSGSGMP: playtest log " + l.log.file());
+			LOG.ln("Polis: playtest log " + l.log.file());
 		l.reportFailure();
 		if (fresh)
 			l.line(system(setup.builds()));
-		l.line("SOSGSGMP session, " + (setup.isHost() ? "host" : "joining PC") + ", player " + localName(setup) + " (id "
+		l.line("Polis session, " + (setup.isHost() ? "host" : "joining PC") + ", player " + localName(setup) + " (id "
 				+ setup.localPlayerId() + ")\nnetwork: " + setup.network() + "\nmod " + jar(MpLog.class) + ", engine "
 				+ jar(OwnBattle.class) + ", protocol " + Protocol.VERSION);
 		l.files(setup.builds().files());
@@ -300,7 +300,7 @@ final class MpLog {
 	private void reportFailure() {
 		if (log.failure() != null && !failureReported) {
 			failureReported = true;
-			LOG.err("SOSGSGMP: the playtest log " + log.file() + " stopped: " + log.failure());
+			LOG.err("Polis: the playtest log " + log.file() + " stopped: " + log.failure());
 		}
 		if (recorder != null && recorder.failure() != null && !recorderFailureReported) {
 			recorderFailureReported = true;
@@ -323,9 +323,9 @@ final class MpLog {
 						java.nio.charset.StandardCharsets.UTF_8, java.nio.file.StandardOpenOption.APPEND);
 			} catch (IOException e) {
 				// the process is ending: nothing is left to tell
-				System.err.println("SOSGSGMP: the playtest log's last line can't be written: " + e);
+				System.err.println("Polis: the playtest log's last line can't be written: " + e);
 			}
-		}, "SOSGSGMP log at exit");
+		}, "Polis log at exit");
 		try {
 			Runtime.getRuntime().addShutdownHook(exitLine);
 		} catch (IllegalStateException e) {

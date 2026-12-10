@@ -7,7 +7,7 @@ import snake2d.util.color.COLOR;
 import snake2d.util.gui.renderable.RENDEROBJ;
 
 /**
- * SOSGSGMP (owner, 2026-11-19): a message in a small window, with no buttons: a click on it closes it. The game goes on
+ * Polis (owner, 2026-11-19): a message in a small window, with no buttons: a click on it closes it. The game goes on
  * behind it. Hook M15's refused move of a stationed army opens one.
  */
 final class MpMessage extends MpWindow {

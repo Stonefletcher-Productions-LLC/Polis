@@ -47,12 +47,12 @@ import sosdet.game.cmd.World;
 import sosdet.game.cmd.WorldBattles;
 import sosdet.game.deal.DealBook;
 import sosdet.game.siege.AssaultTerms;
-import sosgsgmp.game.EnginePlay;
-import sosgsgmp.game.PlayerDeals;
-import sosgsgmp.game.PlayerStations;
-import sosgsgmp.net.ConditionedNode;
-import sosgsgmp.net.NetConditions;
-import sosgsgmp.session.SetupSession;
+import polis.game.EnginePlay;
+import polis.game.PlayerDeals;
+import polis.game.PlayerStations;
+import polis.net.ConditionedNode;
+import polis.net.NetConditions;
+import polis.session.SetupSession;
 import util.data.DOUBLE_O.DOUBLE_OE;
 import view.main.VIEW;
 import world.WORLD;
@@ -65,7 +65,7 @@ import world.entity.army.WArmy;
 import world.map.regions.Region;
 
 /**
- * SOSGSGMP test tooling, never active in play: the autopilot's hands for a long playtest (SOS-83). An outside player,
+ * Polis test tooling, never active in play: the autopilot's hands for a long playtest (SOS-83). An outside player,
  * such as an LLM agent, writes actions to {@code command.txt} next to the autopilot's events file, one per line; each
  * frame the autopilot takes the file and does them through the same calls the UI's buttons make, and reports each as a
  * {@code cmd} event. Battles are fought on their own with {@code battles=auto}: Fight, Start, fight on, and accept the
@@ -1149,7 +1149,7 @@ final class MpAutopilotCommands {
 				} else {
 					npc = FACTIONS.player().trade.pricesSell.get(t);
 					int toll = p - t.ps().priceCapsI.get();
-					cap = sosgsgmp.trade.DepotPrice.highestAsked(PlayerDeals.price(f.index(), t.index(), false), toll);
+					cap = polis.trade.DepotPrice.highestAsked(PlayerDeals.price(f.index(), t.index(), false), toll);
 					if (cap <= npc || cap <= 0)
 						continue; // no cap the player pays and the NPCs don't
 				}
@@ -1315,7 +1315,7 @@ final class MpAutopilotCommands {
 			f.setAccessible(true);
 			f.set(target, value);
 		} catch (ReflectiveOperationException e) {
-			throw new IllegalStateException("SOSGSGMP: no " + target.getClass().getSimpleName() + "." + name, e);
+			throw new IllegalStateException("Polis: no " + target.getClass().getSimpleName() + "." + name, e);
 		}
 	}
 
@@ -1326,7 +1326,7 @@ final class MpAutopilotCommands {
 			f.setAccessible(true);
 			return f.get(target);
 		} catch (ReflectiveOperationException e) {
-			throw new IllegalStateException("SOSGSGMP: no " + target.getClass().getSimpleName() + "." + name, e);
+			throw new IllegalStateException("Polis: no " + target.getClass().getSimpleName() + "." + name, e);
 		}
 	}
 
@@ -1335,7 +1335,7 @@ final class MpAutopilotCommands {
 		try {
 			return target.getClass().getMethod(name).invoke(target);
 		} catch (ReflectiveOperationException e) {
-			throw new IllegalStateException("SOSGSGMP: no " + target.getClass().getSimpleName() + "." + name + "()", e);
+			throw new IllegalStateException("Polis: no " + target.getClass().getSimpleName() + "." + name + "()", e);
 		}
 	}
 
@@ -1663,7 +1663,7 @@ final class MpAutopilotCommands {
 					f.setAccessible(true);
 					return f.get(target);
 				} catch (ReflectiveOperationException e) {
-					throw new IllegalStateException("SOSGSGMP: no access to " + c.getSimpleName() + "." + name, e);
+					throw new IllegalStateException("Polis: no access to " + c.getSimpleName() + "." + name, e);
 				}
 			}
 		}

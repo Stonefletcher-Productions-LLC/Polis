@@ -19,7 +19,7 @@ import util.gui.table.GScrollable;
 import view.menu.MenuScreen;
 
 /**
- * SOSGSGMP: Create Lobby's co-op from a save (spec §5 Co-op): the game's own saves, newest first, in a list that scrolls
+ * Polis: Create Lobby's co-op from a save (spec §5 Co-op): the game's own saves, newest first, in a list that scrolls
  * as Load Saved Lobby's does. The host picks one and opens a co-op lobby over IP or Steam with Create Lobby's name,
  * port, player limit and difficulty; anyone can join, and at the start every PC loads the picked save, its city
  * standing as it was saved.

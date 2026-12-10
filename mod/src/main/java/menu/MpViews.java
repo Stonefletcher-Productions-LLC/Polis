@@ -5,20 +5,20 @@ import java.util.Locale;
 
 import sosdet.LocalBattle;
 import sosdet.View;
-import sosgsgmp.campaign.Campaign;
-import sosgsgmp.game.EnginePlay;
-import sosgsgmp.game.PlayerStations;
-import sosgsgmp.lobby.LobbyPlayer;
-import sosgsgmp.lobby.LobbySettings;
-import sosgsgmp.net.Message;
-import sosgsgmp.session.SetupSession;
-import sosgsgmp.session.ViewRequests;
+import polis.campaign.Campaign;
+import polis.game.EnginePlay;
+import polis.game.PlayerStations;
+import polis.lobby.LobbyPlayer;
+import polis.lobby.LobbySettings;
+import polis.net.Message;
+import polis.session.SetupSession;
+import polis.session.ViewRequests;
 import view.interrupter.Interrupter;
 import view.main.VIEW;
 import view.subview.GameWindow;
 
 /**
- * SOSGSGMP: city viewing in the running game (spec §10, SOS-82; docs/archive/city-viewing.md §1 to §4). Once per frame
+ * Polis: city viewing in the running game (spec §10, SOS-82; docs/archive/city-viewing.md §1 to §4). Once per frame
  * from {@link MpPlay}, between steps: the host checks each ask against the engine, begins the views their owners allow
  * and ends those their viewers close; the owner's player answers asks in a popup, and its PC sends its city and view
  * hashes; the viewer's PC loads the city, feeds the hashes and asks the host to end the view at a limit or a lost step.
@@ -225,7 +225,7 @@ final class MpViews {
 				}
 			}
 			if (sent == 0)
-				throw new IllegalStateException("SOSGSGMP: the engine handed out a city at step " + engine.step() + " for no view");
+				throw new IllegalStateException("Polis: the engine handed out a city at step " + engine.step() + " for no view");
 		}
 		for (int slot = 0; slot < LobbySettings.MAX_PLAYERS; slot++) {
 			View v = engine.view(slot);

@@ -10,16 +10,16 @@ import snake2d.util.datatypes.COORDINATE;
 import snake2d.util.gui.GuiSection;
 import snake2d.util.gui.clickable.CLICKABLE;
 import snake2d.util.gui.renderable.RENDEROBJ;
-import sosgsgmp.game.SteamworksPort;
-import sosgsgmp.lobby.Lobby;
-import sosgsgmp.net.SteamNode;
-import sosgsgmp.net.SteamPort;
-import sosgsgmp.session.JoinedLobby;
+import polis.game.SteamworksPort;
+import polis.lobby.Lobby;
+import polis.net.SteamNode;
+import polis.net.SteamPort;
+import polis.session.JoinedLobby;
 import util.gui.misc.GText;
 import view.menu.MenuScreen;
 
 /**
- * SOSGSGMP: Join through Steam (SOS-60, spec §5 lobby step 3): friends playing Songs of Syx in a lobby, each a
+ * Polis: Join through Steam (SOS-60, spec §5 lobby step 3): friends playing Songs of Syx in a lobby, each a
  * button; accepting a friend's invite in Steam's overlay (Shift+Tab) joins that lobby too. The screen takes the main
  * menu's browsing node ({@link MpInviteWatch}, SOS-103), or starts Steam, and stops it when the player goes back;
  * joining keeps it for the lobby.

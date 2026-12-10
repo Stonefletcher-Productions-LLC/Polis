@@ -10,7 +10,7 @@ import snake2d.util.gui.GUI_BOX;
 import snake2d.util.gui.GuiSection;
 import snake2d.util.gui.renderable.RENDEROBJ;
 import snake2d.util.sets.LinkedList;
-import sosgsgmp.game.PlayerDeals;
+import polis.game.PlayerDeals;
 import util.gui.misc.GBox;
 import util.gui.misc.GButt;
 import util.gui.misc.GHeader;
@@ -21,7 +21,7 @@ import util.text.Dic;
 import view.ui.message.MessageSection;
 
 /**
- * SOSGSGMP (owner, 2026-11-19): a deal from another player, as vanilla's deal message ({@code UIDipMessDeal}): it opens
+ * Polis (owner, 2026-11-19): a deal from another player, as vanilla's deal message ({@code UIDipMessDeal}): it opens
  * at once and stays in the message folder. At the top the proposer's banner, then their faction's name and "Player
  * <name>"; what each side gives; Accept and Decline while the proposal is open, then what became of it.
  * <p>

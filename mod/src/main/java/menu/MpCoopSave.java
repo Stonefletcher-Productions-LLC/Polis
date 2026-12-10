@@ -4,18 +4,18 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-import sosgsgmp.campaign.Campaign;
-import sosgsgmp.campaign.CampaignRecord;
-import sosgsgmp.game.DataFolders;
-import sosgsgmp.game.SteamworksPort;
-import sosgsgmp.lobby.LobbySettings;
-import sosgsgmp.net.Pieces;
-import sosgsgmp.net.SteamNode;
-import sosgsgmp.session.CoopSave;
-import sosgsgmp.session.HostedLobby;
+import polis.campaign.Campaign;
+import polis.campaign.CampaignRecord;
+import polis.game.DataFolders;
+import polis.game.SteamworksPort;
+import polis.lobby.LobbySettings;
+import polis.net.Pieces;
+import polis.net.SteamNode;
+import polis.session.CoopSave;
+import polis.session.HostedLobby;
 
 /**
- * SOSGSGMP: a co-op lobby that starts from a save (spec §5 Co-op): its settings and the save, read from this PC's
+ * Polis: a co-op lobby that starts from a save (spec §5 Co-op): its settings and the save, read from this PC's
  * files. A game save from vanilla's saves folder starts a new co-op campaign; a co-op campaign's save goes on with
  * whoever joins. The host sends the save to every PC at the start.
  */

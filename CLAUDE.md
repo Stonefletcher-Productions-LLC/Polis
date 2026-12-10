@@ -1,4 +1,4 @@
-# SoS GSG MP
+# Polis
 
 Multiplayer mod for Songs of Syx: each player runs their own city-state on one shared world map, with diplomacy, trade, real-time battles and sieges between players.
 

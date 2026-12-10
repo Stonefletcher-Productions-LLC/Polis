@@ -10,11 +10,11 @@ import snake2d.util.color.COLOR;
 import snake2d.util.gui.clickable.CLICKABLE;
 import snake2d.util.sprite.text.Font;
 import snake2d.util.sprite.text.Str;
-import sosgsgmp.session.Chat;
+import polis.session.Chat;
 import util.colors.GCOLOR;
 
 /**
- * SOSGSGMP: the chat's one-line field (spec §12), for the lobby and the running game: the game's own fields read the
+ * Polis: the chat's one-line field (spec §12), for the lobby and the running game: the game's own fields read the
  * mouse through the in-game VIEW and don't scroll, and a message is longer than the box. It shows the end of the text,
  * with the caret after it. A click focuses it; Enter sends the text and leaves it.
  */

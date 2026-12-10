@@ -11,10 +11,10 @@ import snake2d.SPRITE_RENDERER;
 import snake2d.util.color.COLOR;
 import snake2d.util.color.ColorImp;
 import snake2d.util.datatypes.RECTANGLE;
-import sosgsgmp.lobby.LobbyPlayer;
-import sosgsgmp.lobby.LobbySettings;
-import sosgsgmp.session.Cursors;
-import sosgsgmp.session.SetupSession;
+import polis.lobby.LobbyPlayer;
+import polis.lobby.LobbySettings;
+import polis.session.Cursors;
+import polis.session.SetupSession;
 import snake2d.util.sprite.text.Font;
 import util.gui.panel.GFrame;
 import view.main.VIEW;
@@ -23,7 +23,7 @@ import world.WORLD;
 import world.WorldMinimap;
 
 /**
- * SOSGSGMP: the other players' cursors (spec §5 "Other players' cursors", §12): on the setup's location screen, the
+ * Polis: the other players' cursors (spec §5 "Other players' cursors", §12): on the setup's location screen, the
  * game's world view and a city, the owner's and its viewers' alike (SOS-58). Each frame it sends this PC's cursor (on
  * its place when the mouse is over that map's window) and draws every other player's on the same place: an arrow like
  * the system's, filled with the player's banner foreground, and their name beside it, bold (owner, 2026-11-19). Before

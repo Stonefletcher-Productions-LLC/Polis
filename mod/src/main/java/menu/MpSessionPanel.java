@@ -13,16 +13,16 @@ import snake2d.util.datatypes.COORDINATE;
 import snake2d.util.gui.GuiSection;
 import snake2d.util.gui.renderable.RENDEROBJ;
 import sosdet.BattleKey;
-import sosgsgmp.game.EnginePlay;
-import sosgsgmp.game.MinimapAdapter;
-import sosgsgmp.game.PlayerSieges;
-import sosgsgmp.game.WorldSetupAdapter;
-import sosgsgmp.lobby.LobbyPlayer;
-import sosgsgmp.lobby.LobbySettings;
-import sosgsgmp.session.Cursors;
-import sosgsgmp.session.Pauses;
-import sosgsgmp.session.SetupSession;
-import sosgsgmp.setup.FactionStep;
+import polis.game.EnginePlay;
+import polis.game.MinimapAdapter;
+import polis.game.PlayerSieges;
+import polis.game.WorldSetupAdapter;
+import polis.lobby.LobbyPlayer;
+import polis.lobby.LobbySettings;
+import polis.session.Cursors;
+import polis.session.Pauses;
+import polis.session.SetupSession;
+import polis.setup.FactionStep;
 import util.colors.GCOLOR;
 import util.gui.misc.GBox;
 import util.gui.misc.GButt;
@@ -35,7 +35,7 @@ import view.main.VIEW;
 import view.subview.GameWindow;
 
 /**
- * SOSGSGMP: the setup's panel in the loaded game (setup-factions-step.md §5): every player's progress (loading, placing
+ * Polis: the setup's panel in the loaded game (setup-factions-step.md §5): every player's progress (loading, placing
  * the landing party, ready, a world that differs), the status line and Leave. It tells the host when this PC's landing
  * party is placed (vanilla's landing view, while the engine holds at step 0). It stays on top of every view (persistent, pinned, never hiding
  * others) and pumps the session from its render, once per frame. The game can't be saved while it shows: the setup
@@ -272,7 +272,7 @@ final class MpSessionPanel extends Interrupter implements MpPanelButton.Panel {
 					}
 					row.color(GCOLOR.T().IGOOD);
 				}
-				default -> throw new IllegalStateException("SOSGSGMP: progress " + progress);
+				default -> throw new IllegalStateException("Polis: progress " + progress);
 			}
 		}
 

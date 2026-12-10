@@ -11,7 +11,7 @@ import snake2d.Renderer;
 import snake2d.util.datatypes.COORDINATE;
 import snake2d.util.gui.GuiSection;
 import snake2d.util.gui.renderable.RENDEROBJ;
-import sosgsgmp.game.PlayerDeals;
+import polis.game.PlayerDeals;
 import util.gui.misc.GBox;
 import view.interrupter.Interrupter;
 import view.main.VIEW;
@@ -20,7 +20,7 @@ import view.ui.top.UIPanelTop;
 import view.world.generator.WorldViewGenerator;
 
 /**
- * SOSGSGMP: the top bar's buttons that hide and show the multiplayer setup panel (SOS-91) and the chat (SOS-110),
+ * Polis: the top bar's buttons that hide and show the multiplayer setup panel (SOS-91) and the chat (SOS-110),
  * directly left of the city/world toggle and the same size. Hook M8 puts them there, in the city's and the world's top
  * bar, in a multiplayer game only. The view's {@code Interrupters.multiplayerPanel} and {@code multiplayerChat}, fields
  * hook M8 adds, hold this load's windows; they set them after every load, so the buttons keep no reference to a session
@@ -101,7 +101,7 @@ public final class MpPanelButton {
 		try {
 			slot.set(VIEW.inters(), panel);
 		} catch (IllegalAccessException e) {
-			throw new IllegalStateException("SOSGSGMP: hook M8 (Interrupters." + field + ") isn't public", e);
+			throw new IllegalStateException("Polis: hook M8 (Interrupters." + field + ") isn't public", e);
 		}
 	}
 
@@ -109,7 +109,7 @@ public final class MpPanelButton {
 		try {
 			return VIEW.inters().getClass().getField(field);
 		} catch (NoSuchFieldException e) {
-			throw new IllegalStateException("SOSGSGMP: hook M8 (Interrupters." + field + ") is missing from the game's V71 "
+			throw new IllegalStateException("Polis: hook M8 (Interrupters." + field + ") is missing from the game's V71 "
 					+ "view; is the mod's script jar ahead of SongsOfSyx.jar?", e);
 		}
 	}
@@ -119,7 +119,7 @@ public final class MpPanelButton {
 		try {
 			return (Panel) slot.get(VIEW.inters());
 		} catch (IllegalAccessException e) {
-			throw new IllegalStateException("SOSGSGMP: hook M8 (Interrupters." + slot.getName() + ") isn't public", e);
+			throw new IllegalStateException("Polis: hook M8 (Interrupters." + slot.getName() + ") isn't public", e);
 		}
 	}
 

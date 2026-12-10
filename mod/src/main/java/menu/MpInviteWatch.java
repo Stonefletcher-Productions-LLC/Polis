@@ -1,10 +1,10 @@
 package menu;
 
-import sosgsgmp.game.SteamworksPort;
-import sosgsgmp.net.SteamNode;
+import polis.game.SteamworksPort;
+import polis.net.SteamNode;
 
 /**
- * SOSGSGMP: a friend's Steam invite accepted while the main menu shows (SOS-103). Before, Steam started only on the
+ * Polis: a friend's Steam invite accepted while the main menu shows (SOS-103). Before, Steam started only on the
  * Join through Steam screen, so an invite accepted in Steam's overlay or friends list from the main menu went unheard
  * and was lost. While the main menu or a multiplayer screen draws (SOS-238: Create Lobby, Load Saved Lobby, Join by
  * IP, the Multiplayer screen itself), this keeps a browsing Steam node open; an accepted invite joins that lobby, as the

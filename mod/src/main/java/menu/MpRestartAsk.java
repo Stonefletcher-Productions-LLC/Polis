@@ -5,11 +5,11 @@ import snake2d.SPRITE_RENDERER;
 import snake2d.util.color.COLOR;
 import snake2d.util.gui.renderable.RENDEROBJ;
 import snake2d.util.sprite.text.Str;
-import sosgsgmp.session.RestartTally;
+import polis.session.RestartTally;
 import util.gui.misc.GButt;
 
 /**
- * SOSGSGMP: a player called a vote (spec §8, SOS-231: a battle's restart; spec §5: the host's new world): Yes or No.
+ * Polis: a player called a vote (spec §8, SOS-231: a battle's restart; spec §5: the host's new world): Yes or No.
  * Every player is asked, those outside the battle and spectators too; no answer in 30 seconds counts as No. A window, as
  * the speed and ally prompts are: this player's own game goes on behind it.
  */

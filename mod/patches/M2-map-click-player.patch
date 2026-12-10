@@ -7,7 +7,7 @@ index eec654d..1740436 100644
  				if (reg.faction() instanceof FactionNPC)
  					VIEW.world().UI.factions.open((FactionNPC) reg.faction());
 +				else
-+					menu.MpPlayers.open(reg.faction()); // SOSGSGMP hook M2 (docs/hooks.md)
++					menu.MpPlayers.open(reg.faction()); // Polis hook M2 (docs/hooks.md)
  			}
  			return;
  		}

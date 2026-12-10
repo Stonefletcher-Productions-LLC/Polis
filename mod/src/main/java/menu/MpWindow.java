@@ -11,7 +11,7 @@ import view.interrupter.Interrupter;
 import view.main.VIEW;
 
 /**
- * SOSGSGMP: a small window in the running game, centred on the screen: a titled panel around {@link #inner}, which the
+ * Polis: a small window in the running game, centred on the screen: a titled panel around {@link #inner}, which the
  * subclass fills before {@link #open}. It stays until it closes itself and never pauses the game (spec §4).
  */
 abstract class MpWindow extends Interrupter {

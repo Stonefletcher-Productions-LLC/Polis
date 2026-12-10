@@ -14,18 +14,18 @@ import snake2d.util.gui.GuiSection;
 import snake2d.util.gui.clickable.CLICKABLE;
 import snake2d.util.gui.renderable.RENDEROBJ;
 import snake2d.util.sprite.text.Font;
-import sosgsgmp.lobby.Lobby;
-import sosgsgmp.lobby.LobbyPrefs;
-import sosgsgmp.lobby.LobbySettings;
-import sosgsgmp.game.SteamworksPort;
-import sosgsgmp.net.SteamNode;
-import sosgsgmp.session.HostedLobby;
-import sosgsgmp.setup.TitlesMode;
+import polis.lobby.Lobby;
+import polis.lobby.LobbyPrefs;
+import polis.lobby.LobbySettings;
+import polis.game.SteamworksPort;
+import polis.net.SteamNode;
+import polis.session.HostedLobby;
+import polis.setup.TitlesMode;
 import util.data.INT.IntImp;
 import util.gui.misc.GText;
 import view.menu.MenuScreen;
 
-/** SOSGSGMP: Create Lobby: the host's name, port, player limit and difficulty (spec §5, lobby step 2). */
+/** Polis: Create Lobby: the host's name, port, player limit and difficulty (spec §5, lobby step 2). */
 final class MpScreenCreate extends GUI.Shadower implements SC {
 
 	private final MpMenu mp;

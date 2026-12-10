@@ -11,15 +11,15 @@ import snake2d.util.sprite.SPRITE;
 import init.trade.TR;
 import snake2d.LOG;
 import sosdet.game.deal.DealBook;
-import sosgsgmp.game.PlayerDeals;
-import sosgsgmp.lobby.LobbyPlayer;
-import sosgsgmp.session.DealInbox;
-import sosgsgmp.session.SetupSession;
+import polis.game.PlayerDeals;
+import polis.lobby.LobbyPlayer;
+import polis.session.DealInbox;
+import polis.session.SetupSession;
 import world.WORLD;
 import world.map.regions.Region;
 
 /**
- * SOSGSGMP: deals between players in the running game (spec §6 Diplomacy, §12 popups; SOS-72, SOS-76). The engine
+ * Polis: deals between players in the running game (spec §6 Diplomacy, §12 popups; SOS-72, SOS-76). The engine
  * keeps the proposals and answers as world state; this PC sends each proposal made to its player to the message folder
  * as vanilla's deal message ({@link MpDealMessage}, owner 2026-11-19), where it is answered, and keeps the latest answer
  * to its own proposals for the session panel. From the panel's refresh, outside the step.
@@ -160,7 +160,7 @@ final class MpDeals {
 				case REFUSED -> "Your deal to " + who + " no longer held when they accepted it, so nothing changed.";
 				case DROPPED -> "Your deal to " + who + " was dropped: they left the game.";
 			};
-			LOG.ln("SOSGSGMP: deal " + id + ": " + lastAnswer);
+			LOG.ln("Polis: deal " + id + ": " + lastAnswer);
 			setup.chat().notice(lastAnswer);
 		}
 	}
@@ -188,7 +188,7 @@ final class MpDeals {
 			case DealBook.CANCEL_ALL -> "cancel all treaties";
 			case DealBook.PROTECTOR -> "the proposer becomes overlord";
 			case DealBook.VASSAL -> "the proposer becomes vassal";
-			default -> throw new IllegalArgumentException("SOSGSGMP: a treaty term of " + treaty);
+			default -> throw new IllegalArgumentException("Polis: a treaty term of " + treaty);
 		};
 	}
 

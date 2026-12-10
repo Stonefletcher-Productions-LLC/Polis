@@ -7,13 +7,13 @@ import menu.GUI.COLORS;
 import snake2d.SPRITE_RENDERER;
 import snake2d.util.gui.GuiSection;
 import snake2d.util.gui.renderable.RENDEROBJ;
-import sosgsgmp.lobby.Lobby;
-import sosgsgmp.lobby.LobbyPrefs;
-import sosgsgmp.session.JoinedLobby;
+import polis.lobby.Lobby;
+import polis.lobby.LobbyPrefs;
+import polis.session.JoinedLobby;
 import util.gui.misc.GText;
 import view.menu.MenuScreen;
 
-/** SOSGSGMP: Join by IP: the player's name and the host's address and port (spec §5, lobby step 3). */
+/** Polis: Join by IP: the player's name and the host's address and port (spec §5, lobby step 3). */
 final class MpScreenJoin extends GUI.Shadower implements SC {
 
 	private final MpMenu mp;

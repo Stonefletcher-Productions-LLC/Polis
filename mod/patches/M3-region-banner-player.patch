@@ -8,7 +8,7 @@ index 90b0468..72ec3f4 100644
  					VIEW.world().UI.factions.open((FactionNPC) g.get().faction());
 -				}
 +				} else
-+					menu.MpPlayers.open(g.get().faction()); // SOSGSGMP hook M3 (docs/hooks.md)
++					menu.MpPlayers.open(g.get().faction()); // Polis hook M3 (docs/hooks.md)
  			}
  		});
  		

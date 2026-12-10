@@ -18,17 +18,17 @@ import snake2d.util.gui.clickable.CLICKABLE;
 import snake2d.util.gui.renderable.RENDEROBJ;
 import snake2d.util.misc.ACTION;
 import snake2d.util.sprite.SPRITE;
-import sosgsgmp.campaign.DataLayout;
-import sosgsgmp.game.DataFolders;
-import sosgsgmp.game.LauncherSettings;
-import sosgsgmp.lobby.Builds;
-import sosgsgmp.lobby.LobbyPrefs;
-import sosgsgmp.net.SteamNode;
-import sosgsgmp.session.LobbySession;
+import polis.campaign.DataLayout;
+import polis.game.DataFolders;
+import polis.game.LauncherSettings;
+import polis.lobby.Builds;
+import polis.lobby.LobbyPrefs;
+import polis.net.SteamNode;
+import polis.session.LobbySession;
 import util.info.INFO;
 
 /**
- * SOSGSGMP: the multiplayer screens of the main menu (SOS-49). Hook M1 in ScMain adds the button
+ * Polis: the multiplayer screens of the main menu (SOS-49). Hook M1 in ScMain adds the button
  * {@link #button(Menu)} returns; everything else lives here, in the game's package because the menu's screen
  * interface SC is package-private. One instance per Menu, made on the first click (or a Steam invite, SOS-103), so no state outlives the menu.
  */
@@ -95,7 +95,7 @@ final class MpMenu {
 	}
 
 	/**
-	 * Moves an older version's files into {@code songsofsyx\sosgsgmp}, once (SOS-155); a later start retries what
+	 * Moves an older version's files into {@code songsofsyx\polis}, once (SOS-155); a later start retries what
 	 * couldn't move, which every lookup still finds where it was.
 	 */
 	private static void moveOldData() {
@@ -104,15 +104,15 @@ final class MpMenu {
 			m = DataFolders.layout().migrate();
 		} catch (UncheckedIOException e) {
 			// a folder that can't be listed: the main menu still opens, and the lookups read both places
-			LOG.err("SOSGSGMP: moving an older version's files stopped: " + e.getMessage() + ": " + e.getCause());
+			LOG.err("Polis: moving an older version's files stopped: " + e.getMessage() + ": " + e.getCause());
 			return;
 		}
 		if (m.moved() > 0 || m.done())
-			LOG.ln("SOSGSGMP: moved " + m.moved() + " of an older version's files and folders into sosgsgmp" + (m.done() ? ", all done" : ""));
+			LOG.ln("Polis: moved " + m.moved() + " of an older version's files and folders into polis" + (m.done() ? ", all done" : ""));
 		for (String left : m.left())
-			LOG.err("SOSGSGMP: stays in the old place for now: " + left);
+			LOG.err("Polis: stays in the old place for now: " + left);
 		for (String note : m.notes())
-			LOG.ln("SOSGSGMP: " + note);
+			LOG.ln("Polis: " + note);
 	}
 
 	private MpMenu(Menu menu, MpInviteWatch invites) {
@@ -161,7 +161,7 @@ final class MpMenu {
 		try {
 			return LobbyPrefs.load(file);
 		} catch (IOException e) {
-			LOG.err("SOSGSGMP: can't read " + file + ", using defaults: " + e.getMessage());
+			LOG.err("Polis: can't read " + file + ", using defaults: " + e.getMessage());
 			return LobbyPrefs.defaults();
 		}
 	}
@@ -185,7 +185,7 @@ final class MpMenu {
 			prefs.save(file);
 			prefs.keyIsNew = false;
 		} catch (IOException e) {
-			LOG.err("SOSGSGMP: can't save " + file + ": " + e.getMessage());
+			LOG.err("Polis: can't save " + file + ": " + e.getMessage());
 		}
 	}
 

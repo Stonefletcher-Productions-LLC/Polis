@@ -8,12 +8,12 @@ import snake2d.util.gui.renderable.RENDEROBJ;
 import snake2d.util.sprite.text.Font;
 import snake2d.util.sprite.text.Str;
 import sosdet.HumanStart;
-import sosgsgmp.setup.FactionPick;
+import polis.setup.FactionPick;
 import util.colors.GCOLOR;
 import util.gui.misc.GText;
 
 /**
- * SOSGSGMP: the notice under the top of the screen while a player places their city, as the speed notice sits in the
+ * Polis: the notice under the top of the screen while a player places their city, as the speed notice sits in the
  * game (SOS-42), twice its size with a black outline to read on any terrain. Its first line names another player 6 to
  * 15 tiles away, where the connection is guaranteed (spec §5, SOS-120); on a built world a second line says where the
  * city-state's road links go, so a spot on the border of two or three states shows (SOS-213). The spot is the cursor's

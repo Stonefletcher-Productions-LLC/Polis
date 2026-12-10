@@ -2,13 +2,13 @@ package menu;
 
 import java.util.Locale;
 
-import sosgsgmp.game.EnginePlay;
-import sosgsgmp.game.WorldSetupAdapter;
-import sosgsgmp.session.SetupSession;
-import sosgsgmp.session.WorldResync;
+import polis.game.EnginePlay;
+import polis.game.WorldSetupAdapter;
+import polis.session.SetupSession;
+import polis.session.WorldResync;
 
 /**
- * SOSGSGMP: a co-op game's start (spec §5 Co-op). Only the host places the landing party, with vanilla's landing view,
+ * Polis: a co-op game's start (spec §5 Co-op). Only the host places the landing party, with vanilla's landing view,
  * while the engine holds at step 0. Once it is placed and the landing view has closed, the host saves its whole game
  * as a resync (SOSDET {@code Engine.resyncSave}) and sends it to every PC; every PC, the host too, loads it
  * ({@code Engine.resyncLoad}), so every PC starts from the same freshly loaded game. Each PC tells the host it is
@@ -63,7 +63,7 @@ final class MpCoopStart {
 				return;
 			// a PC joining the running game takes the host's game at the join's step, from its engine's step 0
 			if (r.step() != engine.step() && setup.coopEnter() == null)
-				throw new IllegalStateException("SOSGSGMP: the host's co-op start is at step " + r.step() + ", this PC at "
+				throw new IllegalStateException("Polis: the host's co-op start is at step " + r.step() + ", this PC at "
 						+ engine.step());
 			loadsBefore = engine.loads();
 			loadStarted = System.nanoTime();

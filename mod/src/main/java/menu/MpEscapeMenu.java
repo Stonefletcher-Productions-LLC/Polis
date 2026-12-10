@@ -19,7 +19,7 @@ import view.main.VIEW;
 import view.menu.IMenu;
 
 /**
- * SOSGSGMP: the escape menu's column in a multiplayer game (spec §11 Saving, SOS-79; docs/archive/escape-save.md):
+ * Polis: the escape menu's column in a multiplayer game (spec §11 Saving, SOS-79; docs/archive/escape-save.md):
  * Resume, Save Campaign, Options, Keys, Quit to menu and Exit, in vanilla's fonts, buttons and frame. Vanilla's
  * Quick-save, Save and Load can't be resumed in multiplayer, so they're gone. Hook M6 adds
  * {@code IMenu.multiplayer(Actions)}, which builds the column here from the menu's own strings and actions; the session
@@ -74,15 +74,15 @@ public final class MpEscapeMenu {
 		try {
 			hook = menu.getClass().getMethod("multiplayer", Actions.class);
 		} catch (NoSuchMethodException e) {
-			throw new IllegalStateException("SOSGSGMP: hook M6 (IMenu.multiplayer) is missing from the game's V71 escape menu; "
+			throw new IllegalStateException("Polis: hook M6 (IMenu.multiplayer) is missing from the game's V71 escape menu; "
 					+ "is the mod's script jar ahead of SongsOfSyx.jar?", e);
 		}
 		try {
 			hook.invoke(menu, actions);
 		} catch (IllegalAccessException e) {
-			throw new IllegalStateException("SOSGSGMP: hook M6 (IMenu.multiplayer) isn't public", e);
+			throw new IllegalStateException("Polis: hook M6 (IMenu.multiplayer) isn't public", e);
 		} catch (InvocationTargetException e) {
-			throw new IllegalStateException("SOSGSGMP: building the escape menu's multiplayer column failed", e.getCause());
+			throw new IllegalStateException("Polis: building the escape menu's multiplayer column failed", e.getCause());
 		}
 	}
 

@@ -2,15 +2,15 @@ package menu;
 
 import snake2d.util.gui.GUI_BOX;
 import snake2d.util.misc.ACTION;
-import sosgsgmp.lobby.LobbyPlayer;
-import sosgsgmp.net.Message;
-import sosgsgmp.session.SetupSession;
+import polis.lobby.LobbyPlayer;
+import polis.net.Message;
+import polis.session.SetupSession;
 import util.gui.misc.GBox;
 import util.gui.misc.GButt;
 import view.main.VIEW;
 
 /**
- * SOSGSGMP: the host's vote for a new world during the setup (spec §5, owner 2026-11-26). The host presses Regenerate
+ * Polis: the host's vote for a new world during the setup (spec §5, owner 2026-11-26). The host presses Regenerate
  * on Place Capital or Place your city-state and confirms; every other player is asked Yes or No; more than half of all
  * players, the host counted as Yes, sends every PC back to the map step, where the host generates a new world. A tie or
  * 30 seconds without a majority keeps this one. The session counts the votes ({@code RestartVotes}, the battle restart's

@@ -6,8 +6,8 @@ import init.race.Race;
 import snake2d.util.gui.clickable.CLICKABLE;
 import snake2d.util.sets.LIST;
 import snake2d.util.sprite.text.Str;
-import sosgsgmp.game.WorldSetupAdapter;
-import sosgsgmp.setup.FactionPick;
+import polis.game.WorldSetupAdapter;
+import polis.setup.FactionPick;
 import util.gui.misc.GBox;
 import util.gui.misc.GText;
 import view.tool.PlacableFixedImp;
@@ -17,7 +17,7 @@ import world.map.regions.Region;
 import world.map.regions.centre.WCentre;
 
 /**
- * SOSGSGMP: the city-state placer on a built world (a living world's settling, SOS-187; hot-join, SOS-190): a 3x3 square
+ * Polis: the city-state placer on a built world (a living world's settling, SOS-187; hot-join, SOS-190): a 3x3 square
  * whose centre is the spot, checked by the caller's rule. Its hover is vanilla's Place Capital window (climate, resources,
  * moisture, fresh water, forest, open land) under the land's region and holder and the regions the city-state gets a
  * road link to (SOS-213). The players' spots are {@link MpSpotMarks}', drawn from the side panel. It feeds

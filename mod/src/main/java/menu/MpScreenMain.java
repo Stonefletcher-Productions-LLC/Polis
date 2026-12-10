@@ -4,7 +4,7 @@ import snake2d.util.gui.GuiSection;
 import snake2d.util.gui.clickable.CLICKABLE;
 import view.menu.MenuScreen;
 
-/** SOSGSGMP: Multiplayer: create, load (a campaign save, SOS-64) or join a lobby (spec §5, lobby step 1). */
+/** Polis: Multiplayer: create, load (a campaign save, SOS-64) or join a lobby (spec §5, lobby step 1). */
 final class MpScreenMain extends GUI.Shadower implements SC {
 
 	MpScreenMain(MpMenu mp) {

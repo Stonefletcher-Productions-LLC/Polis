@@ -9,18 +9,18 @@ import java.util.Map;
 import game.GAME;
 import snake2d.CORE;
 import snake2d.LOG;
-import sosgsgmp.campaign.Campaign;
-import sosgsgmp.campaign.CampaignRecord;
-import sosgsgmp.game.EnginePlay;
-import sosgsgmp.game.WorldSetupAdapter;
-import sosgsgmp.lobby.LobbySettings;
-import sosgsgmp.session.Departures;
-import sosgsgmp.session.SetupSession;
+import polis.campaign.Campaign;
+import polis.campaign.CampaignRecord;
+import polis.game.EnginePlay;
+import polis.game.WorldSetupAdapter;
+import polis.lobby.LobbySettings;
+import polis.session.Departures;
+import polis.session.SetupSession;
 import util.gui.misc.GButt;
 import view.main.VIEW;
 
 /**
- * SOSGSGMP: the window when a player's PC leaves the running game (spec §11 Disconnects, SOS-65). Every PC holds at the
+ * Polis: the window when a player's PC leaves the running game (spec §11 Disconnects, SOS-65). Every PC holds at the
  * host's hold step and shows who is gone; the host chooses Continue without them (the engine removes their humans, and
  * once it has, the host saves the campaign so the removal lasts) or Return to the last save (the session ends on every
  * PC). Continue isn't offered while the engine would refuse the removal. Once per frame from {@link MpPlay}, between
@@ -84,7 +84,7 @@ final class MpGone {
 			if (heldAt != d.holdStep()) {
 				heldAt = d.holdStep();
 				engine.hold(EnginePlay.Hold.GONE, heldAt);
-				LOG.ln("SOSGSGMP: " + d.names() + (leftCount(d) == 0 ? " lost" : " left") + "; holding at step " + heldAt);
+				LOG.ln("Polis: " + d.names() + (leftCount(d) == 0 ? " lost" : " left") + "; holding at step " + heldAt);
 			}
 			tellChat(d);
 			String text = text(d);
@@ -95,7 +95,7 @@ final class MpGone {
 			return;
 		}
 		if (heldAt >= 0 && d.choice() == null) { // every lost player is back before the host chose (SOS-177)
-			LOG.ln("SOSGSGMP: every player lost is back; the hold at " + heldAt + " ends");
+			LOG.ln("Polis: every player lost is back; the hold at " + heldAt + " ends");
 			tellChat(d);
 			toldLeft.clear();
 			heldAt = -1;
@@ -108,7 +108,7 @@ final class MpGone {
 		if (d.choice() == Departures.Choice.CONTINUE || d.choice() == Departures.Choice.FREEZE) {
 			for (Departures.Gone g : d.gone())
 				toSave.add(g.slot());
-			LOG.ln("SOSGSGMP: the host " + (d.choice() == Departures.Choice.FREEZE ? "froze " : "continued without ") + d.names());
+			LOG.ln("Polis: the host " + (d.choice() == Departures.Choice.FREEZE ? "froze " : "continued without ") + d.names());
 			d.continued();
 			toldLeft.clear();
 			toldLost.clear();
@@ -140,12 +140,12 @@ final class MpGone {
 		int slot = setup.factions().slotOf(id);
 		String refusal = engine.freezeRefusal(slot);
 		if (refusal != null) { // the host checked before the save, and every PC held at its step since
-			LOG.err("SOSGSGMP: the player in slot " + slot + " left frozen, but the engine refuses the freeze: " + refusal);
+			LOG.err("Polis: the player in slot " + slot + " left frozen, but the engine refuses the freeze: " + refusal);
 			return;
 		}
 		engine.freezeHuman(slot);
 		toSave.add(slot);
-		LOG.ln("SOSGSGMP: the player in slot " + slot + " left frozen; their human is frozen");
+		LOG.ln("Polis: the player in slot " + slot + " left frozen; their human is frozen");
 	}
 
 	/**
@@ -239,14 +239,14 @@ final class MpGone {
 			shownText = null;
 			VIEW.inters().fullScreen.deactivate();
 			setup.chat().notice("The connection to the host is back.");
-			LOG.ln("SOSGSGMP: the host is heard again");
+			LOG.ln("Polis: the host is heard again");
 			return false;
 		}
 		if (!hostLostShown && silent < Departures.LOST_MS)
 			return false;
 		if (!hostLostShown) {
 			hostLostShown = true;
-			LOG.ln("SOSGSGMP: the host is silent for " + silent / 1000 + " s");
+			LOG.ln("Polis: the host is silent for " + silent / 1000 + " s");
 		}
 		String text = "Lost the connection to the host: waiting, " + clock(silent) + ".\nThe game goes on when the host is"
 				+ " back. Leave the game: this PC leaves the session; the host can continue without you or return to the"
@@ -278,7 +278,7 @@ final class MpGone {
 			setup.leave();
 		game.endSession();
 		GAME.SPEED.speedSet(0);
-		LOG.ln("SOSGSGMP: left the session while the host was lost");
+		LOG.ln("Polis: left the session while the host was lost");
 		CORE.setCurrentState(Menu::make);
 	}
 
@@ -390,7 +390,7 @@ final class MpGone {
 			setup.leave();
 		game.endSession();
 		GAME.SPEED.speedSet(0);
-		LOG.ln("SOSGSGMP: the session ended: the host chose to return to the last save");
+		LOG.ln("Polis: the session ended: the host chose to return to the last save");
 		MpPrompt.show(setup.closedReason() + "\nThe session has ended.",
 				new GButt.ButtPanel("Main menu") {
 					@Override

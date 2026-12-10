@@ -11,7 +11,7 @@ import snake2d.util.gui.renderable.RENDEROBJ;
 import snake2d.util.sets.ArrayList;
 import sosdet.game.deal.DealBook;
 import sosdet.game.siege.AssaultTerms;
-import sosgsgmp.game.PlayerSieges;
+import polis.game.PlayerSieges;
 import util.data.INT;
 import util.gui.misc.GButt;
 import util.gui.misc.GText;
@@ -19,7 +19,7 @@ import util.gui.slider.GSliderInt;
 import util.gui.table.GScrollRows;
 
 /**
- * SOSGSGMP: the attacker's choice after its army reached another player's throne (spec §9; SOS-92 D): Sack, up to 80% of
+ * Polis: the attacker's choice after its army reached another player's throne (spec §9; SOS-92 D): Sack, up to 80% of
  * the defender's money and goods and of its people, each person moved, killed or freed; or Vassalage with a yearly
  * tribute. Eliminate isn't built yet. Unanswered, half the money and goods are taken after two minutes and no one is
  * removed; the window closes then on its own.

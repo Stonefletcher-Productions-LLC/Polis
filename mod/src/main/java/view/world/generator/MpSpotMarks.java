@@ -9,14 +9,14 @@ import snake2d.util.datatypes.RECTANGLE;
 import snake2d.util.sprite.SPRITE;
 import snake2d.util.sprite.text.Font;
 import snake2d.util.sprite.text.Str;
-import sosgsgmp.game.WorldSetupAdapter;
-import sosgsgmp.lobby.LobbySettings;
-import sosgsgmp.setup.FactionPick;
+import polis.game.WorldSetupAdapter;
+import polis.lobby.LobbySettings;
+import polis.setup.FactionPick;
 import view.subview.GameWindow;
 import world.map.regions.centre.WCentre;
 
 /**
- * SOSGSGMP: every player's spot on the setup's map (owner, 2026-11-26): a border six screen pixels wide in the banner's
+ * Polis: every player's spot on the setup's map (owner, 2026-11-26): a border six screen pixels wide in the banner's
  * foreground colour, edged in black on both sides, the banner inside it, and the faction's name over it in the small font
  * at twice its size, whatever the zoom. One drawing for the classic setup's Place Capital, a living world's settling and hot-join. It is
  * drawn from the side panel's render, once per frame, so it stays while the mouse is over the panel or the minimap:

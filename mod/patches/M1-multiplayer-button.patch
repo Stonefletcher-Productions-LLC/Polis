@@ -6,7 +6,7 @@ index 152020e..6049eda 100644
  		});
  		current.addDown(0, text);
  		
-+		current.addDown(8, MpMenu.button(menu)); // SOSGSGMP hook M1 (docs/hooks.md)
++		current.addDown(8, MpMenu.button(menu)); // Polis hook M1 (docs/hooks.md)
 +		
  		if (!menu.load.hasSaves()) {
  			text = new Button(UI.FONT().H1.getText(¤¤tutorial)) {

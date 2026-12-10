@@ -10,22 +10,22 @@ import java.nio.file.StandardOpenOption;
 import java.util.HashSet;
 import java.util.Set;
 
-import sosgsgmp.campaign.DataLayout;
-import sosgsgmp.game.DataFolders;
-import sosgsgmp.lobby.LobbyPrefs;
-import sosgsgmp.log.RecorderStream;
-import sosgsgmp.net.Message;
-import sosgsgmp.report.CrashCopies;
-import sosgsgmp.report.HsErr;
-import sosgsgmp.report.ReportOutbox;
-import sosgsgmp.report.ReportStore;
-import sosgsgmp.session.SetupSession;
+import polis.campaign.DataLayout;
+import polis.game.DataFolders;
+import polis.lobby.LobbyPrefs;
+import polis.log.RecorderStream;
+import polis.net.Message;
+import polis.report.CrashCopies;
+import polis.report.HsErr;
+import polis.report.ReportOutbox;
+import polis.report.ReportStore;
+import polis.session.SetupSession;
 
 /**
- * SOSGSGMP: reports (SOS-133). A joining PC sends the host, in the background, its playtest log and Steam log as they
+ * Polis: reports (SOS-133). A joining PC sends the host, in the background, its playtest log and Steam log as they
  * grow, the game's crash files and the JVM's {@code hs_err} files (SOS-246) of the last week it hasn't sent before, and
- * each campaign save with its record. The host keeps the saves in {@code %APPDATA%/songsofsyx/sosgsgmp/reports} and
- * everything else in {@code sosgsgmp/logs} (SOS-155), a folder per campaign and per player in each. {@code reports=false}
+ * each campaign save with its record. The host keeps the saves in {@code %APPDATA%/songsofsyx/polis/reports} and
+ * everything else in {@code polis/logs} (SOS-155), a folder per campaign and per player in each. {@code reports=false}
  * in a PC's lobby settings stops its sending.
  *
  * <p>A joining PC's last session whose game ended without the session's end (it died, session N3 of 2026-11-29) goes

@@ -1,1 +1,1 @@
-rootProject.name = "SOSGSGMP"
+rootProject.name = "Polis"

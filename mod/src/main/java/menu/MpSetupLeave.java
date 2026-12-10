@@ -4,12 +4,12 @@ import snake2d.CORE;
 import snake2d.util.gui.GuiSection;
 import snake2d.util.gui.renderable.RENDEROBJ;
 import snake2d.util.misc.ACTION;
-import sosgsgmp.session.SetupSession;
+import polis.session.SetupSession;
 import util.gui.misc.GButt;
 import view.main.VIEW;
 
 /**
- * SOSGSGMP: the setup's Leave button, the same on every setup screen and on the in-game setup panel. Every PC can leave: the host ends the setup for
+ * Polis: the setup's Leave button, the same on every setup screen and on the in-game setup panel. Every PC can leave: the host ends the setup for
  * everyone, a joining PC drops out of it. It closes the session and returns to the main menu the way vanilla's "quit
  * to menu" does (view/menu/IMenu.exit2Menu); {@code leaving} runs first, so the screen stops pumping the session.
  */

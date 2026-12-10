@@ -7,7 +7,7 @@ import snake2d.util.gui.renderable.RENDEROBJ;
 import util.gui.misc.GButt;
 
 /**
- * SOSGSGMP: a city view's message to this PC's player (spec §10, SOS-82): why a view didn't open or ended, or that the
+ * Polis: a city view's message to this PC's player (spec §10, SOS-82): why a view didn't open or ended, or that the
  * host is opening its view. A window, not vanilla's full-screen prompt: that one takes the game's time while it shows,
  * so this PC would stop stepping and, through the host's pace, every PC with it.
  */

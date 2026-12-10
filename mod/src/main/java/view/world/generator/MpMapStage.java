@@ -16,13 +16,13 @@ import snake2d.util.color.COLOR;
 import snake2d.util.gui.GuiSection;
 import snake2d.util.gui.renderable.RENDEROBJ;
 import snake2d.util.sprite.text.StringInputSprite;
-import sosgsgmp.lobby.LobbyPlayer;
-import sosgsgmp.lobby.LobbySettings;
-import sosgsgmp.game.MinimapAdapter;
-import sosgsgmp.session.SetupSession;
-import sosgsgmp.setup.MapOptions;
-import sosgsgmp.setup.MapStatus;
-import sosgsgmp.setup.MapStep;
+import polis.lobby.LobbyPlayer;
+import polis.lobby.LobbySettings;
+import polis.game.MinimapAdapter;
+import polis.session.SetupSession;
+import polis.setup.MapOptions;
+import polis.setup.MapStatus;
+import polis.setup.MapStep;
 import util.colors.GCOLOR;
 import util.data.INT.IntImp;
 import util.gui.misc.GButt;
@@ -33,7 +33,7 @@ import util.gui.slider.GSliderInt;
 import view.main.VIEW;
 
 /**
- * SOSGSGMP: the map step's panel (setup-map-step.md §2): the host's map options with Generate and Confirm, or the
+ * Polis: the map step's panel (setup-map-step.md §2): the host's map options with Generate and Confirm, or the
  * host's choices read-only on a joining PC, and every player's progress. It replaces the world generator's stages
  * right after the game is built, while the generator view keeps drawing the world map. It sits in the generator's
  * package because reset(), dummy, minimap and the stage flags are package-private (docs/hooks.md, note next to M1).
@@ -92,7 +92,7 @@ public final class MpMapStage {
 	 */
 	public static void takeOver(SetupSession setup, List<String> mapTypes, CORE_STATE.Constructor rebuild) {
 		if (!(VIEW.current() instanceof WorldViewGenerator g))
-			throw new IllegalStateException("SOSGSGMP: the new game shows " + VIEW.current() + ", not the world generator (Songs of Syx V71)");
+			throw new IllegalStateException("Polis: the new game shows " + VIEW.current() + ", not the world generator (Songs of Syx V71)");
 		g.reset();
 		new MinimapAdapter().zoomButtonsOnly(g.minimap);
 		// Spec §5 Titles: vanilla's titles stage never shows; the factions step has its own (MpFactionStage.titles).

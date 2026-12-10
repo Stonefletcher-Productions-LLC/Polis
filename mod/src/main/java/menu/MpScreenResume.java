@@ -17,19 +17,19 @@ import snake2d.util.gui.GuiSection;
 import snake2d.util.gui.clickable.CLICKABLE;
 import snake2d.util.gui.clickable.Scrollable;
 import snake2d.util.gui.renderable.RENDEROBJ;
-import sosgsgmp.campaign.Campaign;
-import sosgsgmp.campaign.CampaignRecord;
-import sosgsgmp.game.DataFolders;
-import sosgsgmp.game.SteamworksPort;
-import sosgsgmp.lobby.LobbySettings;
-import sosgsgmp.net.SteamNode;
-import sosgsgmp.session.HostedLobby;
+import polis.campaign.Campaign;
+import polis.campaign.CampaignRecord;
+import polis.game.DataFolders;
+import polis.game.SteamworksPort;
+import polis.lobby.LobbySettings;
+import polis.net.SteamNode;
+import polis.session.HostedLobby;
 import util.gui.misc.GText;
 import util.gui.table.GScrollable;
 import view.menu.MenuScreen;
 
 /**
- * SOSGSGMP: Load Saved Lobby (spec §11 Resuming, SOS-64): this PC's campaign saves, newest first, in a list that scrolls
+ * Polis: Load Saved Lobby (spec §11 Resuming, SOS-64): this PC's campaign saves, newest first, in a list that scrolls
  * as vanilla's load screen does (SOS-228). The host picks one and opens a lobby over IP or Steam with its name and port
  * from Create Lobby; only the campaign's players can join it. A co-op campaign (spec §5 Co-op) opens as co-op from
  * this PC's save of it, which anyone can join.

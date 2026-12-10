@@ -6,14 +6,14 @@ import java.nio.file.Files;
 
 import game.GAME;
 import snake2d.CORE;
-import sosgsgmp.campaign.CampaignRecord;
-import sosgsgmp.game.WorldSetupAdapter;
-import sosgsgmp.lobby.Refusal;
-import sosgsgmp.session.SetupSession;
-import sosgsgmp.setup.FactionPick;
+import polis.campaign.CampaignRecord;
+import polis.game.WorldSetupAdapter;
+import polis.lobby.Refusal;
+import polis.session.SetupSession;
+import polis.setup.FactionPick;
 
 /**
- * SOSGSGMP: hot-join in the game (SOS-190, docs/archive/hot-join-restart.md), once per frame.
+ * Polis: hot-join in the game (SOS-190, docs/archive/hot-join-restart.md), once per frame.
  *
  * <p>On the host, a PC that asks to join is answered in a popup; on Accept, a campaign save is made and sent to it as
  * the snapshot it picks its spot on; its pick is checked on the live world; then the founding save is made and every
@@ -192,7 +192,7 @@ final class MpHotJoin implements MpJoinAsk.Answer {
 		}
 		CampaignRecord record = MpSaves.store().find(setup.campaign().id(), d.number());
 		if (record == null)
-			throw new IllegalStateException("SOSGSGMP: the host has no record of its founding save " + d.number());
+			throw new IllegalStateException("Polis: the host has no record of its founding save " + d.number());
 		if (returning) {
 			String name = setup.joining();
 			SetupSession next = setup.restartRejoin(d.number(), rejoinFiles);
@@ -224,14 +224,14 @@ final class MpHotJoin implements MpJoinAsk.Answer {
 		restarted.update();
 		if (restarted.closed()) {
 			log.line("hot-join: the restart ended: " + restarted.closedReason());
-			throw new IllegalStateException("SOSGSGMP: the connection ended during the restart: " + restarted.closedReason());
+			throw new IllegalStateException("Polis: the connection ended during the restart: " + restarted.closedReason());
 		}
 		if (restarted.factions() == null || !restarted.factions().initialized())
 			return;
 		int number = restarted.restartInfo().number();
 		CampaignRecord record = MpSaves.store().find(restarted.campaign().id(), number);
 		if (record == null)
-			throw new IllegalStateException("SOSGSGMP: this PC has no copy of the founding save " + number);
+			throw new IllegalStateException("Polis: this PC has no copy of the founding save " + number);
 		SetupSession next = restarted;
 		restarted = null;
 		log.restarting();
@@ -268,7 +268,7 @@ final class MpHotJoin implements MpJoinAsk.Answer {
 		try {
 			return Files.readAllBytes(game.savePath(file));
 		} catch (IOException e) {
-			throw new UncheckedIOException("SOSGSGMP: can't read the campaign save " + file + " for a joining player", e);
+			throw new UncheckedIOException("Polis: can't read the campaign save " + file + " for a joining player", e);
 		}
 	}
 }

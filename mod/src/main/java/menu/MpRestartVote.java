@@ -2,14 +2,14 @@ package menu;
 
 import snake2d.util.gui.GUI_BOX;
 import sosdet.BattleKey;
-import sosgsgmp.game.EnginePlay;
-import sosgsgmp.net.Message;
-import sosgsgmp.session.SetupSession;
+import polis.game.EnginePlay;
+import polis.net.Message;
+import polis.session.SetupSession;
 import util.gui.misc.GBox;
 import util.gui.misc.GButt;
 
 /**
- * SOSGSGMP: a battle's restart by vote (spec §8, SOS-231). A player calls it with the battle's own Restart or the panel's
+ * Polis: a battle's restart by vote (spec §8, SOS-231). A player calls it with the battle's own Restart or the panel's
  * Restart battle; the host asks every player with a window, Yes or No, and counts. Passed, the host's engine restarts
  * the battle on every PC that runs it, at one step. The chat tells every player each step. Once per frame from
  * {@link MpPlay}, between steps.

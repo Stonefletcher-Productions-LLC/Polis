@@ -8,18 +8,18 @@ import java.util.Locale;
 import game.GAME;
 import game.save.GameLoader;
 import snake2d.CORE_STATE;
-import sosgsgmp.campaign.Campaign;
-import sosgsgmp.campaign.CampaignRecord;
-import sosgsgmp.game.EnginePlay;
-import sosgsgmp.game.WorldSetupAdapter;
-import sosgsgmp.lobby.LobbyPlayer;
-import sosgsgmp.net.Message;
-import sosgsgmp.session.SetupSession;
-import sosgsgmp.setup.FactionPick;
-import sosgsgmp.setup.FactionStep;
+import polis.campaign.Campaign;
+import polis.campaign.CampaignRecord;
+import polis.game.EnginePlay;
+import polis.game.WorldSetupAdapter;
+import polis.lobby.LobbyPlayer;
+import polis.net.Message;
+import polis.session.SetupSession;
+import polis.setup.FactionPick;
+import polis.setup.FactionStep;
 
 /**
- * SOSGSGMP: loads the world the host built, on every PC, the host too (setup-factions-step.md §3, step 5). Vanilla's
+ * Polis: loads the world the host built, on every PC, the host too (setup-factions-step.md §3, step 5). Vanilla's
  * GameLoader runs inside an engine session started as SOSDET's rig starts an own-city run, so every PC loads the same
  * world; the session holds at step 0. Then every PC's human is set (PC number = slot), a joining PC makes its own city
  * at its capital (the save holds the host's), and this PC reports its world hash. The session reaches the loaded game
@@ -140,7 +140,7 @@ public final class MpWorldLoad implements CORE_STATE.Constructor {
 		if (rejoin) {
 			byte[] files = setup.rejoinFiles();
 			if (files == null)
-				throw new IllegalStateException("SOSGSGMP: a rejoin's restart without the host's rejoin files");
+				throw new IllegalStateException("Polis: a rejoin's restart without the host's rejoin files");
 			long r = System.nanoTime();
 			game.rejoin(files, restart.rejoinSlot());
 			log.line(String.format(Locale.ROOT, "rejoin: the host's world (%d bytes) loaded and slot %d thawed in %.1f s",
@@ -230,7 +230,7 @@ public final class MpWorldLoad implements CORE_STATE.Constructor {
 		for (int i = 0; i < slots.length; i++) {
 			slots[i] = setup.factions().slotOf(players.get(i).id());
 			if (slots[i] < 0)
-				throw new IllegalStateException("SOSGSGMP: " + players.get(i).name() + " has no slot in the world");
+				throw new IllegalStateException("Polis: " + players.get(i).name() + " has no slot in the world");
 		}
 		return slots;
 	}
@@ -240,6 +240,6 @@ public final class MpWorldLoad implements CORE_STATE.Constructor {
 		for (FactionStep.PlayerPick p : f.table())
 			if (p.playerId() == setup.localPlayerId() && p.pick().hasLocation())
 				return p.pick();
-		throw new IllegalStateException("SOSGSGMP: the host's table has no location for this PC");
+		throw new IllegalStateException("Polis: the host's table has no location for this PC");
 	}
 }

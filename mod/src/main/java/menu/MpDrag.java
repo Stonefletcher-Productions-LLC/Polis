@@ -5,7 +5,7 @@ import snake2d.MButt;
 import snake2d.util.gui.GuiSection;
 import util.gui.panel.GPanel;
 
-/** SOSGSGMP: dragging a window in the running game by its title bar, keeping the whole of it on the screen. */
+/** Polis: dragging a window in the running game by its title bar, keeping the whole of it on the screen. */
 final class MpDrag {
 
 	private boolean dragging;

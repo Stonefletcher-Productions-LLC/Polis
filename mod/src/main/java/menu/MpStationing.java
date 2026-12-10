@@ -4,7 +4,7 @@ import game.faction.FACTIONS;
 import snake2d.util.datatypes.DIR;
 import snake2d.util.gui.GUI_BOX;
 import snake2d.util.gui.GuiSection;
-import sosgsgmp.game.PlayerStations;
+import polis.game.PlayerStations;
 import util.gui.misc.GBox;
 import util.gui.misc.GButt;
 import util.gui.misc.GStat;
@@ -14,7 +14,7 @@ import world.army.AD;
 import world.entity.army.WArmy;
 
 /**
- * SOSGSGMP: the Armies tab of another player's window (spec §9; SOS-233, ADR 0011). Above, this PC's player's armies
+ * Polis: the Armies tab of another player's window (spec §9; SOS-233, ADR 0011). Above, this PC's player's armies
  * near that player's capital, each with Station or Call back, and once stationed Give command or Take command back
  * (owner, 2026-11-19: the host then commands its soldiers in their city); below, that player's armies stationed at this
  * PC's player's capital, each with Send away and Supply. The engine keeps every stationed army as world state; the buttons

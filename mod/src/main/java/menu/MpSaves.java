@@ -6,22 +6,22 @@ import init.settings.S;
 import snake2d.CORE;
 import sosdet.SaveWrite;
 import sosdet.View;
-import sosgsgmp.campaign.AutosaveClock;
-import sosgsgmp.campaign.Campaign;
-import sosgsgmp.campaign.CampaignRecord;
-import sosgsgmp.campaign.CampaignStore;
-import sosgsgmp.campaign.SaveOrder;
-import sosgsgmp.game.DataFolders;
-import sosgsgmp.game.EnginePlay;
-import sosgsgmp.game.WorldSetupAdapter;
-import sosgsgmp.lobby.LobbySettings;
-import sosgsgmp.log.Recorder;
-import sosgsgmp.session.Pauses;
-import sosgsgmp.session.SetupSession;
-import sosgsgmp.session.ViewRequests;
+import polis.campaign.AutosaveClock;
+import polis.campaign.Campaign;
+import polis.campaign.CampaignRecord;
+import polis.campaign.CampaignStore;
+import polis.campaign.SaveOrder;
+import polis.game.DataFolders;
+import polis.game.EnginePlay;
+import polis.game.WorldSetupAdapter;
+import polis.lobby.LobbySettings;
+import polis.log.Recorder;
+import polis.session.Pauses;
+import polis.session.SetupSession;
+import polis.session.ViewRequests;
 
 /**
- * SOSGSGMP: campaign saves in the running game (spec §11 Saving, SOS-64; docs/archive/campaign-saves.md). The host orders a
+ * Polis: campaign saves in the running game (spec §11 Saving, SOS-64; docs/archive/campaign-saves.md). The host orders a
  * save from the panel's button or on its autosave interval; every PC, the host too, holds at the order's step, saves
  * its own game there and plays on once its state is taken (its file, the campaign record and its report follow once the
  * file is written); a save that ends the session or freezes a player, and the save before a battle, hold until every PC has
@@ -238,7 +238,7 @@ final class MpSaves {
 
 	private void order(CampaignRecord.Kind kind, boolean exit, int quitter, long step) {
 		if (saveRefusal() != null)
-			throw new IllegalStateException("SOSGSGMP: a campaign save can't start now");
+			throw new IllegalStateException("Polis: a campaign save can't start now");
 		Campaign c = setup.campaign();
 		int keep = kind == CampaignRecord.Kind.AUTO ? Math.max(1, S.get().autoSaveFiles.get()) : 0;
 		setup.orderSave(new SaveOrder(store.nextNumber(c.id()), step, kind, keep, c, exit, quitter));

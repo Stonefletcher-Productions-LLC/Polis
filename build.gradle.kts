@@ -1,7 +1,7 @@
-// SOSGSGMP build (SOS-49).
+// Polis build (SOS-49).
 //
 // Reads the game from SOS_GAME_DIR and never copies game files into the
-// repository. Output: build/mod/SOSGSGMP, a Songs of Syx mod folder whose jar
+// repository. Output: build/mod/Polis, a Songs of Syx mod folder whose jar
 // holds the mod's classes and the game classes compiled from the mod's hooks
 // (mod/patches, listed in docs/hooks.md). The launcher puts a mod's script jar
 // ahead of SongsOfSyx.jar, so those classes replace the game's own; the engine
@@ -35,7 +35,7 @@ val pinnedGameJarSha256 = "fe0137c05408e5ee9e31f06fc44fe37a5d4372d9c985b280f0852
 
 fun gameDir(): File {
     val path = providers.environmentVariable("SOS_GAME_DIR").orNull
-        ?: throw GradleException("SOSGSGMP: set SOS_GAME_DIR to the Songs of Syx folder (the one that holds SongsOfSyx.jar)")
+        ?: throw GradleException("Polis: set SOS_GAME_DIR to the Songs of Syx folder (the one that holds SongsOfSyx.jar)")
     return file(path)
 }
 
@@ -46,10 +46,10 @@ val verifyGameJar by tasks.registering {
     description = "Checks that SOS_GAME_DIR holds the pinned game build."
     doLast {
         val jar = gameJar()
-        if (!jar.isFile) throw GradleException("SOSGSGMP: no SongsOfSyx.jar in $jar")
+        if (!jar.isFile) throw GradleException("Polis: no SongsOfSyx.jar in $jar")
         val sha = MessageDigest.getInstance("SHA-256").digest(jar.readBytes()).joinToString("") { "%02x".format(it) }
         if (sha != pinnedGameJarSha256) {
-            throw GradleException("SOSGSGMP: $jar is not Songs of Syx V71 build 71.44 (SHA-256 $sha, expected $pinnedGameJarSha256)")
+            throw GradleException("Polis: $jar is not Songs of Syx V71 build 71.44 (SHA-256 $sha, expected $pinnedGameJarSha256)")
         }
     }
 }
@@ -71,7 +71,7 @@ val verifyEngineJar by tasks.registering {
     doLast {
         val jar = engineJar()
         if (!jar.isFile) {
-            throw GradleException("SOSGSGMP: no SOSDET jar at $jar; build SOSDET first (gradlew.bat assemble there), or set SOSDET_DIR")
+            throw GradleException("Polis: no SOSDET jar at $jar; build SOSDET first (gradlew.bat assemble there), or set SOSDET_DIR")
         }
     }
 }
@@ -113,7 +113,7 @@ fun touchedFiles(patch: File): List<String> = patch.readLines()
     .filter { it.startsWith("+++ ") }
     .map { line ->
         val path = line.removePrefix("+++ ").substringBefore('\t').trim()
-        if (!path.startsWith("b/")) throw GradleException("SOSGSGMP: ${patch.name}: '$path' needs an a/ b/ path relative to the game source")
+        if (!path.startsWith("b/")) throw GradleException("Polis: ${patch.name}: '$path' needs an a/ b/ path relative to the game source")
         path.removePrefix("b/")
     }
 
@@ -130,9 +130,9 @@ val applyPatches by tasks.registering {
         val owner = sortedMapOf<String, String>()
         for (patch in patchFiles()) {
             for (path in touchedFiles(patch)) {
-                owner.put(path, patch.name)?.let { throw GradleException("SOSGSGMP: $path is changed by both $it and ${patch.name}") }
+                owner.put(path, patch.name)?.let { throw GradleException("Polis: $path is changed by both $it and ${patch.name}") }
                 val from = src.resolve(path)
-                if (!from.isFile) throw GradleException("SOSGSGMP: ${patch.name} changes $path, which is not in the game source $src")
+                if (!from.isFile) throw GradleException("Polis: ${patch.name} changes $path, which is not in the game source $src")
                 from.copyTo(dest.resolve(path))
             }
         }
@@ -144,11 +144,11 @@ val applyPatches by tasks.registering {
             builder.environment()["GIT_CEILING_DIRECTORIES"] = dest.parentFile.absolutePath
             val process = builder.start()
             val output = process.inputStream.bufferedReader().readText()
-            if (process.waitFor() != 0) throw GradleException("SOSGSGMP: ${patch.name} no longer applies to the game source:\n$output")
+            if (process.waitFor() != 0) throw GradleException("Polis: ${patch.name} no longer applies to the game source:\n$output")
         }
         for ((path, patch) in owner) {
             if (dest.resolve(path).readBytes().contentEquals(src.resolve(path).readBytes())) {
-                throw GradleException("SOSGSGMP: $patch left $path unchanged; it did not apply")
+                throw GradleException("Polis: $patch left $path unchanged; it did not apply")
             }
         }
     }
@@ -169,7 +169,7 @@ fun ecj(release: String, classpath: List<File>, sources: List<File>, dest: File)
         val out = PrintWriter(log)
         val ok = compile.invoke(null, args.toTypedArray(), out, out, null) as Boolean
         out.flush()
-        if (!ok) throw GradleException("SOSGSGMP: ECJ failed at --release $release:\n$log")
+        if (!ok) throw GradleException("Polis: ECJ failed at --release $release:\n$log")
     }
 }
 
@@ -202,24 +202,24 @@ val compileGamePatches by tasks.registering {
 // ---------------------------------------------------------------- the mod
 
 /**
- * Mod classes live in package sosgsgmp; the adapter classes that need package-private game members sit in the game's
+ * Mod classes live in package polis; the adapter classes that need package-private game members sit in the game's
  * packages, named Mp*: menu (the lobby screens), view/world/generator (the map step's panel) and view/sett/ui/minimap.
  */
-fun isModClass(path: String) = path.startsWith("sosgsgmp/") || path.startsWith("menu/Mp") || path.startsWith("view/world/generator/Mp") ||
+fun isModClass(path: String) = path.startsWith("polis/") || path.startsWith("menu/Mp") || path.startsWith("view/world/generator/Mp") ||
     path.startsWith("view/sett/ui/minimap/Mp")
 
 tasks.jar {
     description = "The mod's script jar: mod classes plus the game classes compiled from the hooks."
     dependsOn(compileGamePatches)
-    archiveFileName.set("SOSGSGMP.jar")
+    archiveFileName.set("Polis.jar")
     from(gamePatchClassesDir)
     manifest {
-        attributes("Implementation-Title" to "SOSGSGMP", "Implementation-Version" to project.version)
+        attributes("Implementation-Title" to "Polis", "Implementation-Version" to project.version)
     }
     doFirst {
         sourceSets.main.get().output.classesDirs.forEach { dir ->
             classesUnder(dir).keys.filterNot(::isModClass).takeIf { it.isNotEmpty() }?.let {
-                throw GradleException("SOSGSGMP: mod classes outside sosgsgmp/, menu/Mp* and view/world/generator/Mp*: $it")
+                throw GradleException("Polis: mod classes outside polis/, menu/Mp* and view/world/generator/Mp*: $it")
             }
         }
     }
@@ -234,7 +234,7 @@ val checkJar by tasks.registering {
         ZipFile(tasks.jar.get().archiveFile.get().asFile).use { jar ->
             val wrong = jar.entries().asSequence().map { it.name }
                 .filter { it.endsWith(".class") && !isModClass(it) && it !in hooked }.toList()
-            if (wrong.isNotEmpty()) throw GradleException("SOSGSGMP: unexpected classes in the mod jar: $wrong")
+            if (wrong.isNotEmpty()) throw GradleException("Polis: unexpected classes in the mod jar: $wrong")
         }
     }
 }
@@ -253,19 +253,19 @@ val modInfo by tasks.registering {
         file.get().asFile.writeText(
             """
             VERSION: "$version",
-            NAME: "SOS GSG MP",
-            DESC: "Multiplayer for Songs of Syx V71: each player runs their own city on one shared world map. Needs SOSDET.",
-            AUTHOR: "FighterX2500",
-            INFO: "https://github.com/FighterX2500/SOSGSGMP",
+            NAME: "Polis",
+            DESC: "Co-op for Songs of Syx V71: two to eight players run one settlement together, tick for tick. Needs SOSDET.",
+            AUTHOR: "Stonefletcher Productions",
+            INFO: "https://github.com/Stonefletcher-Productions-LLC/Polis",
             """.trimIndent() + "\n")
     }
 }
 
-val modDir = layout.buildDirectory.dir("mod/SOSGSGMP")
+val modDir = layout.buildDirectory.dir("mod/Polis")
 
 val assembleMod by tasks.registering(Sync::class) {
     group = "build"
-    description = "Assembles the mod folder build/mod/SOSGSGMP (_Info.txt, V71/script/SOSGSGMP.jar)."
+    description = "Assembles the mod folder build/mod/Polis (_Info.txt, V71/script/Polis.jar)."
     from(modInfo)
     from(tasks.jar) { into("V71/script") }
     into(modDir)
@@ -282,19 +282,19 @@ tasks.test {
 // ---------------------------------------------------------------- dev install
 
 fun installedModDir(): File {
-    val appData = providers.environmentVariable("APPDATA").orNull ?: throw GradleException("SOSGSGMP: APPDATA is not set")
-    return file(appData).resolve("songsofsyx/mods/SOSGSGMP")
+    val appData = providers.environmentVariable("APPDATA").orNull ?: throw GradleException("Polis: APPDATA is not set")
+    return file(appData).resolve("songsofsyx/mods/Polis")
 }
 
 val installMod by tasks.registering(Sync::class) {
     group = "dev"
-    description = "Copies the mod to %APPDATA%\\songsofsyx\\mods\\SOSGSGMP. Enable it in the game's launcher."
+    description = "Copies the mod to %APPDATA%\\songsofsyx\\mods\\Polis. Enable it in the game's launcher."
     from(assembleMod)
     into({ installedModDir() })
 }
 
 val uninstallMod by tasks.registering(Delete::class) {
     group = "dev"
-    description = "Removes the mod from %APPDATA%\\songsofsyx\\mods\\SOSGSGMP."
+    description = "Removes the mod from %APPDATA%\\songsofsyx\\mods\\Polis."
     delete({ installedModDir() })
 }
