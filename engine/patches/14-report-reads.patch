@@ -1,0 +1,1188 @@
+diff -ru -U2 a/game/boosting/BValue.java b/game/boosting/BValue.java
+--- a/game/boosting/BValue.java	2026-03-23 09:37:16.000000000 +0500
++++ b/game/boosting/BValue.java	2026-11-22 01:14:14.401892800 +0500
+@@ -33,9 +33,14 @@
+ 		if (f == null)
+ 			return 0;
+ 		if (f instanceof FactionNPC) {
++			Faction other = sosdet.Hooks.battleArmy1Human(f);
++			if (other != null)
++				return sosdet.Hooks.army1Boost(this); // SOSDET: army 1 of a battle between two humans is the other human's, with its reported values (SOS-83)
+ 			return vGet((FactionNPC) f);
+ 		}
+-		return vGet(FACTIONS.player());
++		if (sosdet.Hooks.battleAlly(f))
++			return sosdet.Hooks.ownerBoost(this, f.index()); // SOSDET: an ally in a battle between humans, with its report at Engage (SOS-118)
++		return sosdet.Hooks.reportRead() ? sosdet.Hooks.reportBoost(this, f) : vGet((Player) f); // SOSDET: the world part reads the city's report (ADR 0005); each human its own (ADR 0004)
+ 	}
+ 	
+ 	public class BValueNone implements BValue {
+@@ -180,17 +185,17 @@
+ 
+ 		@Override
+ 		public double vGet(Induvidual indu) {
+-			return vGet(indu.faction());
++			return vGet(sosdet.Hooks.boostFaction(indu)); // SOSDET: the division's own human (SOS-118)
+ 		}
+ 
+ 		@Override
+ 		public double vGet(Div div) {
+-			return vGet(div.faction());
++			return vGet(sosdet.Hooks.boostFaction(div)); // SOSDET: the division's own human (SOS-118)
+ 		}
+ 
+ 		@Override
+ 		public double vGet(HCLASS_RACE reg) {
+-			return vGet(FACTIONS.player());
++			return vGet((Faction) FACTIONS.player()); // SOSDET: the Faction overload, which reads the report in the world part (SOS-46)
+ 		}
+ 
+ 		@Override
+@@ -212,17 +217,17 @@
+ 
+ 		@Override
+ 		public default double vGet(Induvidual indu) {
+-			return vGet(indu.faction());
++			return vGet(sosdet.Hooks.boostFaction(indu)); // SOSDET: the division's own human (SOS-118)
+ 		}
+ 
+ 		@Override
+ 		public default double vGet(Div div) {
+-			return vGet(div.faction());
++			return vGet(sosdet.Hooks.boostFaction(div)); // SOSDET: the division's own human (SOS-118)
+ 		}
+ 
+ 		@Override
+ 		public default double vGet(HCLASS_RACE reg) {
+-			return vGet(FACTIONS.player());
++			return vGet((Faction) FACTIONS.player()); // SOSDET: the Faction overload, which reads the report in the world part (SOS-46)
+ 		}
+ 
+ 
+@@ -279,11 +284,21 @@
+ 		@Override
+ 		public double vGet(Div div) {
+ 			
++			if (sosdet.Hooks.allyOf(div) >= 0)
++				return sosdet.Hooks.ownerBoostClP(this, sosdet.Hooks.allyOf(div)); // SOSDET: an ally's city, from its report (SOS-118)
++			Faction other = sosdet.Hooks.battleArmy1Human(div.faction());
++			if (other != null)
++				return sosdet.Hooks.army1BoostClP(this); // SOSDET: the other human's city, from its report (SOS-83)
+ 			return vGet(HCLASS_RACE.clP(div.race(), HCLASSES.CITIZEN()));
+ 		}
+ 		
+ 		@Override
+ 		public double vGet(Induvidual indu) {
++			if (sosdet.Hooks.allyOf(indu) >= 0)
++				return sosdet.Hooks.ownerBoostClP(this, sosdet.Hooks.allyOf(indu)); // SOSDET: an ally's city, from its report (SOS-118)
++			Faction other = sosdet.Hooks.battleArmy1Human(indu.faction());
++			if (other != null)
++				return sosdet.Hooks.army1BoostClP(this); // SOSDET: the other human's city, from its report (SOS-83)
+ 			return vGet(indu.popCL());
+ 		}
+ 		
+diff -ru -U2 a/game/event/actions/_BOOST.java b/game/event/actions/_BOOST.java
+--- a/game/event/actions/_BOOST.java	2026-03-20 08:41:54.000000000 +0500
++++ b/game/event/actions/_BOOST.java	2026-11-22 01:14:14.401892800 +0500
+@@ -290,9 +290,9 @@
+ 		}
+ 		
+ 		private void cache() {
+-			if (upI == GAME.updateI())
++			if (upI == sosdet.Hooks.partKey(GAME.updateI())) // SOSDET: the world part's values are its own (B6)
+ 				return;
+-			upI = GAME.updateI();
++			upI = sosdet.Hooks.partKey(GAME.updateI());
+ 			player = def;
+ 			indu = def;
+ 			reg = def;
+@@ -339,7 +339,7 @@
+ 		
+ 		private boolean isActive(ClusterEntry e) {
+ 			if (e.imp.choice == null)
+-				return GAME.EVENT().current() == e.imp.parent;
++				return sosdet.Hooks.reportRead() ? sosdet.Hooks.reportI(sosdet.report.Field.EVENT_CURRENT, 0) == e.imp.parent.allIndex + 1 : GAME.EVENT().current() == e.imp.parent; // SOSDET: the world part reads the city's report (B6, ADR 0005)
+ 			return false;
+ 		}
+ 		
+@@ -376,7 +376,7 @@
+ 		public double vGet(Div div) {
+ 			if (div.army().faction() == FACTIONS.player()) {
+ 				cache();
+-				return player + STATS.EVENT().stat().div().getD(div)*this.indu;
++				return player + (sosdet.Hooks.reportRead() ? sosdet.Hooks.reportD(sosdet.report.Field.EVENT_DIV, div.indexArmy()) : STATS.EVENT().stat().div().getD(div))*this.indu; // SOSDET: the world part reads the city's report (B6, ADR 0005)
+ 			}
+ 			return def;
+ 		}
+@@ -384,7 +384,7 @@
+ 		@Override
+ 		public double vGet(HCLASS_RACE popTime) {
+ 			cache();
+-			return player + STATS.EVENT().stat().data(popTime.cl).getD(popTime.race)*this.indu;
++			return player + (sosdet.Hooks.reportRead() ? sosdet.Hooks.reportD(sosdet.report.Field.EVENT_CLASS_RACE, popTime.cl == null ? 0 : popTime.cl.index() + 1, popTime.race == null ? 0 : popTime.race.index() + 1) : STATS.EVENT().stat().data(popTime.cl).getD(popTime.race))*this.indu; // SOSDET: the world part reads the city's report (B6, ADR 0005)
+ 		}
+ 
+ 		@Override
+diff -ru -U2 a/game/event/actions/_BOOST_PERM.java b/game/event/actions/_BOOST_PERM.java
+--- a/game/event/actions/_BOOST_PERM.java	2026-01-31 09:04:10.000000000 +0500
++++ b/game/event/actions/_BOOST_PERM.java	2026-11-22 01:14:14.401892800 +0500
+@@ -75,7 +75,7 @@
+ 		}
+ 
+ 		@Override
+-		public void exe(Event e, EContext data) {
++		public void exe(Event e, EContext data) { if (sosdet.Hooks.eventAction(this, e, data)) return; // SOSDET: a scripted event's world action runs in the world part when the city's report arrives (B6, ADR 0005)
+ 			
+ 			if (player) {
+ 				GAME.BOOST().factions.set(FACTIONS.player(), spec, true);
+diff -ru -U2 a/game/event/actions/_BOOST_PERM_REMOVE.java b/game/event/actions/_BOOST_PERM_REMOVE.java
+--- a/game/event/actions/_BOOST_PERM_REMOVE.java	2026-01-31 09:04:10.000000000 +0500
++++ b/game/event/actions/_BOOST_PERM_REMOVE.java	2026-11-22 01:14:14.402892200 +0500
+@@ -56,7 +56,7 @@
+ 		}
+ 
+ 		@Override
+-		public void exe(Event e, EContext data) {
++		public void exe(Event e, EContext data) { if (sosdet.Hooks.eventAction(this, e, data)) return; // SOSDET: a scripted event's world action runs in the world part when the city's report arrives (B6, ADR 0005)
+ 		
+ 			if (keys != null) {
+ 				KeyMap<ArrayListGrower<TmpBoostSpec>> map = new KeyMap<ArrayListGrower<TmpBoostSpec>>();
+diff -ru -U2 a/game/event/actions/_INVASION.java b/game/event/actions/_INVASION.java
+--- a/game/event/actions/_INVASION.java	2025-09-12 16:09:04.000000000 +0500
++++ b/game/event/actions/_INVASION.java	2026-11-22 01:14:14.402892200 +0500
+@@ -50,12 +50,12 @@
+ 		}
+ 
+ 		@Override
+-		public void exe(Event event, EContext data) {
++		public void exe(Event event, EContext data) { if (sosdet.Hooks.eventAction(this, event, data)) return; // SOSDET: a scripted event's world action runs in the world part when the city's report arrives (B6, ADR 0005)
+ 			if (race == null)
+ 				return;
+ 			
+ 			double pow = 0;
+-			LIST<RaidRegion> vv = GAME.raiders().entry.entryRegions();
++			LIST<RaidRegion> vv = GAME.raiders().entry().entryRegions();
+ 			if (vv.size() > 0) {
+ 				pow = Double.MAX_VALUE;
+ 				for (RaidRegion reg : vv) {
+@@ -70,7 +70,7 @@
+ 			Raider rr = new Raider(race, pow);
+ 			rr.text.set(rr, true);
+ 			
+-			GAME.raiders().current.raid(rr, "" + Str.TMP.clear().add(¤¤arrive).insert(0, rr.name));
++			GAME.raiders().current().raid(rr, "" + Str.TMP.clear().add(¤¤arrive).insert(0, rr.name));
+ 		}
+ 		
+ 	}
+diff -ru -U2 a/game/event/actions/_OPINION.java b/game/event/actions/_OPINION.java
+--- a/game/event/actions/_OPINION.java	2026-03-25 10:31:18.000000000 +0500
++++ b/game/event/actions/_OPINION.java	2026-11-22 01:14:14.402892200 +0500
+@@ -69,7 +69,7 @@
+ 		}
+ 
+ 		@Override
+-		public void exe(Event e, EContext data) {
++		public void exe(Event e, EContext data) { if (sosdet.Hooks.eventAction(this, e, data)) return; // SOSDET: a scripted event's world action runs in the world part when the city's report arrives (B6, ADR 0005)
+ 		
+ 			for (FactionNPC f : FACTIONS.NPCs()) {
+ 				for (Royalty r : f.court().all()) {
+diff -ru -U2 a/game/event/actions/_OPINION_CLEAR.java b/game/event/actions/_OPINION_CLEAR.java
+--- a/game/event/actions/_OPINION_CLEAR.java	2026-03-25 10:31:18.000000000 +0500
++++ b/game/event/actions/_OPINION_CLEAR.java	2026-11-22 01:14:14.403886600 +0500
+@@ -40,7 +40,7 @@
+ 		}
+ 
+ 		@Override
+-		public void exe(Event e, EContext data) {
++		public void exe(Event e, EContext data) { if (sosdet.Hooks.eventAction(this, e, data)) return; // SOSDET: a scripted event's world action runs in the world part when the city's report arrives (B6, ADR 0005)
+ 		
+ 			KeyMap<ArrayListGrower<SuperSpecImp<Royalty>>> map = new KeyMap<ArrayListGrower<SuperSpecImp<Royalty>>>();
+ 			
+diff -ru -U2 a/game/event/actions/_REGION_POP.java b/game/event/actions/_REGION_POP.java
+--- a/game/event/actions/_REGION_POP.java	2025-05-16 07:52:10.000000000 +0500
++++ b/game/event/actions/_REGION_POP.java	2026-11-22 01:14:14.403886600 +0500
+@@ -67,7 +67,7 @@
+ 		
+ 
+ 		@Override
+-		public void exe(Event event, EContext data) {
++		public void exe(Event event, EContext data) { if (sosdet.Hooks.eventAction(this, event, data)) return; // SOSDET: a scripted event's world action runs in the world part when the city's report arrives (B6, ADR 0005)
+ 
+ 			
+ 			for (Region reg : WORLD.REGIONS().active()) {
+diff -ru -U2 a/game/event/engine/EContext.java b/game/event/engine/EContext.java
+--- a/game/event/engine/EContext.java	2026-06-17 10:48:04.000000000 +0500
++++ b/game/event/engine/EContext.java	2026-11-22 01:14:14.403886600 +0500
+@@ -566,22 +566,22 @@
+ 
+ 		@Override
+ 		void markSet(Region t, int id) {
+-			RD.event().mark.set(t, id);
++			if (!sosdet.Hooks.eventMarkSet(sosdet.Hooks.EVENT_REGION, sosdet.Hooks.EVENT_MARK, t.index(), id, RD.event().mark.get(t))) RD.event().mark.set(t, id); // SOSDET: a scripted event's world mark travels in the city's next report (B6, ADR 0005)
+ 		}
+ 
+ 		@Override
+ 		int markGet(Region t) {
+-			return RD.event().mark.get(t);
++			return sosdet.Hooks.eventMarkGet(sosdet.Hooks.EVENT_REGION, sosdet.Hooks.EVENT_MARK, t.index(), RD.event().mark.get(t)); // SOSDET: a scripted event's world mark travels in the city's next report (B6, ADR 0005)
+ 		}
+ 		
+ 		@Override
+ 		boolean eventGet(Region t) {
+-			return RD.event().ii.get(t) == 1;
++			return sosdet.Hooks.eventMarkGet(sosdet.Hooks.EVENT_REGION, sosdet.Hooks.EVENT_FLAG, t.index(), RD.event().ii.get(t)) == 1; // SOSDET: a scripted event's world mark travels in the city's next report (B6, ADR 0005)
+ 		}
+ 
+ 		@Override
+ 		void eventSet(Region t, int b) {
+-			RD.event().ii.set(t, b);
++			if (!sosdet.Hooks.eventMarkSet(sosdet.Hooks.EVENT_REGION, sosdet.Hooks.EVENT_FLAG, t.index(), b, RD.event().ii.get(t))) RD.event().ii.set(t, b); // SOSDET: a scripted event's world mark travels in the city's next report (B6, ADR 0005)
+ 		}
+ 
+ 		@Override
+@@ -648,23 +648,23 @@
+ 
+ 		@Override
+ 		void markSet(Faction t, int id) {
+-			t.eventMark = (short) id;
++			if (!sosdet.Hooks.eventMarkSet(sosdet.Hooks.EVENT_FACTION, sosdet.Hooks.EVENT_MARK, t.index(), id, t.eventMark)) t.eventMark = (short) id; // SOSDET: a scripted event's world mark travels in the city's next report (B6, ADR 0005)
+ 		}
+ 
+ 		@Override
+ 		int markGet(Faction t) {
+-			return t.eventMark;
++			return sosdet.Hooks.eventMarkGet(sosdet.Hooks.EVENT_FACTION, sosdet.Hooks.EVENT_MARK, t.index(), t.eventMark); // SOSDET: a scripted event's world mark travels in the city's next report (B6, ADR 0005)
+ 		}
+ 
+ 		@Override
+ 		void eventSet(Faction t, int b) {
+-			t.eventSet(b == 1);
++			if (!sosdet.Hooks.eventMarkSet(sosdet.Hooks.EVENT_FACTION, sosdet.Hooks.EVENT_FLAG, t.index(), b, t.event() ? 1 : 0)) t.eventSet(b == 1); // SOSDET: a scripted event's world mark travels in the city's next report (B6, ADR 0005)
+ 			
+ 		}
+ 		
+ 		@Override
+ 		boolean eventGet(Faction t) {
+-			return t.event();
++			return sosdet.Hooks.eventMarkGet(sosdet.Hooks.EVENT_FACTION, sosdet.Hooks.EVENT_FLAG, t.index(), t.event() ? 1 : 0) == 1; // SOSDET: a scripted event's world mark travels in the city's next report (B6, ADR 0005)
+ 		}
+ 
+ 		@Override
+@@ -698,7 +698,7 @@
+ 		
+ 		@Override
+ 		public Royalty first() {
+-			if (i1 < 0)
++			if (i1 < 0 || !(FACTIONS.all().get(i1) instanceof FactionNPC)) // SOSDET: a human that is not this one is no NPC (ADR 0004)
+ 				return null;
+ 			FactionNPC f = (FactionNPC) FACTIONS.all().get(i1);
+ 			if (ii1 < f.court().all().size())
+@@ -708,7 +708,7 @@
+ 
+ 		@Override
+ 		public Royalty second() {
+-			if (i2 < 0)
++			if (i2 < 0 || !(FACTIONS.all().get(i2) instanceof FactionNPC)) // SOSDET: a human that is not this one is no NPC (ADR 0004)
+ 				return null;
+ 			FactionNPC f = (FactionNPC) FACTIONS.all().get(i2);
+ 			if (ii2 < f.court().all().size())
+@@ -788,24 +788,24 @@
+ 
+ 		@Override
+ 		void markSet(Royalty t, int id) {
+-			t.eventMark = (short) id;
++			if (!sosdet.Hooks.eventMarkSet(sosdet.Hooks.EVENT_ROYAL, sosdet.Hooks.EVENT_MARK, t.court.faction.index() * NPCCourt.MAX + t.successionI(), id, t.eventMark)) t.eventMark = (short) id; // SOSDET: a scripted event's world mark travels in the city's next report (B6, ADR 0005)
+ 			
+ 		}
+ 
+ 		@Override
+ 		int markGet(Royalty t) {
+-			return t.eventMark;
++			return sosdet.Hooks.eventMarkGet(sosdet.Hooks.EVENT_ROYAL, sosdet.Hooks.EVENT_MARK, t.court.faction.index() * NPCCourt.MAX + t.successionI(), t.eventMark); // SOSDET: a scripted event's world mark travels in the city's next report (B6, ADR 0005)
+ 		}
+ 
+ 		@Override
+ 		void eventSet(Royalty t, int b) {
+-			t.eventSet(b==1);
++			if (!sosdet.Hooks.eventMarkSet(sosdet.Hooks.EVENT_ROYAL, sosdet.Hooks.EVENT_FLAG, t.court.faction.index() * NPCCourt.MAX + t.successionI(), b, t.event() ? 1 : 0)) t.eventSet(b==1); // SOSDET: a scripted event's world mark travels in the city's next report (B6, ADR 0005)
+ 			
+ 		}
+ 		
+ 		@Override
+ 		boolean eventGet(Royalty t) {
+-			return t.event();
++			return sosdet.Hooks.eventMarkGet(sosdet.Hooks.EVENT_ROYAL, sosdet.Hooks.EVENT_FLAG, t.court.faction.index() * NPCCourt.MAX + t.successionI(), t.event() ? 1 : 0) == 1; // SOSDET: a scripted event's world mark travels in the city's next report (B6, ADR 0005)
+ 		}
+ 
+ 		@Override
+diff -ru -U2 a/game/faction/player/PCredits.java b/game/faction/player/PCredits.java
+--- a/game/faction/player/PCredits.java	2026-06-03 12:16:02.000000000 +0500
++++ b/game/faction/player/PCredits.java	2026-11-22 01:14:14.404890900 +0500
+@@ -47,16 +47,17 @@
+ 	public PCredits() {
+ 		super(history, TIME.days());
+ 		
+-		GVALUES.FACTION.pushI("CREDITS_YEARLY_TURNOVER", ¤¤turnover, UI.icons().s.money, new VV(yearly.TURNOVER));
+-		GVALUES.FACTION.pushI("CREDITS_YEARLY_PROFITS", ¤¤profits, UI.icons().s.money, new VV(yearly.PROFITS));
+-		GVALUES.FACTION.pushI("CREDITS_YEARLY_LOSSES", ¤¤losses, UI.icons().s.money, new VV(yearly.LOSSES));
++		GVALUES.FACTION.pushI("CREDITS_YEARLY_TURNOVER", ¤¤turnover, UI.icons().s.money, new VV(c -> c.yearly.TURNOVER));
++		GVALUES.FACTION.pushI("CREDITS_YEARLY_PROFITS", ¤¤profits, UI.icons().s.money, new VV(c -> c.yearly.PROFITS));
++		GVALUES.FACTION.pushI("CREDITS_YEARLY_LOSSES", ¤¤losses, UI.icons().s.money, new VV(c -> c.yearly.LOSSES));
+ 		
+ 		for (CTYPE t : CTYPE.values()) {
+ 			CredHistory h = new CredHistory(t, 48, TIME.days());
++			int ti = t.ordinal(); // SOSDET: each human's own history (ADR 0004)
+ 			all.add(h);
+-			GVALUES.FACTION.pushI("CREDITS_YEARLY_TURNOVER_" + t.toString(), ¤¤turnover + " (" + t.name() + ")", UI.icons().s.money, new VV(h.yearly.TURNOVER));
+-			GVALUES.FACTION.pushI("CREDITS_YEARLY_PROFITS_" + t.toString(), ¤¤profits + " (" + t.name() + ")", UI.icons().s.money, new VV(h.yearly.PROFITS));
+-			GVALUES.FACTION.pushI("CREDITS_YEARLY_LOSSES_" + t.toString(), ¤¤losses + " (" + t.name() + ")", UI.icons().s.money, new VV(h.yearly.LOSSES));
++			GVALUES.FACTION.pushI("CREDITS_YEARLY_TURNOVER_" + t.toString(), ¤¤turnover + " (" + t.name() + ")", UI.icons().s.money, new VV(c -> c.all.get(ti).yearly.TURNOVER));
++			GVALUES.FACTION.pushI("CREDITS_YEARLY_PROFITS_" + t.toString(), ¤¤profits + " (" + t.name() + ")", UI.icons().s.money, new VV(c -> c.all.get(ti).yearly.PROFITS));
++			GVALUES.FACTION.pushI("CREDITS_YEARLY_LOSSES_" + t.toString(), ¤¤losses + " (" + t.name() + ")", UI.icons().s.money, new VV(c -> c.all.get(ti).yearly.LOSSES));
+ 			
+ 		}
+ 		
+@@ -72,16 +73,16 @@
+ 
+ 	private class VV implements INT_O<Faction>{
+ 
+-		private final HistoryInt ii;
++		private final java.util.function.Function<PCredits, HistoryInt> ii; // SOSDET: read on the human asked (ADR 0004)
+ 		
+-		VV(HistoryInt ii){
++		VV(java.util.function.Function<PCredits, HistoryInt> ii){
+ 			this.ii = ii;
+ 		}
+ 		
+ 		@Override
+ 		public int get(Faction t) {
+-			if (t == FACTIONS.player())
+-				return ii.get();
++			if (t instanceof Player) // SOSDET: every human, each its own (ADR 0004)
++				return ii.apply(((Player) t).credits()).get();
+ 			return 0;
+ 		}
+ 
+@@ -115,7 +116,7 @@
+ //	}
+ 
+ 	@Override
+-	public void inc(double amount, CTYPE t) {
++	public void inc(double amount, CTYPE t) { if (sosdet.Hooks.credits(this, amount, t)) return; // SOSDET: in the world part, a transaction for the step's city tail (ADR 0005)
+ 		if (amount < 0)
+ 			all.get(t.ordinal()).OUT.inc((int) -amount);
+ 		else
+@@ -123,7 +124,7 @@
+ 	}
+ 
+ 	@Override
+-	public void inc(double amount, CTYPE t, TRADABLE res, int resAm) {
++	public void inc(double amount, CTYPE t, TRADABLE res, int resAm) { if (sosdet.Hooks.credits(this, amount, t, res, resAm)) return; // SOSDET: in the world part, a transaction for the step's city tail (ADR 0005)
+ 		inc(amount, t);
+ 		if (t == CTYPE.TRADE) {
+ 			FACTIONS.player().trade.trade(amount, res, resAm);
+@@ -171,6 +172,20 @@
+ 		super.clear();
+ 	}
+ 	
++	@Override
++	public double credits() {
++		if (sosdet.Hooks.reportRead()) // SOSDET: the world part reads the city's report (ADR 0005)
++			return sosdet.Hooks.reportCredits(this); // SOSDET: the treasury's own human's report (ADR 0004)
++		return super.credits();
++	}
++	
++	@Override
++	public double getD() {
++		if (sosdet.Hooks.reportRead()) // SOSDET: the world part reads the city's report (ADR 0005)
++			return sosdet.Hooks.reportCredits(this); // SOSDET: the treasury's own human's report (ADR 0004)
++		return super.getD();
++	}
++	
+ 	public LIST<CredHistory> all(){
+ 		return all;
+ 	}
+diff -ru -U2 a/game/faction/royalty/opinion/OpsOther.java b/game/faction/royalty/opinion/OpsOther.java
+--- a/game/faction/royalty/opinion/OpsOther.java	2026-05-13 08:36:34.000000000 +0500
++++ b/game/faction/royalty/opinion/OpsOther.java	2026-11-22 01:14:14.404890900 +0500
+@@ -138,7 +138,7 @@
+ 			public double pget(Royalty roy) {
+ 				double c = 0;
+ 				Race ra = roy.induvidual.race();
+-				c += STATS.MULTIPLIERS().PROSECUTION.value(HCLASSES.CITIZEN(), ra, 0);
++				c += sosdet.Hooks.reportRead() ? sosdet.Hooks.reportD(sosdet.report.Field.PROSECUTION, ra.index()) : STATS.MULTIPLIERS().PROSECUTION.value(HCLASSES.CITIZEN(), ra, 0); // SOSDET: the world part reads the city's report (ADR 0005)
+ 				c += 20*POP.tot(HCLASSES.SLAVE(),ra)/(1+POP.tot(null, null));
+ 				RDRace rr = RD.RACE(ra);
+ 				if (rr != null) {
+@@ -147,7 +147,7 @@
+ 					c += RD.RACES().edicts.massacre.realm(rr).getD(FACTIONS.player());
+ 				}
+ 				
+-				if (!TOURISM.permit(ra)) {
++				if (!(sosdet.Hooks.reportRead() ? sosdet.Hooks.reportB(sosdet.report.Field.TOURISM_PERMIT, ra.index()) : TOURISM.permit(ra))) { // SOSDET: the world part reads the city's report (ADR 0005)
+ 					c += 0.1;
+ 				}
+ 				
+diff -ru -U2 a/game/faction/royalty/opinion/OpsStance.java b/game/faction/royalty/opinion/OpsStance.java
+--- a/game/faction/royalty/opinion/OpsStance.java	2026-06-24 16:26:36.000000000 +0500
++++ b/game/faction/royalty/opinion/OpsStance.java	2026-11-22 01:14:14.404890900 +0500
+@@ -153,7 +153,7 @@
+ 			}
+ 			@Override
+ 			public double pget(Royalty roy) {
+-				double d = AD.stats().mercy().getD(FACTIONS.player());
++				double d = sosdet.Hooks.reportRead() ? sosdet.Hooks.reportD(sosdet.report.Field.MERCY, 0) : AD.stats().mercy().getD(FACTIONS.player()); // SOSDET: the world part reads the city's report (ADR 0005)
+ 				if (d > 0)
+ 					return CLAMP.d(d, 0, 1);
+ 				return 0;
+@@ -173,7 +173,7 @@
+ 
+ 			@Override
+ 			public double pget(Royalty roy) {
+-				double d = -AD.stats().mercy().getD(FACTIONS.player());
++				double d = -(sosdet.Hooks.reportRead() ? sosdet.Hooks.reportD(sosdet.report.Field.MERCY, 0) : AD.stats().mercy().getD(FACTIONS.player())); // SOSDET: the world part reads the city's report (ADR 0005)
+ 				if (d > 0)
+ 					return CLAMP.d(d, 0, 1);
+ 				return 0;
+@@ -215,9 +215,11 @@
+ 			public void siege(Faction attacker, Region reg) {
+ 				if (reg.faction() instanceof FactionNPC) {
+ 					FactionNPC ff = (FactionNPC) reg.faction();
+-					if (DIP.VASSAL().is(ff)) {
++					if (DIP.overlord(ff) instanceof game.faction.player.Player) { // SOSDET: the vassal of any human, that human's opinion (SOS-46 M3)
++						int sosdetBefore = sosdet.Hooks.currentHumanSwap(DIP.overlord(ff));
+ 						Royalty r = ff.court().king().roy();
+ 						vassal.value.incD(r, 0.25);
++						sosdet.Hooks.currentHumanSwap(sosdetBefore);
+ 					}
+ 				}
+ 				
+@@ -231,18 +233,20 @@
+ 
+ 			@Override
+ 			public void battle(Faction a, boolean victory, int losses, int kills, Faction against) {
+-				if (a != FACTIONS.player())
++				if (!(a instanceof game.faction.player.Player)) // SOSDET: any human's battle, that human's opinion (SOS-46 M3)
+ 					return;
+ 				if (!(against instanceof FactionNPC))
+ 					return;
++				int sosdetBefore = sosdet.Hooks.currentHumanSwap(a);
+ 				FactionNPC f = (FactionNPC) against;
+ 				for (Faction o : DIP.WAR().all(f)) {
+-					if (o != FACTIONS.player()) {
++					if (o instanceof FactionNPC) { // SOSDET: a human that is not this one is no NPC (ADR 0004)
+ 						Royalty r = ((FactionNPC)o).court().king().roy();
+ 						joint.value.incD(r, (double)kills/AD.men(null).faction(f));
+ 					}
+ 					
+ 				}
++				sosdet.Hooks.currentHumanSwap(sosdetBefore);
+ 				
+ 			}
+ 
+@@ -270,6 +274,8 @@
+ 		if (dp > 0) {
+ 			return dp;
+ 		}
++		if (newStance == DIP.WAR() && sosdet.Hooks.warIsFree(npc, old == DIP.NEUTRAL())) // SOSDET: a war on an NPC that broke its treaties with this human costs no betrayal (SOS-227)
++			return 0;
+ 		
+ 		if (newStance == DIP.WAR()) {
+ 			dp*= 2;
+@@ -310,6 +316,7 @@
+ 		}
+ 		
+ 		newStance.set(npc);
++		sosdet.Hooks.stanceMadeByHuman(npc); // SOSDET: the human's own change, never a break by the NPC (SOS-227)
+ 		
+ 		
+ 
+@@ -336,7 +343,8 @@
+ 	private void signPeace() {
+ 		
+ 		for (Faction f : DIP.WAR().all(FACTIONS.player())) {
+-			ROPINION.setOpinionValue((FactionNPC)f, peace, 0.5);
++			if (f instanceof FactionNPC) // SOSDET: a human that is not this one is no NPC (ADR 0004)
++				ROPINION.setOpinionValue((FactionNPC)f, peace, 0.5);
+ 		}
+ 
+ 	}
+@@ -353,7 +361,7 @@
+ 	
+ 	public void tresPass(FactionNPC f, double time) {
+ 		
+-		if (DIP.get(f).ally)
++		if (sosdet.Hooks.noTrespass(DIP.get(f))) // SOSDET: colleagues and vassals too, not only allies (SOS-141)
+ 			return;
+ 		
+ 		double inc = 0.1 + time*TIME.secondsPerDayI();
+diff -ru -U2 a/game/faction/trade/TradeManager.java b/game/faction/trade/TradeManager.java
+--- a/game/faction/trade/TradeManager.java	2026-06-04 09:04:14.000000000 +0500
++++ b/game/faction/trade/TradeManager.java	2026-11-22 01:14:14.413829900 +0500
+@@ -50,6 +50,9 @@
+ 			return 0;//playerTarif((FactionNPC) seller, res, amount);
+ 		}
+ 		
++		if (!(buyer instanceof FactionNPC)) // SOSDET: a human that is not this one is no NPC (ADR 0004)
++			return 0;
++		
+ 		if (seller == FACTIONS.player()) {
+ 			return playerTarif((FactionNPC) buyer, res, amount);
+ 		}
+@@ -86,7 +89,7 @@
+ 
+ 		
+ 		if (f == FACTIONS.player() || f2 == FACTIONS.player()) {
+-			return distance / RD.DIST().bProximityToll.get(HCLASSES.CITIZEN().get(null));
++			return distance / (sosdet.Hooks.reportRead() ? sosdet.Hooks.reportD(sosdet.report.Field.PROXIMITY_TOLL, 0) : RD.DIST().bProximityToll.get(HCLASSES.CITIZEN().get(null))); // SOSDET: the world part reads the city's report (ADR 0005)
+ 		}else {
+ 			return distance / 4.0;
+ 		}
+@@ -111,6 +114,7 @@
+ 				if (factionI == FACTIONS.MAX()/2 || factionI == 0) {
+ 					
+ 					if (iteration == 0) {
++						sosdetOtherHumans(true); // SOSDET: every other human's sales first, each as itself (SOS-46)
+ 						sellPlayer();
+ 					}
+ 					if (shipper.partners() > 0) {
+@@ -121,6 +125,8 @@
+ 					return;
+ 				}
+ 				if (factionI == FACTIONS.MAX()/2+1 || factionI == 1) {
++					if (iteration == 0)
++						sosdetOtherHumans(false); // SOSDET: every other human's purchases first, each as itself (SOS-46)
+ 					pbuy(FACTIONS.player(), iteration);
+ 					return;
+ 				}
+@@ -134,6 +140,8 @@
+ 					return;
+ 				
+ 				Faction buyer = FACTIONS.getByIndex(factionI);
++				if (buyer instanceof game.faction.player.Player) // SOSDET: a human trades in the first human's units, as itself (SOS-46)
++					return;
+ 				pbuy(buyer, iteration);
+ 				
+ 			}
+@@ -190,6 +198,30 @@
+ 		
+ 	}
+ 	
++	// SOSDET: each human after the first sells or buys as the first does, with itself the current human, so the reads and
++	// transactions are its own. Its whole round runs at once, so the one shipper (saved mid-round) is left to the first
++	// human's round, which follows (SOS-46)
++	private void sosdetOtherHumans(boolean sell) {
++		for (int h : sosdet.Hooks.humanSlots()) {
++			Faction p = FACTIONS.getByIndex(h);
++			if (h == 0 || !p.isActive() || p.capitolRegion() == null || sosdet.Hooks.dormant(h)) // SOSDET: a frozen human neither sells nor buys (SOS-240)
++				continue;
++			int was = sosdet.Hooks.currentHumanSwap(h);
++			if (sell)
++				sellPlayer();
++			else
++				buy(p);
++			while (shipper.hasNextPartner()) {
++				Partner pa = shipper.popNextPartner();
++				if (sell)
++					ship(pa.faction(), p, pa, true);
++				else
++					ship(p, pa.faction(), pa, true);
++			}
++			sosdet.Hooks.currentHumanSwap(was);
++		}
++	}
++	
+ 	void buy(Faction buyer) {
+ 
+ 		shipper.init(buyer);
+diff -ru -U2 a/game/raiding/Raider.java b/game/raiding/Raider.java
+--- a/game/raiding/Raider.java	2026-04-09 19:01:40.000000000 +0500
++++ b/game/raiding/Raider.java	2026-11-22 01:14:14.405883500 +0500
+@@ -95,15 +95,15 @@
+ 	}
+ 
+ 	public boolean hasInterrest() {
+-		if (!SETT.ROOMS().BARRACKS.get(0).reqs.passes(FACTIONS.player()))
++		if (!(sosdet.Hooks.reportRead() ? sosdet.Hooks.reportB(sosdet.report.Field.BARRACKS_UNLOCKED, 0) : SETT.ROOMS().BARRACKS.get(0).reqs.passes(FACTIONS.player()))) // SOSDET: the world part reads the city's report (ADR 0005)
+ 			return false;
+-		if ( STATS.POP().POP.data(null).get(null) < 200)
++		if ((sosdet.Hooks.reportRead() ? sosdet.Hooks.reportI(sosdet.report.Field.POP_TOTAL, 0) : STATS.POP().POP.data(null).get(null)) < 200) // SOSDET: the world part reads the city's report (ADR 0005)
+ 			return false;
+-		return GAME.raiders().util.ransomCurrent() > worth;
++		return GAME.raiders().util().ransomCurrent() > worth;
+ 	}
+ 	
+ 	public boolean isScared() {
+-		return army.power < GAME.raiders().util.weakestRegionPow() || army.power < GAME.raiders().util.playerPow();
++		return army.power < GAME.raiders().util().weakestRegionPow() || army.power < GAME.raiders().util().playerPow();
+ 	}
+ 	
+ 
+diff -ru -U2 a/init/type/HCLASS_RACE.java b/init/type/HCLASS_RACE.java
+--- a/init/type/HCLASS_RACE.java	2026-03-07 08:24:40.000000000 +0500
++++ b/init/type/HCLASS_RACE.java	2026-11-22 01:14:14.405883500 +0500
+@@ -105,7 +105,7 @@
+ 	
+ 	@Override
+ 	public double boostableValue(BValue v) {
+-		return v.vGet(this);
++		return this == clP() && sosdet.Hooks.reportRead() ? sosdet.Hooks.reportBoostClP(v) : v.vGet(this); // SOSDET: the world part reads the city's report: the royals' opinion and trust of the player read the player's people here (ADR 0005)
+ 	}
+ 	
+ 	@Override
+diff -ru -U2 a/init/value/GValuesInit.java b/init/value/GValuesInit.java
+--- a/init/value/GValuesInit.java	2026-03-25 14:53:10.000000000 +0500
++++ b/init/value/GValuesInit.java	2026-11-22 01:14:14.406848500 +0500
+@@ -3,7 +3,6 @@
+ import game.GAME;
+ import game.boosting.BOOSTING;
+ import game.boosting.Boostable;
+-import game.faction.FACTIONS;
+ import game.faction.FResources.RTYPE;
+ import game.faction.Faction;
+ import game.faction.diplomacy.DIP;
+@@ -92,7 +91,7 @@
+ 
+ 				@Override
+ 				public double getD(Region t) {
+-					return t.faction() == null ? 0 : v.d.getD(t.faction());
++					return t.faction() == null ? 0 : sosdet.Hooks.reportValue(v, t.faction()); // SOSDET: the world part reads the city's report (ADR 0005)
+ 				}
+ 				
+ 			};
+@@ -197,7 +196,7 @@
+ 		V.push("IS_PLAYER", "Is Player", UI.icons().s.question, new BOOLEANO<Faction>() {
+ 			@Override
+ 			public boolean is(Faction t) {
+-				return t == FACTIONS.player();
++				return t instanceof game.faction.player.Player; // SOSDET: every human is a player (SOS-46)
+ 			}
+ 			
+ 		});
+diff -ru -U2 a/init/value/Locker.java b/init/value/Locker.java
+--- a/init/value/Locker.java	2025-09-12 10:46:16.000000000 +0500
++++ b/init/value/Locker.java	2026-11-22 01:14:14.406848500 +0500
+@@ -55,7 +55,7 @@
+ 		
+ 		@Override
+ 		public boolean inUnlocked(T t) {
+-			return comp.passes(getter.d.getD(t), value);
++			return comp.passes(sosdet.Hooks.reportValue(getter, t), value); // SOSDET: the world part reads the city's report (ADR 0005)
+ 		}
+ 		
+ 		@Override
+@@ -117,7 +117,7 @@
+ 
+ 		@Override
+ 		public double progress(T t) {
+-			return comp.progress(getter.d.getD(t), value	);
++			return comp.progress(sosdet.Hooks.reportValue(getter, t), value	); // SOSDET: the world part reads the city's report (ADR 0005)
+ 		}
+ 
+ 	}
+diff -ru -U2 a/init/value/Lockers.java b/init/value/Lockers.java
+--- a/init/value/Lockers.java	2025-09-12 16:09:02.000000000 +0500
++++ b/init/value/Lockers.java	2026-11-22 01:14:14.406848500 +0500
+@@ -47,7 +47,7 @@
+ 
+ 				@Override
+ 				public boolean inUnlocked(T t) {
+-					return v.getD(t) >= 1;
++					return sosdet.Hooks.reportUnlock(this, v, t) >= 1; // SOSDET: the world part reads the city's report (ADR 0005, SOS-32)
+ 				}
+ 				
+ 				@Override
+@@ -57,7 +57,7 @@
+ 				
+ 				@Override
+ 				public double progress(T t) {
+-					return v.getD(t);
++					return sosdet.Hooks.reportUnlock(this, v, t); // SOSDET: the world part reads the city's report (ADR 0005, SOS-32)
+ 				}
+ 				
+ 			};
+diff -ru -U2 a/settlement/battle/invasion/Invador.java b/settlement/battle/invasion/Invador.java
+--- a/settlement/battle/invasion/Invador.java	2026-05-29 20:35:38.000000000 +0500
++++ b/settlement/battle/invasion/Invador.java	2026-11-22 01:14:14.406848500 +0500
+@@ -88,15 +88,15 @@
+ 			
+ 			@Override
+ 			public void change(Faction faction, Faction other, DipStance old, DipStance nn) {
+-				if (old == DIP.WAR() && nn != DIP.WAR()) {
++				if (old == DIP.WAR() && nn != DIP.WAR() && !sosdet.Hooks.warEnded(this, faction, other, old, nn)) { // SOSDET: the city tail calls off the invasions (C6, ADR 0005)
+ 					FactionNPC o = null;
+ 					if (faction == FACTIONS.player()) {
+-						o = (FactionNPC) other;
++						o = other instanceof FactionNPC ? (FactionNPC) other : null; // SOSDET: a human that is not this one is no NPC (ADR 0004)
+ 					}else {
+-						o = (FactionNPC) faction;
++						o = faction instanceof FactionNPC ? (FactionNPC) faction : null; // SOSDET: a human that is not this one is no NPC (ADR 0004)
+ 					}
+ 					for (int i = 0; i < active.size(); i++) {
+-						if (active.get(i).spec.fi == o.index()) {
++						if (o != null && active.get(i).spec.fi == o.index()) {
+ 							cancel(active.get(i).spec.ref);
+ 						}
+ 					}
+@@ -199,12 +199,12 @@
+ 			return -1;
+ 		}
+ 		
+-		spec.ref = ref;
+-		ref ++;
++		if (!sosdet.Hooks.invasionArrives(spec)) spec.ref = sosdet.Hooks.reportRead() ? sosdet.Hooks.invasionRef() : ref; // SOSDET: the world part gives the ref, the city tail starts the invasion (C6, ADR 0005)
++		if (sosdet.Hooks.invade(spec, a)) { for (InvasionListener l : InvasionListener.all) l.register(a, sosdet.Hooks.worldInvasionRef(spec.ref + 1)); return sosdet.Hooks.worldInvasionRef(spec.ref); } ref = spec.ref + 1; // SOSDET: the world names it by its human (C14, SOS-46); as vanilla, the listeners get the ref after it
+ 		
+ 		active.add(new Invasion(spec));
+ 		
+-		for (InvasionListener l : InvasionListener.all) {
++		if (!sosdet.Hooks.invasionArrives(spec)) for (InvasionListener l : InvasionListener.all) { // SOSDET: the world part told them (C6)
+ 			l.register(a, ref);
+ 		}
+ 		
+@@ -259,10 +259,12 @@
+ 	}
+ 	
+ 	public boolean invading() {
+-		return active.size() > 0;
++		return sosdet.Hooks.reportRead() ? sosdet.Hooks.reportB(sosdet.report.Field.INVADING, 0) : active.size() > 0; // SOSDET: the world part reads the city's report (ADR 0005)
+ 	}
+ 	
+ 	public double invadingPower() {
++		if (sosdet.Hooks.reportRead()) // SOSDET: the world part reads the city's report (ADR 0005)
++			return sosdet.Hooks.reportD(sosdet.report.Field.INVADING_POWER, 0);
+ 		double p = 0;
+ 		for (Invasion i : active) {
+ 			p += i.spec.power;
+@@ -278,7 +280,7 @@
+ 		}
+ 		return false;
+ 	}
+-	
++	public static void tell(int kind, int lossed, int kills, int ref) { for (InvasionListener l : InvasionListener.all) { if (kind == sosdet.Hooks.TELL_VICTORY) l.victory(lossed, kills, ref); else if (kind == sosdet.Hooks.TELL_DEFEAT) l.defeat(lossed, kills, ref); else l.weirdness(ref); } } // SOSDET: the world part tells the invasion listeners (B4, ADR 0005)
+ 	@Override
+ 	protected void save(FilePutter file) {
+ 		file.i(active.size());
+@@ -330,7 +332,7 @@
+ 		return null;
+ 	}
+ 
+-	public void cancel(int ref) {
++	public void cancel(int ref) { if (sosdet.Hooks.invasionCancel(ref)) return; // SOSDET: the city tail calls it off (C6, ADR 0005)
+ 		for (Invasion i : active) {
+ 			if (i.spec.ref == ref) {
+ 				active.removeOrdered(i);
+diff -ru -U2 a/settlement/entry/EntryPoints.java b/settlement/entry/EntryPoints.java
+--- a/settlement/entry/EntryPoints.java	2026-02-03 11:48:06.000000000 +0500
++++ b/settlement/entry/EntryPoints.java	2026-11-22 01:14:14.407879600 +0500
+@@ -344,6 +344,8 @@
+ 	
+ 	
+ 	public boolean hasAny() {
++		if (sosdet.Hooks.reportRead()) // SOSDET: the world part reads the city's report (ADR 0005)
++			return sosdet.Hooks.reportB(sosdet.report.Field.ENTRY_POINTS, 0);
+ 		return reachable.size() > 0;
+ 	}
+ 	
+diff -ru -U2 a/settlement/entry/Immigration.java b/settlement/entry/Immigration.java
+--- a/settlement/entry/Immigration.java	2026-06-08 09:34:02.000000000 +0500
++++ b/settlement/entry/Immigration.java	2026-11-22 01:14:14.407879600 +0500
+@@ -199,6 +199,7 @@
+ 	
+ 	
+ 	public void setHigher(Race race, int am) {
++		if (sosdet.Hooks.immigrantsHigher(race, am)) return; // SOSDET: in the world part, a transaction for the haven's human's city (SOS-46)
+ 		imms[race.index].timer = Math.max(imms[race.index].timer, am);
+ 	}
+ 	
+@@ -241,7 +242,7 @@
+ 
+ 	private static final class Immigrator implements SAVABLE{
+ 
+-		private static double rate = 1.0/(TIME.secondsPerDay());
++		private final double rate = 1.0/(TIME.secondsPerDay()); // SOSDET: per instance, made in the game: a shipped class's static would read TIME at the main menu
+ 		
+ 		private final Race race;
+ 		private int autoAdmit = 0;
+diff -ru -U2 a/settlement/entry/SENTRY.java b/settlement/entry/SENTRY.java
+--- a/settlement/entry/SENTRY.java	2026-05-24 09:27:36.000000000 +0500
++++ b/settlement/entry/SENTRY.java	2026-11-22 01:14:14.407879600 +0500
+@@ -99,6 +99,8 @@
+ 	}
+ 	
+ 	public boolean isClosed() {
++		if (sosdet.Hooks.reportRead()) // SOSDET: the world part reads the city's report (ADR 0005)
++			return sosdet.Hooks.reportB(sosdet.report.Field.ENTRY_CLOSED, 0);
+ 		return updater.isClosed() || SETT.INVADOR().invading();
+ 	}
+ 	
+diff -ru -U2 a/settlement/stats/colls/StatsWork.java b/settlement/stats/colls/StatsWork.java
+--- a/settlement/stats/colls/StatsWork.java	2026-06-17 10:48:04.000000000 +0500
++++ b/settlement/stats/colls/StatsWork.java	2026-11-22 01:14:14.408846400 +0500
+@@ -875,7 +875,7 @@
+ 		
+ 		public boolean shoudRetire(Induvidual i) {
+ 			int oa = STATS.POP().age.lifespan(i);
+-			double oldAge = oa * (0.4 + 0.6*(1.0-RETIREMENT_AGE.decree().getD(i.clas(), i.race())));
++			double oldAge = oa * (0.4 + 0.6*(1.0-(sosdet.Hooks.reportRead() ? sosdet.Hooks.reportD(sosdet.report.Field.RETIREMENT, i.clas().index()+1, i.race().index()+1) : RETIREMENT_AGE.decree().getD(i.clas(), i.race())))); // SOSDET: the world part reads the city's report (ADR 0005)
+ 			return STATS.POP().age.DAYS.get(i) >= oldAge;
+ 		}
+ 		
+diff -ru -U2 a/settlement/stats/POP.java b/settlement/stats/POP.java
+--- a/settlement/stats/POP.java	2026-06-18 08:35:38.000000000 +0500
++++ b/settlement/stats/POP.java	2026-11-22 01:14:14.408846400 +0500
+@@ -23,6 +23,8 @@
+ 	}
+ 	
+ 	public static int physical(HCLASS c, Race r) {
++		if (sosdet.Hooks.reportRead()) // SOSDET: the world part reads the city's report (ADR 0005)
++			return sosdet.Hooks.reportI(sosdet.report.Field.PHYSICAL, c == null ? 0 : c.index()+1, r == null ? 0 : r.index()+1);
+ 		int pop = pop(c, r);
+ 		if (c == null || c == HCLASSES.CITIZEN()) {
+ 			pop += STATS.POP().pop(r, HTYPES.CHILD());
+@@ -49,6 +51,8 @@
+ 	
+ 	public static int next(HCLASS c, Race r) {
+ 		int pop = tot(c, r);
++		if (sosdet.Hooks.reportRead()) // SOSDET: the world part reads the city's report (ADR 0005)
++			return pop + sosdet.Hooks.reportI(sosdet.report.Field.NEXT_EXTRA, c == null ? 0 : c.index()+1, r == null ? 0 : r.index()+1);
+ 		if (c == null || c == HCLASSES.CITIZEN()) {
+ 			pop += STATS.POP().POP.type().get(HTYPE_RACE.get(r, HTYPES.PARENT()));
+ 			pop += SETT.ENTRY().onTheirWay(r, HTYPES.SUBJECT());
+diff -ru -U2 a/settlement/stats/relation/StatsRelations.java b/settlement/stats/relation/StatsRelations.java
+--- a/settlement/stats/relation/StatsRelations.java	2026-06-17 10:48:04.000000000 +0500
++++ b/settlement/stats/relation/StatsRelations.java	2026-11-22 01:14:14.408846400 +0500
+@@ -413,7 +413,7 @@
+ 		}
+ 	}
+ 	
+-	public void setDeath(Induvidual i, CAUSE_LEAVE causel) {
++	public void setDeath(Induvidual i, CAUSE_LEAVE causel) { if (sosdet.Hooks.relDeath(i, causel)) return; // SOSDET: in the world part, a transaction for the step's city tail (ADR 0005)
+ 		int ref = createReference(i);
+ 		if (ref == 0)
+ 			return;
+@@ -434,7 +434,7 @@
+ 		
+ 	}
+ 	
+-	public void setSoldier(Induvidual i, int storedId) {
++	public void setSoldier(Induvidual i, int storedId) { if (sosdet.Hooks.relSoldier(i, storedId)) return; // SOSDET: in the world part, a transaction for the step's city tail (ADR 0005)
+ 		
+ 		int ref = createReference(i);
+ 		if (ref == 0)
+@@ -444,7 +444,7 @@
+ 		b_id.set(ref, storedId);
+ 	}
+ 	
+-	public void setHumanoid(Humanoid h) {
++	public void setHumanoid(Humanoid h) { if (sosdet.Hooks.relHumanoid(h)) return; // SOSDET: in the world part, a transaction for the step's city tail (ADR 0005)
+ 		
+ 		int ref = createReference(h.indu());
+ 		if (ref == 0)
+diff -ru -U2 a/world/army/ADStats.java b/world/army/ADStats.java
+--- a/world/army/ADStats.java	2026-06-25 10:46:44.000000000 +0500
++++ b/world/army/ADStats.java	2026-11-22 01:14:14.408846400 +0500
+@@ -206,12 +206,12 @@
+ 		};
+ 	}
+ 	
+-	public void report(Faction a, boolean victory, int losses, int kills) {
++	public void report(Faction a, boolean victory, int losses, int kills) { if (sosdet.Hooks.battleStats(a, victory, losses, kills)) return; // SOSDET: a battle in the city reaches the world in the next report (B4, ADR 0005)
+ 		ADStats.this.kills.f.inc(a, kills);
+ 		ADStats.this.losses.f.inc(a, losses);
+ 		double men = 1+AD.men(null).faction(a) + losses;
+ 		if (a == FACTIONS.player())
+-			men += STATS.BATTLE().DIV.stat().data().get(null);
++			men += sosdet.Hooks.reportRead() ? sosdet.Hooks.reportI(sosdet.report.Field.CITY_SOLDIERS, 0) : STATS.BATTLE().DIV.stat().data().get(null); // SOSDET: the world part reads the city's report (ADR 0005)
+ 		
+ 		if (victory) {
+ 			double d = 0.25*(double)kills/men;
+diff -ru -U2 a/world/army/ADSupply.java b/world/army/ADSupply.java
+--- a/world/army/ADSupply.java	2026-01-13 10:16:26.000000000 +0500
++++ b/world/army/ADSupply.java	2026-11-22 01:14:14.409869400 +0500
+@@ -49,7 +49,7 @@
+ 		current = new ADIntImp(init, "SUPPLY_" + KPrefix + "_" +res.key, name, res.names) {
+ 			
+ 			@Override
+-			public void set(WArmy t, int i) {
++			public void set(WArmy t, int i) { if (sosdet.Hooks.supplyFromCity(ADSupply.this.index(), t, i - get(t))) return; // SOSDET: in the city part, the change goes to the world in the city's next report (ADR 0005)
+ 				AD.power().mor(t);
+ 				super.set(t, i);
+ 			}
+@@ -57,7 +57,7 @@
+ 			@Override
+ 			public int min(WArmy t) {
+ 				return 0;
+-			}
++			} @Override public int get(WArmy t) { return super.get(t) + sosdet.Hooks.supplyPending(ADSupply.this.index(), t); } // SOSDET: the city reads what it sent and the world has not applied yet
+ 			
+ 		};
+ 		consumers = new ADIntImp(init, "SUPPLY_NEEDED_" + KPrefix + "_" + res.key, name, res.names);
+@@ -181,7 +181,7 @@
+ 	
+ 	private void cache(WArmy a) {
+ 
+-		if (cached.get(a) == 1)
++		if (cached.get(a) == 1 || sosdet.Hooks.worldCacheClosed()) // SOSDET: only the world part fills the cache, from the report; the UI and the city part read what it made (ADR 0005, SOS-32)
+ 			return;
+ 		
+ 		cached.set(a, 1);
+@@ -195,7 +195,7 @@
+ 	
+ 	private void cache(Faction a) {
+ 
+-		if (cachedF.get(a) == 1)
++		if (cachedF.get(a) == 1 || sosdet.Hooks.worldCacheClosed()) // SOSDET: only the world part fills the cache, from the report; the UI and the city part read what it made (ADR 0005, SOS-32)
+ 			return;
+ 		
+ 		cachedF.set(a, 1);
+diff -ru -U2 a/world/army/WDivStored.java b/world/army/WDivStored.java
+--- a/world/army/WDivStored.java	2026-06-24 13:04:24.000000000 +0500
++++ b/world/army/WDivStored.java	2026-11-22 01:14:14.409869400 +0500
+@@ -42,6 +42,7 @@
+ 	private int[] stats = Alloc.ii(STATS.all().size());
+ 	final ArrayList<Induvidual> all = new ArrayList<>(Config.battle().MEN_PER_DIVISION);
+ 	private double returnSecond = 0;
++	WDivStoredAll sosdetAll; // SOSDET: the store it is in, so its human's (SOS-46)
+ 	
+ 	WDivStored(int index){
+ 		super(index);
+@@ -62,6 +63,7 @@
+ 		super.load(file);
+ 
+ 		all.clear();
++		Arrays.fill(stats, 0); // SOSDET: the totals are made afresh from the soldiers loaded, not added to the last save's (SOS-32)
+ 		int am = file.i();
+ 		for (int i = 0; i < am; i++) {
+ 			Induvidual h = new Induvidual(file);
+@@ -70,13 +72,18 @@
+ 				stats[si] += STATS.all().get(si).indu().get(h);
+ 			}
+ 		}
+-		report(1);
++		if (sosdetAll.sosdetOwner == 0)
++			report(1);
++		else if (!all.isEmpty()) { // SOSDET: another human's store loads after the world's armies, whose counts hold these men already (SOS-114)
++			sosdetAll.amount += all.size();
++			sosdetAll.ramounts[race().index] += all.size();
++		}
+ 		returnSecond = file.d();
+ 	}
+ 	
+ 	@Override
+ 	public double equip(EquipBattle e) {
+-		return e.target(div())*AD.supplies().get(e).amountValue(army())/e.equipMax;
++		return (sosdet.Hooks.divReport() ? sosdet.Hooks.reportI(sosdetAll.sosdetOwner, sosdet.report.Field.DIV_EQUIP, index, e.indexMilitary()) : e.target(div()))*AD.supplies().get(e).amountValue(army())/e.equipMax; // SOSDET: the world part and a world resync's load read the city's report (ADR 0005, SOS-32)
+ 	}
+ 	
+ 	private Div div() {
+@@ -90,11 +97,19 @@
+ 
+ 	@Override
+ 	public Race race() {
++		if (!all.isEmpty()) // SOSDET: the men's own, the same on every PC: a command applies outside the world part, and another human's division isn't this PC's (SOS-113)
++			return all.get(0).race();
++		if (sosdet.Hooks.divReport()) { // SOSDET: the world part and a world resync's load read the city's report (ADR 0005, SOS-32)
++			int ri = sosdet.Hooks.reportI(sosdetAll.sosdetOwner, sosdet.report.Field.DIV_RACE, index);
++			return ri < 0 ? null : init.race.RACES.all().get(ri);
++		}
+ 		return div().info.race();
+ 	}
+ 
+ 	@Override
+ 	public int menTarget() {
++		if (sosdet.Hooks.divReport()) // SOSDET: the world part and a world resync's load read the city's report (ADR 0005, SOS-32)
++			return sosdet.Hooks.reportI(sosdetAll.sosdetOwner, sosdet.report.Field.DIV_MEN, index);
+ 		return GAME.ARMIES().player().divisions().get(index).info.men();
+ 	}
+ 
+@@ -156,7 +171,7 @@
+ 		STATS.NEEDS().clear(in);
+ 		all.add(in);
+ 		
+-		STATS.REL().setSoldier(in, WDivStoredAll.getSoldierId(all.size()-1, div().indexArmy()));
++		if (!sosdet.Hooks.relSoldier(in, WDivStoredAll.getSoldierId(all.size()-1, div().indexArmy()), sosdetAll.sosdetOwner)) STATS.REL().setSoldier(in, WDivStoredAll.getSoldierId(all.size()-1, div().indexArmy())); // SOSDET: to the division's human's city (C26, SOS-46)
+ 		
+ 		report(1);
+ 	}
+@@ -166,10 +181,10 @@
+ 		for (int si = 0; si < STATS.all().size(); si++) {
+ 			stats[si] -= STATS.all().get(si).indu().get(n);
+ 		}
+-		STATS.REL().setDeath(n, CAUSE_LEAVES.SLAYED());
++		if (!sosdet.Hooks.relDeath(n, CAUSE_LEAVES.SLAYED(), sosdetAll.sosdetOwner)) STATS.REL().setDeath(n, CAUSE_LEAVES.SLAYED()); // SOSDET: to the division's human's city (C26, SOS-46)
+ 		all.remove(n);
+ 		for (int i = 0; i < all.size(); i++)
+-			STATS.REL().setSoldier(all.get(i), WDivStoredAll.getSoldierId(i, div().indexArmy()));
++			if (!sosdet.Hooks.relSoldier(all.get(i), WDivStoredAll.getSoldierId(i, div().indexArmy()), sosdetAll.sosdetOwner)) STATS.REL().setSoldier(all.get(i), WDivStoredAll.getSoldierId(i, div().indexArmy())); // SOSDET: (C26, SOS-46)
+ 		report(1);
+ 	}
+ 
+@@ -180,8 +195,8 @@
+ 	
+ 	@Override
+ 	protected void report(int d) {
+-		AD.cityDivs().amount += d*all.size();
+-		AD.cityDivs().ramounts[race().index] += d*all.size();
++		sosdetAll.amount += d*all.size();
++		sosdetAll.ramounts[race().index] += d*all.size();
+ 		super.report(d);
+ 
+ 	}
+@@ -196,7 +211,7 @@
+ 	public void resolve(Induvidual[] hs) {
+ 		report(-1);
+ 		for (int i = 0; i < all.size(); i++) {
+-			STATS.REL().setDeath(all.get(i), CAUSE_LEAVES.SLAYED());
++			if (!sosdet.Hooks.relDeath(all.get(i), CAUSE_LEAVES.SLAYED(), sosdetAll.sosdetOwner)) STATS.REL().setDeath(all.get(i), CAUSE_LEAVES.SLAYED()); // SOSDET: (C26, SOS-46)
+ 		}
+ 		
+ 		Arrays.fill(stats, 0);
+@@ -210,12 +225,13 @@
+ 	@Override
+ 	public void resolve(int surviviors, double experiencePerMan) {
+ 
++		surviviors = snake2d.util.misc.CLAMP.i(surviviors, 0, this.all.size()); // SOSDET: men who joined after the save a battle loads back to aren't here
+ 		double dExperience = experiencePerMan - experience();
+ 		dExperience*= surviviors;
+ 		ArrayList<Induvidual> all = new ArrayList<>(surviviors);
+ 		for (int i = 0; i < surviviors; i++) {
+ 			Induvidual s = this.all.get(i);
+-			STATS.REL().setDeath(s, CAUSE_LEAVES.SLAYED());
++			if (!sosdet.Hooks.relDeath(s, CAUSE_LEAVES.SLAYED(), sosdetAll.sosdetOwner)) STATS.REL().setDeath(s, CAUSE_LEAVES.SLAYED()); // SOSDET: (C26, SOS-46)
+ 			int a = (int) dExperience;
+ 			if (dExperience - a > RND.rFloat())
+ 				a++;
+@@ -244,8 +260,8 @@
+ 	
+ 	public Humanoid popSoldier(int tx, int ty, HTYPE type) {
+ 		Induvidual t = all.get(all.size()-1);
+-		Humanoid h = SETT.HUMANOIDS().create(t.race(), tx, ty, type, CAUSE_ARRIVES.SOLDIER_RETURN());
+-		if (!h.isRemoved()) {
++		Humanoid h = sosdet.Hooks.soldierReturns(t, index, tx, sosdetAll.sosdetOwner) ? null : SETT.HUMANOIDS().create(t.race(), tx, ty, type, CAUSE_ARRIVES.SOLDIER_RETURN()); // SOSDET: in the world part, a transaction for the step's city tail (ADR 0005)
++		if (h != null && !h.isRemoved()) {
+ 			STATS.Arrive(h);
+ 			h.indu().copyFrom(t);
+ 			for (int i = 0; i < STATS.EQUIP().allE().size(); i++) {
+@@ -283,7 +299,7 @@
+ 				remove(i);
+ 			}else if (STATS.WORK().RET.shoudRetire(i)) {
+ 				remove(i);
+-				COORDINATE c = SETT.ENTRY().points.randomReachable();
++				if (sosdet.Hooks.retiree(i, sosdetAll.sosdetOwner)) continue; COORDINATE c = SETT.ENTRY().points.randomReachable(); // SOSDET: in the world part, a transaction for the step's city tail (ADR 0005)
+ 				if (c != null) {
+ 					Humanoid h = SETT.HUMANOIDS().create(i.race(), c.x(), c.y(), HTYPES.RETIREE(), CAUSE_ARRIVES.SOLDIER_RETURN());
+ 					if (h != null) {
+@@ -326,9 +342,30 @@
+ 
+ 	@Override
+ 	public DIV_SETTING target() {
++		if (sosdet.Hooks.divReport()) // SOSDET: the world part and a world resync's load read the city's report (ADR 0005, SOS-32)
++			return reported;
+ 		return div().info;
+ 	}
+ 
++	/** SOSDET: the division's kit and men as the city's report gives them (ADR 0005, SOS-32). */
++	private final DIV_SETTING reported = new DIV_SETTING() {
++
++		@Override
++		public double training(StatTraining tr) {
++			return div().info.training(tr); // only the UI reads a division's target training, never the world part
++		}
++
++		@Override
++		public double equip(EquipBattle e) {
++			return (double) sosdet.Hooks.reportI(sosdetAll.sosdetOwner, sosdet.report.Field.DIV_EQUIP, index, e.indexMilitary())/e.equipMax;
++		}
++
++		@Override
++		public int men() {
++			return sosdet.Hooks.reportI(sosdetAll.sosdetOwner, sosdet.report.Field.DIV_MEN, index);
++		}
++	};
++
+ 
+ 	
+ }
+\ No newline at end of file
+diff -ru -U2 a/world/entity/haven/WHavenType.java b/world/entity/haven/WHavenType.java
+--- a/world/entity/haven/WHavenType.java	2026-04-06 09:00:42.000000000 +0500
++++ b/world/entity/haven/WHavenType.java	2026-11-22 01:14:14.409869400 +0500
+@@ -186,7 +186,7 @@
+ 			if (de.to == Double.NaN)
+ 				continue;
+ 			
+-			double v = de.value.d.getD(FACTIONS.player());
++			double v = sosdet.Hooks.reportValue(de.value, FACTIONS.player()); // SOSDET: the world part reads the city's report (ADR 0005)
+ 			
+ 			if (de.from == Double.NaN) {
+ 				//d += CLAMP.d(de.comp.progress(v, de.to), 0, 1);
+diff -ru -U2 a/world/region/pop/RDEdicts.java b/world/region/pop/RDEdicts.java
+--- a/world/region/pop/RDEdicts.java	2025-09-22 07:59:34.000000000 +0500
++++ b/world/region/pop/RDEdicts.java	2026-11-22 01:14:14.410870800 +0500
+@@ -37,7 +37,7 @@
+ 	private static CharSequence ¤¤Massacre = "¤Massacre";
+ 	private static CharSequence ¤¤MassacreD = "¤Commit genocide and instantly rid yourself of this species. Will cause an outrage of course, make sure you have enough military presence to handle an eventual uprising.";
+ 	
+-	private static double dtime = 1.0/(TIME.secondsPerDay()*2*16);
++	private final double dtime = 1.0/(TIME.secondsPerDay()*2*16); // SOSDET: per instance, made in the game: a shipped class's static would read TIME at the main menu
+ 	
+ 	static {
+ 		D.ts(RDEdicts.class);
+@@ -60,7 +60,7 @@
+ 			
+ 			@Override
+ 			public void change(Region reg, Faction oldOwner, Faction newOwner) {
+-				if (newOwner == FACTIONS.player()) {
++				if (newOwner instanceof game.faction.player.Player) { // SOSDET: every human (SOS-46)
+ 					for (RDRace r : RD.RACES().all) {
+ 						for (RDRaceEdict e : all)
+ 							e.toggled(r).set(reg, 0);
+@@ -75,7 +75,9 @@
+ 
+ 				@Override
+ 				public double get(Region t) {
+-					return STATS.MULTIPLIERS().PROSECUTION.value(HCLASSES.CITIZEN(), r.race, 0);
++					if (sosdet.Hooks.reportRead() && t.faction() instanceof game.faction.player.Player) // SOSDET: a human's region, its own human's report (SOS-46 M5)
++						return sosdet.Hooks.reportD(t.faction().index(), sosdet.report.Field.PROSECUTION, r.race.index());
++					return sosdet.Hooks.reportRead() ? sosdet.Hooks.reportD(sosdet.report.Field.PROSECUTION, r.race.index()) : STATS.MULTIPLIERS().PROSECUTION.value(HCLASSES.CITIZEN(), r.race, 0); // SOSDET: the world part reads the city's report (ADR 0005)
+ 				}
+ 			
+ 			}.add(r.loyalty.target);
+@@ -115,7 +117,7 @@
+ 			
+ 		
+ 			
+-			if (reg.faction() == FACTIONS.player()) {
++			if (reg.faction() instanceof game.faction.player.Player) { // SOSDET: every human (SOS-46)
+ 				
+ 				for (RDRaceEdict e : all) {
+ 					e.toggled(race).set(reg, 0);
+diff -ru -U2 a/world/region/pop/RDRace.java b/world/region/pop/RDRace.java
+--- a/world/region/pop/RDRace.java	2026-06-08 10:31:04.000000000 +0500
++++ b/world/region/pop/RDRace.java	2026-11-22 01:14:14.410870800 +0500
+@@ -191,7 +191,7 @@
+ 						
+ 						@Override
+ 						protected double get(Region reg) {
+-							return CLAMP.d(STATS.BATTLE().WAR.data(HCLASSES.CITIZEN()).getD(race, 0), 0, 1);
++							return CLAMP.d(sosdet.Hooks.reportRead() ? sosdet.Hooks.reportD(sosdet.report.Field.WAR_STANDING, race.index()) : STATS.BATTLE().WAR.data(HCLASSES.CITIZEN()).getD(race, 0), 0, 1); // SOSDET: the world part reads the city's report (ADR 0005)
+ 						}
+ 					}.add(target);
+ 					
+@@ -365,12 +365,12 @@
+ 
+ 			
+ 			private Region upR = null;
+-			private double cache;
++			private double cache; private boolean sosdetCity; // SOSDET: filled outside the world part (Hooks.reportRead)
+ 			
+ 			@Override
+ 			public double getD(Region t) {
+-				if (upI != GAME.updateI() || upR != t) {
+-					upI = GAME.updateI();
++				if (upI != GAME.updateI() || upR != t || sosdetCity != sosdet.Hooks.reportRead()) { // SOSDET: one sum per part, as its parts (dtarget) are: the city part's never reaches the world part (SOS-46)
++					upI = GAME.updateI(); sosdetCity = sosdet.Hooks.reportRead();
+ 					upR = t;
+ 					cache = 0;
+ 					for (int ri = 0; ri < RD.RACES().all.size(); ri++) {

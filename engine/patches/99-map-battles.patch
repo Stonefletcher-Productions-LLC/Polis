@@ -1,0 +1,244 @@
+diff -ru -U2 a/game/battle/state/BattleState.java b/game/battle/state/BattleState.java
+--- a/game/battle/state/BattleState.java	2026-01-31 08:38:56.000000000 +0500
++++ b/game/battle/state/BattleState.java	2026-11-19 22:28:50.819316200 +0500
+@@ -54,9 +54,9 @@
+ 	public static void setGenerate(BattleStateExiter resolve, BattleStateSpec spec) {
+ 		
+ 		save("__beforeBattle");
+-		if (!PATHS.local().save().exists("__battle"))
++		if (sosdet.Hooks.workFolder() == null && !PATHS.local().save().exists("__battle"))
+ 			PATHS.local().save().create("__battle");
+-		BattleState s = new BattleState(resolve, PATHS.local().save().get("__battle"));		
++		BattleState s = new BattleState(resolve, sosdet.Hooks.workSave("__battle")); // SOSDET: in the mod's folder for working saves, if it set one (SOS-155)		
+ 		
+ 		
+ 
+@@ -94,11 +94,18 @@
+ 	
+ 	private void view() {
+ 		VIEW.messages().hideAll();
+-		GAME.SPEED.speedSet(0);
++		if (sosdet.game.cmd.MapBattles.setsSpeed()) // SOSDET: in a session the speed is the players' own (SOS-32)
++			GAME.SPEED.speedSet(0);
+ 		VIEW.b().activate(this);
+ 	}
+ 	
+ 	private static void save(String name) {
++		Path dir = sosdet.Hooks.workFolder();
++		if (dir != null) { // SOSDET: in a session the mod can keep its working saves out of the player's saves (SOS-155)
++			if (GAME.saver().save(dir, name, false) == null)
++				throw new Errors.DataError(name, sosdet.Hooks.workSave(name));
++			return;
++		}
+ 		if (PATHS.local().save().exists(name))
+ 			PATHS.local().save().delete(name);
+ 		if (GAME.saver().save(name) == null)
+@@ -109,6 +116,8 @@
+ 	
+ 	
+ 	public void reloadBattle() {
++		if (sosdet.game.cmd.MapBattles.restart()) // SOSDET: in a session a command, which runs this in the step (SOS-41)
++			return;
+ 		new GameLoader(saveFile){
+ 			
+ 			@Override
+@@ -122,7 +131,8 @@
+ 				VIEW.b().activate(BattleState.this);
+ 				VIEW.b().getWindow().centererTile.set(THRONE.coo());
+ 				VIEW.b().getWindow().zoomoutmax();
+-				GAME.SPEED.speedSet(0);
++				if (sosdet.game.cmd.MapBattles.setsSpeed()) // SOSDET: in a session the speed is the players' own (SOS-41)
++					GAME.SPEED.speedSet(0);
+ 				
+ 			}
+ 			
+@@ -163,6 +173,10 @@
+ 	
+ 	
+ 	public void liveRetreat() {
++		if (sosdet.Hooks.battleArmy1Retreats()) { // SOSDET: army 1 retreats, between two humans: army 0 wins (SOS-83)
++			liveResolve(false, true);
++			return;
++		}
+ 		liveResolve(true, false);
+ 	}
+ 	
+@@ -197,6 +211,9 @@
+ 			return;
+ 		}
+ 		
++		if (sosdet.Hooks.battleBetweenHumans()) // SOSDET: no throne in a battle between players (owner, 2026-11-19)
++			return;
++		
+ 		LIST<ENTITY> es = SETT.ENTITIES().fillTiles(THRONE.coo().x()-4, THRONE.coo().y()-4, 8, 8);
+ 		
+ 		double tt = throneTimer - ds;
+@@ -230,11 +247,18 @@
+ 		ILiveConclude(CharSequence title, boolean retreat, boolean win){
+ 			pin();
+ 			persistantSet();
++			// SOSDET: opened inside the step on every PC; its Close is a command, which runs this (SOS-32)
++			sosdet.Hooks.battleConcludeOpened(() -> {
++				hide();
++				liveResolve(retreat, win);
++			});
+ 			
+-			section = new UIBattleResult(title) {
++			section = new UIBattleResult(sosdet.Hooks.concludeTitle(title, win, Dic.¤¤Victory, Dic.¤¤Defeat)) { // SOSDET: the second army's PC reads it from its own side, between two humans (SOS-83)
+ 
+ 				@Override
+ 				protected void close() {
++					if (sosdet.game.cmd.MapBattles.conclude()) // SOSDET: a command in a session; the panel stays until it applies (SOS-32)
++						return;
+ 					hide();
+ 					liveResolve(retreat, win);
+ 				}
+@@ -273,7 +297,8 @@
+ 
+ 		@Override
+ 		protected boolean update(float ds) {
+-			GAME.SPEED.speedSet(1);
++			if (sosdet.game.cmd.MapBattles.setsSpeed()) // SOSDET: in a session the speed is the players' own (SOS-32)
++				GAME.SPEED.speedSet(1);
+ //			timer += ds;
+ //			
+ //			if (timer >= 10) {
+diff -ru -U2 a/game/battle/state/BattleStateExiter.java b/game/battle/state/BattleStateExiter.java
+--- a/game/battle/state/BattleStateExiter.java	2025-08-29 11:08:26.000000000 +0500
++++ b/game/battle/state/BattleStateExiter.java	2026-11-19 22:28:50.816322100 +0500
+@@ -10,12 +10,15 @@
+ 	
+ 	public void exit(BATTLE_RESULT res, int plosses, int elosses) {
+ 		final BattleStateResult r = new BattleStateResult(res, elosses, plosses);
+-		new GameLoader(PATHS.local().save().get("__beforeBattle")){
++		if (sosdet.Hooks.localExit(r)) // SOSDET: a local battle's result goes to every PC as a command; nothing loads now (SOS-93)
++			return;
++		sosdet.Hooks.battleLeaving(); // SOSDET: the steps hold until the load, which goes on at this step (SOS-32)
++		new GameLoader(sosdet.Hooks.workSave("__beforeBattle")){ // SOSDET: in the mod's folder for working saves, if it set one (SOS-155)
+ 			
+ 			@Override
+ 			public void doAfterSet() {
+ 				
+-				afterExit(r);
++				sosdet.Hooks.battleReturned(() -> afterExit(r)); // SOSDET: on a stream seeded from the step, alike on every PC (SOS-32)
+ 
+ 			}
+ 			
+diff -ru -U2 a/game/battle/state/BattleStateResult.java b/game/battle/state/BattleStateResult.java
+--- a/game/battle/state/BattleStateResult.java	2026-06-17 10:48:06.000000000 +0500
++++ b/game/battle/state/BattleStateResult.java	2026-11-19 22:28:50.816322100 +0500
+@@ -24,6 +24,33 @@
+ 	public final BATTLE_RESULT result;
+ 	public final int playerLosses;
+ 	public final int enemyLosses;
++	/** SOSDET: a local battle's result (SOS-93): each player division's survivors' mean experience; null otherwise. */
++	public double[] sosdetExperience;
++	
++	private BattleStateResult(BATTLE_RESULT result, int playerLosses, int enemyLosses, boolean sosdet) {
++		this.result = result;
++		this.playerLosses = playerLosses;
++		this.enemyLosses = enemyLosses;
++	}
++	
++	/**
++	 * SOSDET: a local battle's result, as every PC builds it from the battle PC's command (SOS-93): result ordinal,
++	 * player and enemy losses, enemy survivors, player survivor counts (-1: no division), their experience, captives.
++	 * The player's survivors are counts only: an array of that length, applied with resolve(int, double).
++	 */
++	public static BattleStateResult sosdetOf(Object[] d) {
++		BattleStateResult r = new BattleStateResult(BATTLE_RESULT.values()[(Integer) d[0]], (Integer) d[1], (Integer) d[2], true);
++		int[] enemy = (int[]) d[3];
++		System.arraycopy(enemy, 0, r.enemySurvivors, 0, Math.min(enemy.length, r.enemySurvivors.length));
++		int[] survivors = (int[]) d[4];
++		for (int i = 0; i < survivors.length && i < r.playerSurvivors.length; i++)
++			if (survivors[i] >= 0)
++				r.playerSurvivors[i] = new Induvidual[survivors[i]];
++		r.sosdetExperience = (double[]) d[5];
++		int[] captured = (int[]) d[6];
++		System.arraycopy(captured, 0, r.enemyCaptured, 0, Math.min(captured.length, r.enemyCaptured.length));
++		return r;
++	}
+ 	
+ 	BattleStateResult(BATTLE_RESULT result, int enemydead, int playerdead){
+ 		this.result = result;
+@@ -49,6 +76,19 @@
+ 				playerSurvivors[d.indexArmy()] = new Induvidual[STATS.BATTLE().DIV.stat().div().get(d)];
+ 			}
+ 		}
++		// SOSDET: army 1 retreated (a battle between two humans, SOS-83): vanilla's retreat penalty, mirrored, and no captives
++		final boolean sosdetRetreat = result == BATTLE_RESULT.VICTORY && sosdet.Hooks.battleArmy1Retreats();
++		final int[] sosdetCut = Alloc.ii(Config.battle().DIVISIONS_PER_ARMY);
++		if (sosdetRetreat) {
++			int losses = (int) Math.ceil(GAME.ARMIES().player().men()*WBattles.retreatPenalty);
++			double dlosses = (double)losses/(GAME.ARMIES().enemy().men()+1.0);
++			for (Div d : GAME.ARMIES().enemy().divisions()) {
++				int am = (int) (STATS.BATTLE().DIV.stat().div().get(d)*dlosses);
++				if (d.status().isFighting())
++					am += (STATS.BATTLE().DIV.stat().div().get(d)*0.75);
++				sosdetCut[d.indexArmy()] = CLAMP.i(am, 0, STATS.BATTLE().DIV.stat().div().get(d));
++			}
++		}
+ 		
+ 		
+ 		
+@@ -65,7 +105,12 @@
+ 					
+ 					if (d.index() >= Config.battle().DIVISIONS_PER_ARMY) {
+ 						
+-						if (result == BATTLE_RESULT.VICTORY && RND.rBoolean()) {
++						if (sosdetRetreat) { // SOSDET: (SOS-83)
++							if (sosdetCut[d.indexArmy()] > 0)
++								sosdetCut[d.indexArmy()]--;
++							else
++								enemySurvivors[d.indexArmy()] ++;
++						}else if (result == BATTLE_RESULT.VICTORY && RND.rBoolean()) {
+ 							enemyCaptured[h.race().index]++;
+ 						}else {
+ 							enemySurvivors[d.indexArmy()] ++;
+@@ -83,6 +128,7 @@
+ 			}
+ 		}
+ 		
++		sosdet.Hooks.battleLeft(playerSurvivors, enemySurvivors); // SOSDET: the armies that left before the end (SOS-118)
+ 		wash();
+ 	}
+ 	
+diff -ru -U2 a/view/battle/IDeploy.java b/view/battle/IDeploy.java
+--- a/view/battle/IDeploy.java	2025-09-12 16:12:40.000000000 +0500
++++ b/view/battle/IDeploy.java	2026-11-19 22:28:50.816322100 +0500
+@@ -17,10 +17,13 @@
+ 	private final GButt.ButtPanel butt = new GButt.ButtPanel(Dic.¤¤Start) {
+ 		@Override
+ 		protected void clickA() {
+-			VIEW.b().state().deploy();
+-			hide();
++			if (!sosdet.game.cmd.MapBattles.deploy()) // SOSDET: a command in a session; the panel goes on every PC once it applies (SOS-32)
++				VIEW.b().state().deploy();
++			if (sosdet.Hooks.deployLabel() == null) // SOSDET: with several commanders it stays, Waiting, until the battle starts (owner, 2026-11-19)
++				hide();
+ 		};
+ 	};
++	private String sosdetLabel; // SOSDET: the button's text as last set, Ready or Waiting (owner, 2026-11-19)
+ 	
+ 	public IDeploy(InterManager m) {
+ 		butt.pad(50, 5);
+@@ -55,6 +58,19 @@
+ 
+ 	@Override
+ 	protected boolean update(float ds) {
++		if (!sosdet.game.cmd.MapBattles.setsSpeed()) { // SOSDET: no pause in a session; the battle holds still until Start (SOS-32)
++			if (!VIEW.b().state().deploying())
++				hide();
++			String l = sosdet.Hooks.deployLabel(); // SOSDET: Ready, then Waiting once pressed (owner, 2026-11-19)
++			if (l != null && !l.equals(sosdetLabel)) {
++				sosdetLabel = l;
++				snake2d.util.sprite.SPRITE t = init.sprite.UI.UI.FONT().H2.getText(l);
++				butt.replaceLabel(t, snake2d.util.datatypes.DIR.C);
++				butt.body.setWidth(t.width() + 140);
++				butt.body.centerX(C.DIM());
++			}
++			return true;
++		}
+ 		GAME.SPEED.tmpPause();
+ 		return true;
+ 	}

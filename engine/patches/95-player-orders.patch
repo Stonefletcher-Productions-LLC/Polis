@@ -1,0 +1,361 @@
+diff -ru -U2 a/view/battle/BattlePanel.java b/view/battle/BattlePanel.java
+--- a/view/battle/BattlePanel.java	2026-01-07 09:44:06.000000000 +0500
++++ b/view/battle/BattlePanel.java	2026-11-19 22:29:38.743896900 +0500
+@@ -78,15 +78,22 @@
+ 		b = new UIPanelTop.Butt(SPRITES.icons().m.sword, 8) {
+ 			@Override
+ 			protected void clickA() {
+-				if (p.added(cards_player))
+-					p.remove(cards_player);
++				UIPanelUnitCards own = sosdet.game.OwnArmy.own() == GAME.ARMIES().player() ? cards_player : cards_enemy; // SOSDET: this PC's army (SOS-15)
++				if (p.added(own))
++					p.remove(own);
+ 				else
+-					p.add(cards_player, false, true);
++					p.add(own, false, true);
+ 				
+ 			};
+ 			@Override
+ 			protected void renAction() {
+-				selectedSet(p.added(cards_player));
++				UIPanelUnitCards own = sosdet.game.OwnArmy.own() == GAME.ARMIES().player() ? cards_player : cards_enemy;
++				UIPanelUnitCards other = own == cards_player ? cards_enemy : cards_player;
++				if (!S.get().developer && p.added(other)) { // SOSDET: the panel opens on the player's cards; an assault's attacker commands the enemy's (SOS-92)
++					p.remove(other);
++					p.add(own, true, true);
++				}
++				selectedSet(p.added(own));
+ 			}
+ 		};
+ 		b.hoverInfoSet(Dic.¤¤Army);
+@@ -140,12 +147,12 @@
+ 				
+ 				@Override
+ 				protected void clickA() {
+-					for (Div d : GAME.ARMIES().player().divisions())
+-						d.settings().musteringSet(shouldmuster);
++					for (Div d : sosdet.game.OwnArmy.own().divisions())
++						if (sosdet.game.OwnArmy.selectable(d)) sosdet.game.AiHooks.muster(d, shouldmuster);
+ 					for (ROOM_ARTILLERY c : SETT.ROOMS().ARTILLERY) {
+ 						for (int i = 0; i < c.instancesSize(); i++) {
+-							if (c.getInstance(i).army() == GAME.ARMIES().player())
+-								c.getInstance(i).muster(shouldmuster);
++							if (c.getInstance(i).army() == sosdet.game.OwnArmy.own() && sosdet.game.OwnArmy.selectable(c.getInstance(i)))
++								sosdet.game.AiHooks.artilleryMuster(c.getInstance(i), shouldmuster);
+ 							
+ 						}
+ 					}
+@@ -154,7 +161,7 @@
+ 				protected void renAction() {
+ 					shouldmuster = false;
+ 					problem = false;
+-					for (Div d : GAME.ARMIES().player().divisions()) {
++					for (Div d : sosdet.game.OwnArmy.own().divisions()) {
+ 						
+ 						if (d.menNrOf() > 0) {
+ 							shouldmuster |= d.menNrOf() > 0 && !d.settings().mustering();
+@@ -169,7 +176,7 @@
+ 						
+ 					for (ROOM_ARTILLERY c : SETT.ROOMS().ARTILLERY) {
+ 						for (int i = 0; i < c.instancesSize(); i++) {
+-							shouldmuster |= c.getInstance(i).army() == GAME.ARMIES().player() && !c.getInstance(i).mustered();
++							shouldmuster |= c.getInstance(i).army() == sosdet.game.OwnArmy.own() && !c.getInstance(i).mustered();
+ 						}
+ 					}
+ 					selectedSet(!shouldmuster); 
+@@ -365,7 +372,8 @@
+ 				
+ 				@Override
+ 				protected void clickA() {
+-					VIEW.inters().yesNo.activate(¤¤restartD, a, null, true);
++					if (!sosdet.Hooks.restartPrompt(a)) // SOSDET: in a session the players vote (SOS-231, owner 2026-11-19)
++						VIEW.inters().yesNo.activate(¤¤restartD, a, null, true);
+ 				}
+ 				
+ 				@Override
+@@ -381,7 +389,8 @@
+ 					
+ 					@Override
+ 					public void exe() {
+-						VIEW.b().state().liveRetreat();
++						if (!sosdet.game.cmd.MapBattles.retreat()) // SOSDET: a command in a session; every PC leaves the battle at its step (SOS-32)
++							VIEW.b().state().liveRetreat();
+ 					}
+ 				};
+ 				
+@@ -403,7 +412,7 @@
+ 			};
+ 			r.addRightC(0, bb);
+ 			
+-			r.addRightC(8, new GStat() {
++			r.addRightC(8, sosdet.game.GameThrone.unlessBetweenHumans(new GStat() { // SOSDET: no throne in a battle between players (owner, 2026-11-19)
+ 				
+ 				@Override
+ 				public void update(GText text) {
+@@ -427,7 +436,7 @@
+ 					// TODO Auto-generated method stub
+ 					super.hoverInfoGet(b);
+ 				}
+-			}.hh(SPRITES.icons().m.noble).hoverInfoSet(¤¤throne));
++			}.hh(SPRITES.icons().m.noble).hoverInfoSet(¤¤throne)));
+ 			
+ 			if (S.get().developer) {
+ 				
+diff -ru -U2 a/view/battle/BattlePlacerAttack.java b/view/battle/BattlePlacerAttack.java
+--- a/view/battle/BattlePlacerAttack.java	2026-04-15 11:52:00.000000000 +0500
++++ b/view/battle/BattlePlacerAttack.java	2026-11-19 22:29:38.738909400 +0500
+@@ -168,7 +168,7 @@
+ 			ENTITY e = ENTITIES().getArroundPoint(w.pixel().x(), w.pixel().y());
+ 			if (e instanceof Humanoid) {
+ 				Div d = ((Humanoid) e).division();
+-				if (d != null && d.army() == GAME.ARMIES().enemy()) {
++				if (d != null && d.army() == sosdet.game.OwnArmy.other()) {
+ 					target = d;
+ 					s.hover(target);
+ 				}
+@@ -324,7 +324,7 @@
+ 			if (artillery) {
+ 				for (ArtilleryInstance ins : s.artillery.selection()) {
+ 					if (ins.testTarget(cx, cy, traj, false) == null)
+-						ins.targetCooSet(cx, cy, false, true);
++						sosdet.game.AiHooks.artilleryTarget(ins, cx, cy, false, true);
+ 				}
+ 			}
+ 			
+@@ -372,7 +372,7 @@
+ 		boolean set() {
+ 
+ 			if (melees || archers || artillery) {
+-				if (GAME.ARMIES().map.attackable.is(w.tile(), GAME.ARMIES().player())) {
++				if (GAME.ARMIES().map.attackable.is(w.tile(), sosdet.game.OwnArmy.own())) {
+ 					cx = w.tile().x()*C.TILE_SIZE + C.TILE_SIZEH;
+ 					cy = w.tile().y()*C.TILE_SIZE + C.TILE_SIZEH;
+ 					return true;
+@@ -406,7 +406,7 @@
+ 			if (artillery) {
+ 				for (ArtilleryInstance ins : s.artillery.selection()) {
+ 					if (ins.testTarget(cx, cy, traj, false) == null)
+-						ins.targetCooSet(cx, cy, false, true);
++						sosdet.game.AiHooks.artilleryTarget(ins, cx, cy, false, true);
+ 				}
+ 			}
+ 			
+@@ -537,7 +537,7 @@
+ 		void click() {
+ 			for (ArtilleryInstance ins : s.artillery.selection()) {
+ 				if (ins.testTarget(w.pixel().x(), w.pixel().y(), traj, false) == null)
+-					ins.targetCooSet(w.pixel().x(), w.pixel().y(), true, true);
++					sosdet.game.AiHooks.artilleryTarget(ins, w.pixel().x(), w.pixel().y(), true, true);
+ 			}
+ 		}
+ 
+diff -ru -U2 a/view/battle/BattlePlacerPlace.java b/view/battle/BattlePlacerPlace.java
+--- a/view/battle/BattlePlacerPlace.java	2025-11-24 10:07:00.000000000 +0500
++++ b/view/battle/BattlePlacerPlace.java	2026-11-19 22:29:38.739906700 +0500
+@@ -48,7 +48,7 @@
+ 			GAME.ARMIES().placer.deploy(s.selection(), a.start.x(), w.pixel().x(), a.start.y(), w.pixel().y());
+ 			if (VIEW.b().state() != null && VIEW.b().state().deploying()) {
+ 			
+-				GAME.ARMIES().initAndTeleport(s.selection());
++				if (!sosdet.game.AiHooks.teleport(s.selection())) GAME.ARMIES().initAndTeleport(s.selection());
+ 				
+ 
+ 			}
+diff -ru -U2 a/view/battle/BattlePlacerSpin.java b/view/battle/BattlePlacerSpin.java
+--- a/view/battle/BattlePlacerSpin.java	2025-11-19 14:20:18.000000000 +0500
++++ b/view/battle/BattlePlacerSpin.java	2026-11-19 22:29:38.739906700 +0500
+@@ -67,7 +67,7 @@
+ 			}
+ 			if (VIEW.b().state() != null && VIEW.b().state().deploying()) {
+ 				
+-				GAME.ARMIES().initAndTeleport(s.selection());
++				if (!sosdet.game.AiHooks.teleport(s.selection())) GAME.ARMIES().initAndTeleport(s.selection());
+ 				
+ 			}
+ 
+@@ -110,7 +110,7 @@
+ 			int x = w.pixel().x();
+ 			int y = w.pixel().y();
+ 			{
+-				if (GAME.ARMIES().placer.isBlocked(x, y, C.TILE_SIZE, GAME.ARMIES().player()))
++				if (GAME.ARMIES().placer.isBlocked(x, y, C.TILE_SIZE, sosdet.game.OwnArmy.own()))
+ 					GCOLOR.MAP().BAD.bind();
+ 				else
+ 					GCOLOR.MAP().BATTLE_OK.bind();
+diff -ru -U2 a/view/battle/UISelection.java b/view/battle/UISelection.java
+--- a/view/battle/UISelection.java	2026-06-22 09:50:20.000000000 +0500
++++ b/view/battle/UISelection.java	2026-11-19 22:29:38.739906700 +0500
+@@ -262,28 +262,28 @@
+ 	
+ 	private void loose() {
+ 		for (Div d : selection.selection())
+-			d.settings().formation = DIV_FORMATION.LOOSE;
++			sosdet.game.AiHooks.formation(d, DIV_FORMATION.LOOSE);
+ 	}
+ 	
+ 	private void ltight() {
+ 		for (Div d : selection.selection())
+-			d.settings().formation = DIV_FORMATION.TIGHT;
++			sosdet.game.AiHooks.formation(d, DIV_FORMATION.TIGHT);
+ 	}
+ 	
+ 	private void guard() {
+ 		boolean charge = iInGuard < selection.selection().size();
+ 		for (Div d : selection.selection()) {
+-			d.settings().guard = charge;
++			sosdet.game.AiHooks.guard(d, charge);
+ 		}
+ 	}
+ 	
+ 	protected void run() {
+ 		if (iRunning == selection.selection().size()) {
+ 			for (Div d : selection.selection())
+-				d.settings().running = false;
++				sosdet.game.AiHooks.running(d, false);
+ 		}else {
+ 			for (Div d : selection.selection())
+-				d.settings().running = true;
++				sosdet.game.AiHooks.running(d, true);
+ 		}
+ 		
+ 		
+@@ -404,7 +404,7 @@
+ 				boolean shouldMuster = iMopping < selection.selection().size();
+ 				for (Div d : selection.selection())
+ 					if (d.menNrOf() > 0 && d.position().deployed() > 0)
+-						d.settings().moppingSet(shouldMuster);
++						sosdet.game.AiHooks.mopUp(d, shouldMuster);
+ 			};
+ 			
+ 			@Override
+@@ -445,10 +445,10 @@
+ 				
+ 				boolean charge = ifiresAtWill == 0;
+ 				for (Div d : selection.selection()) {
+-					d.settings().fireAtWill = charge;
++					sosdet.game.AiHooks.fireAtWill(d, charge);
+ 				}
+ 				for (ArtilleryInstance c : selection.artillery.selection()) {
+-					c.fireAtWill(charge);
++					sosdet.game.AiHooks.artilleryFire(c, charge);
+ 				}
+ 			};
+ 			
+@@ -475,7 +475,7 @@
+ 				
+ 				boolean charge = ifiresWait == 0;
+ 				for (Div d : selection.selection()) {
+-					d.settings().shouldNotMoveToFire = charge;
++					sosdet.game.AiHooks.holdFire(d, charge);
+ 				}
+ 			};
+ 			
+@@ -497,7 +497,7 @@
+ 					protected void clickA() {
+ 						for (Div d : selection.selection()) {
+ 							if (a.stat().div().get(d) > 0)
+-								d.settings().ammoI = a.tIndex;
++								sosdet.game.AiHooks.ammo(d, a.tIndex);
+ 						}
+ 						VIEW.inters().popup.close();
+ 					};
+@@ -643,11 +643,11 @@
+ 						boolean shouldMuster = iMustered < selection.allSelected();
+ 						for (Div d : selection.selection())
+ 							if (shouldMuster && d.menNrOf() > 0 && d.position().deployed() > 0)
+-								d.settings().musteringSet(shouldMuster);
++								sosdet.game.AiHooks.muster(d, shouldMuster);
+ 							else if (!shouldMuster)
+-								d.settings().musteringSet(false);
++								sosdet.game.AiHooks.muster(d, false);
+ 						for (ArtilleryInstance c : selection.artillery.selection()) {
+-							c.muster(shouldMuster);
++							sosdet.game.AiHooks.artilleryMuster(c, shouldMuster);
+ 						}
+ 					};
+ 					
+@@ -660,6 +660,8 @@
+ 						}else {
+ 							activeSet(true);
+ 						}
++						if (sosdet.Hooks.musterLocked(selection.selection())) // SOSDET: stationed allies stay mustered (owner, 2026-11-19)
++							activeSet(false);
+ 					}
+ 					
+ 					@Override
+@@ -694,6 +696,32 @@
+ 				
+ 				});
+ 			}
++			s.addRelBody(0, DIR.N, new BB(init.sprite.UI.UI.icons().m.exit) { // SOSDET: Leave for the camp: a stationed division leaves the city by an entry point (owner, 2026-11-19)
++				@Override
++				protected void clickA() {
++					if (selection.selection().size() == 1)
++						sosdet.Hooks.campPressed(selection.selection().get(0));
++				}
++				
++				@Override
++				protected void renAction() {
++					String st = selection.selection().size() == 1 ? sosdet.Hooks.campState(selection.selection().get(0)) : null;
++					visableSet(st != null);
++					activeSet("".equals(st));
++				}
++				
++				@Override
++				public void hoverInfoGet(GUI_BOX text) {
++					GBox b = (GBox) text;
++					b.title(sosdet.Hooks.CAMP_TITLE);
++					b.text(sosdet.Hooks.CAMP_TEXT);
++					String st = selection.selection().size() == 1 ? sosdet.Hooks.campState(selection.selection().get(0)) : null;
++					if (st != null && !st.isEmpty()) {
++						b.NL(8);
++						b.error(st);
++					}
++				}
++			});
+ 			g.section.addRelBody(8, DIR.W, s);
+ 		}
+ 		
+diff -ru -U2 a/view/ui/div/UIDivCardBattle.java b/view/ui/div/UIDivCardBattle.java
+--- a/view/ui/div/UIDivCardBattle.java	2025-12-09 11:08:06.000000000 +0500
++++ b/view/ui/div/UIDivCardBattle.java	2026-11-19 22:29:38.740904000 +0500
+@@ -150,6 +150,7 @@
+ 		OPACITY.unbind();
+ 		
+ 		GCOLOR.UI().border().renderFrame(r, body, 0, 1);
++		sosdetBanner(r, sosdet.Hooks.divBanner(div), body.x2() - init.sprite.UI.Icon.M - 2, body.y1() + 2); // SOSDET: another player's division shows its player's banner (owner, 2026-11-19)
+ 		
+ 		if (!div.settings().mustering() || div.position().deployed() == 0 || !isActive || div.menNrOf() <= 0) {
+ 			OPACITY.O50.bind();
+@@ -563,6 +564,12 @@
+ 	
+ 	private final MiniMap mini = new MiniMap();
+ 	
++	/** SOSDET: the banner of the player a division belongs to, null for this PC's own and NPCs' (owner, 2026-11-19). */
++	static void sosdetBanner(SPRITE_RENDERER r, SPRITE banner, int x1, int y1) {
++		if (banner != null)
++			banner.render(r, x1, y1);
++	}
++	
+ 	public SPRITE miniDiv(Div div, boolean hovered, boolean selected) {
+ 		mini.hovered = hovered;
+ 		mini.selected = selected;
+@@ -665,6 +672,7 @@
+ 			
+ 			
+ 			//GCOLOR.UI().border().renderFrame(r, body, 0, scale);
++			sosdetBanner(r, sosdet.Hooks.divBanner(miniDiv), body.x2() - init.sprite.UI.Icon.M / 2, body.y1() - init.sprite.UI.Icon.M / 2); // SOSDET: another player's division shows its player's banner (owner, 2026-11-19)
+ 			
+ 		}
+ 
+diff -ru -U2 a/view/ui/div/UIDivCardSett.java b/view/ui/div/UIDivCardSett.java
+--- a/view/ui/div/UIDivCardSett.java	2026-06-17 10:48:06.000000000 +0500
++++ b/view/ui/div/UIDivCardSett.java	2026-11-19 22:29:38.740904000 +0500
+@@ -218,6 +218,7 @@
+ 		
+ 		GCOLOR.UI().border().renderFrame(r, body, 0, 1);
+ 		
++		UIDivCardBattle.sosdetBanner(r, sosdet.Hooks.divBanner(d), body.x2() - init.sprite.UI.Icon.M - 2, body.y1() + 2); // SOSDET: another player's division shows its player's banner (owner, 2026-11-19)
+ 		if (SETT.ROOMS().GUARD.activeDuty.is(d)) {
+ 			GCOLOR.UI().GOOD.hovered.bind();
+ 			UI.icons().s.shield.render(r, body.x2()-20, body.y1()+4);

@@ -102,11 +102,10 @@ Say roughly what happened and when. On Linux it is `~/.local/share/songsofsyx/po
 
 ## For modders
 
-Polis is open source under the **MIT licence** — the whole mod, including the deterministic engine that ships inside it. The code and the design notes are in this repository; the engine also lives in its own repository so other mods can build on it:
+Polis is open source under the **MIT licence** — the whole mod, including the deterministic engine that ships inside it. It is one repository: the mod in `mod/`, the engine in `engine/`, one Gradle wrapper that builds both.
 
-- Mod: https://github.com/Stonefletcher-Productions-LLC/Polis
-- Engine: https://github.com/Stonefletcher-Productions-LLC/Songs-of-Syx-Deterministic-Engine
-- [Build setup](docs/plan/build-setup.md) · [One jar: ADR 0017](docs/decisions/0017-single-jar-framework.md) · [Co-op design: ADR 0013](docs/decisions/0013-coop-shared-city.md)
+- https://github.com/Stonefletcher-Productions-LLC/Polis
+- [Build setup](docs/plan/build-setup.md) · [One jar: ADR 0017](docs/decisions/0017-single-jar-framework.md) · [One repository: ADR 0018](docs/decisions/0018-polis-is-one-repository.md) · [Co-op design: ADR 0013](docs/decisions/0013-coop-shared-city.md)
 
 ## Credits
 

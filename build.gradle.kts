@@ -5,9 +5,9 @@
 // holds the mod's classes, the engine's classes and the game classes compiled
 // from the mod's hooks (mod/patches, listed in docs/hooks.md). The launcher puts
 // a mod's script jar ahead of SongsOfSyx.jar, so those classes replace the
-// game's own. The engine (SOSDET) is one product with the mod: its jar is
-// merged into ours at packaging time (ADR 0017), and the build fails if both
-// jars ship the same class.
+// game's own. The engine (SOSDET) is one product with the mod: it lives in
+// engine/ (ADR 0018), its jar is merged into ours at packaging time (ADR 0017),
+// and the build fails if both jars ship the same class.
 
 import java.io.IOException
 import java.io.PrintWriter
@@ -64,20 +64,19 @@ val verifyGameJar by tasks.registering {
 
 /**
  * SOSDET's built mod jar, compiled against like the game jar (ADR 0007) and merged into ours at packaging time
- * (ADR 0017). SOSDET_DIR names the SOSDET repository; by default it sits next to this one.
+ * (ADR 0017). The engine is a subproject of this repository (ADR 0018), never a checkout next to it.
  */
-fun engineDir(): File =
-    providers.environmentVariable("SOSDET_DIR").orNull?.let { file(it) } ?: rootDir.resolve("../SOSDET")
-
-fun engineJar(): File = engineDir().resolve("build/mod/SOSDET/V71/script/SOSDET.jar")
+fun engineJar(): File =
+    project(":engine").layout.buildDirectory.file("mod/SOSDET/V71/script/SOSDET.jar").get().asFile
 
 val verifyEngineJar by tasks.registering {
     group = "verification"
     description = "Checks that the SOSDET jar the mod compiles against and merges exists."
+    dependsOn(":engine:assembleMod")
     doLast {
         val jar = engineJar()
         if (!jar.isFile) {
-            throw GradleException("Polis: no SOSDET jar at $jar; build SOSDET first (gradlew.bat assemble there), or set SOSDET_DIR")
+            throw GradleException("Polis: no SOSDET jar at $jar; :engine:assembleMod should have built it")
         }
     }
 }
@@ -88,17 +87,19 @@ fun engineManifest(): Manifest = ZipFile(engineJar()).use { jar ->
     if (entry == null) Manifest() else jar.getInputStream(entry).use { Manifest(it) }
 }
 
-/** A repository's short HEAD for the manifest; "unknown" when git is not installed or the folder is not a checkout. */
-fun gitCommit(dir: File): String {
+/** A git command's trimmed output in [dir]'s repository; "unknown" when git is not installed or the folder is not a checkout. */
+fun git(dir: File, vararg args: String): String {
     if (!dir.isDirectory) return "unknown"
     val process = try {
-        ProcessBuilder("git", "-C", dir.absolutePath, "rev-parse", "--short", "HEAD").redirectErrorStream(true).start()
+        ProcessBuilder(listOf("git", "-C", dir.absolutePath) + args).redirectErrorStream(true).start()
     } catch (e: IOException) {
         return "unknown" // a manifest value never blocks a build
     }
     val out = process.inputStream.bufferedReader().readText().trim()
     return if (process.waitFor() == 0 && out.isNotEmpty()) out else "unknown"
 }
+
+fun gitCommit(dir: File): String = git(dir, "rev-parse", "--short", "HEAD")
 
 val ecjTool: Configuration by configurations.creating
 
@@ -238,8 +239,8 @@ tasks.jar {
     description = "The framework's script jar: Polis classes, the engine's classes and both patch sets' game classes."
     dependsOn(compileGamePatches, verifyEngineJar)
     archiveFileName.set("Polis.jar")
-    // A class shipped by both jars is a one-owner violation across the two repositories (ADR 0010, ADR 0017), so the
-    // merge fails rather than letting the launcher's order pick a winner.
+    // A class shipped by both jars is a one-owner violation across the engine's patch set and ours (ADR 0010, ADR
+    // 0017), so the merge fails rather than letting the launcher's order pick a winner.
     duplicatesStrategy = DuplicatesStrategy.FAIL
     from(gamePatchClassesDir)
     from({ zipTree(engineJar()) }) {
@@ -256,7 +257,10 @@ tasks.jar {
             "Implementation-Version" to project.version,
             "Engine-Title" to (engine.mainAttributes.getValue("Implementation-Title") ?: "unknown"),
             "Engine-Version" to (engine.mainAttributes.getValue("Implementation-Version") ?: "unknown"),
-            "Engine-Commit" to gitCommit(engineDir()),
+            // one repository since ADR 0018: the engine's commit is the last one that changed its sources, patch set or
+            // build file, so an engine doc edit does not read as a new engine in the play log.
+            "Engine-Commit" to git(rootDir, "log", "-1", "--format=%h", "--",
+                "engine/src", "engine/patches", "engine/build.gradle.kts"),
             "Mod-Commit" to gitCommit(rootDir),
         )
     }
@@ -288,7 +292,7 @@ val checkJar by tasks.registering {
 }
 
 tasks.check {
-    dependsOn(checkJar)
+    dependsOn(checkJar, ":engine:check")
 }
 
 val modInfo by tasks.registering {
@@ -323,8 +327,18 @@ tasks.assemble {
     dependsOn(assembleMod)
 }
 
+// One project since ADR 0018: the whole build covers the engine too.
+tasks.build {
+    dependsOn(":engine:build")
+}
+
+tasks.clean {
+    dependsOn(":engine:clean")
+}
+
 tasks.test {
     useJUnitPlatform()
+    dependsOn(":engine:test")
 }
 
 // ---------------------------------------------------------------- dev install

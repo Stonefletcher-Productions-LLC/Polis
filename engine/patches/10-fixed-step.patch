@@ -1,0 +1,157 @@
+diff -ru -U2 a/game/GAME.java b/game/GAME.java
+--- a/game/GAME.java	2026-06-17 19:41:18.000000000 +0500
++++ b/game/GAME.java	2026-11-15 14:00:09.936197100 +0500
+@@ -108,7 +108,7 @@
+ 				
+ 				SPEED.load(file);
+ 				
+-				updateI = file.i();
++				updateI = sosdet.Hooks.updateLoaded(file.i()); // SOSDET: the step's, not the save's: a city loaded back after a battle (SOS-119)
+ 				
+ 			}
+ 		});
+@@ -252,10 +252,12 @@
+ 		
+ 		float max = (float) (1.0/16);
+ 		
+-		double speed = SPEED.update(slowDown);
++		double speed = sosdet.Hooks.frameSpeed(SPEED.update(slowDown)); // SOSDET: a local battle's speed and pause are the battle's own, not the world's (SOS-93)
+ 		
+ 		
+-		if (speed == 0) {
++		if (speed == 0 && sosdet.Hooks.skipPausedFrame()) {
++			// SOSDET: a paused frame updates nothing, so paused frames can't change the outcome (B7)
++		}else if (speed == 0) {
+ 			for (GameResource s : GameResource.all) {
+ 				if (s.isBattle || !VIEW.b().isActive())
+ 					s.update(0, game.profiler);
+@@ -263,16 +265,64 @@
+ 			game.updateI++;
+ 		}else {
+ 			ds *= speed;
+-			saver.autoSave(ds);
++			if (sosdet.Hooks.autoSaveAllowed())
++				saver.autoSave(ds);
+ 			int fulls = (int) (ds/max);
+ 			double last = ds - fulls*max;
++			if (sosdet.Hooks.fixedSteps()) {
++				// SOSDET: whole fixed steps; the rest of the frame's game time carries over (B7)
++				fulls = sosdet.Hooks.stepsFor(ds, SPEED.speedTarget());
++				max = (float) sosdet.Hooks.stepSeconds();
++				last = 0;
++			}
+ 			
+ 			for (int i = 0; i < fulls; i++){
+-				for (GameResource s : GameResource.all) {
+-					if (s.isBattle|| !VIEW.b().isActive())
+-						s.update(max, game.profiler);
++				if (sosdet.Hooks.fixedSteps()) {
++					game.updateI++; // SOSDET: counted as the step starts, before its commands apply: between steps the UI sees
++					// the tick just run, so a tick-keyed cache the simulation filled is only read, and one the UI fills is
++					// refilled in the step before a command reads it (SOS-32, SOS-36)
++					game.updateI = sosdet.Hooks.updateSeen(game.updateI); // SOSDET: every PC's the same count from the session's first step (SOS-208)
++					if (!sosdet.Hooks.stepBegin()) {
++						game.updateI--; // no step ran
++						break;
++					}
+ 				}
+-				game.updateI++;
++				boolean battleView = VIEW.b().isActive(); // SOSDET: inside the step the same on every PC (VIEW patch, SOS-32)
++				if (sosdet.Hooks.fixedSteps()) {
++					max = (float) sosdet.Hooks.stepSeconds(); // SOSDET: a speed change from the log takes effect at its step (B16)
++					boolean deploying = sosdet.game.cmd.MapBattles.deploying() || sosdet.Hooks.localPaused(); // SOSDET: nothing in a battle moves until Start, as vanilla's pause holds it (SOS-32); a local battle's pause too (SOS-93)
++					for (int part = 0; part < 2; part++) {
++						sosdet.Hooks.stepPart(part); // SOSDET: the city part, then the world part on a stream of its own (ADR 0005)
++						for (GameResource s : GameResource.all) {
++							if (sosdet.Hooks.afterTickIn(s, part) && ((s.isBattle && !deploying)|| ((!battleView || sosdet.Hooks.localWorldPart(part)) && !sosdet.Hooks.worldHeld()) || sosdet.Hooks.localClock(s, part))) // SOSDET: a local battle's PC runs the world part too (SOS-93)
++								s.afterTick(); // SOSDET: once per step, not per rendered frame: it does simulation work (B7)
++						}
++						Object sp = sosdet.Hooks.stepProfiler(); // SOSDET: the engine's step profile when on (SOS-106)
++						Profiler prof = sp != null ? (Profiler) sp : game.profiler;
++						for (GameResource s : GameResource.all) {
++							if (sosdet.Hooks.updatesIn(s, part) && ((s.isBattle && !deploying)|| ((!battleView || sosdet.Hooks.localWorldPart(part)) && !sosdet.Hooks.worldHeld()) || sosdet.Hooks.localClock(s, part))) {
++								prof.logStart(s);
++								s.update(max, prof);
++								prof.logEnd(s);
++							}
++						}
++						for (int sosdetR = sosdet.Hooks.localExtraRounds(part, deploying); sosdetR > 0; sosdetR--) // SOSDET: a local battle's own speed: its resources run again in this world step (SOS-93)
++							for (GameResource s : GameResource.all)
++								if (sosdet.Hooks.localRound(s))
++									s.update(max, prof);
++					}
++				}else {
++					for (GameResource s : GameResource.all) {
++						if (s.isBattle|| !VIEW.b().isActive())
++							s.update(max, game.profiler);
++					}
++				}
++				if (sosdet.Hooks.battleStateInStep() && battleView && VIEW.b().state() != null)
++					VIEW.b().state().update(max);
++				if (sosdet.Hooks.fixedSteps())
++					sosdet.Hooks.stepEnd();
++				else
++					game.updateI++;
+ 			}
+ 			
+ 			if (last > 0) {
+@@ -289,11 +339,14 @@
+ 		
+ 		game.profiler.logEnd(game);
+ 		game.profiler.log();
+-		game.saver.autoSave(ods);
++		if (sosdet.Hooks.autoSaveAllowed())
++			game.saver.autoSave(ods);
+ 		
+ 	}
+ 	
+ 	public void afterTick() {
++		if (sosdet.Hooks.fixedSteps())
++			return; // SOSDET: with a session it runs inside every step instead of per frame (B7)
+ 		for (GameResource s : GameResource.all) {
+ 			s.afterTick();
+ 		}
+@@ -301,7 +354,8 @@
+ 	}
+ 	
+ 	public static void setGameStart() {
+-		game.updateI = -1;
++		if (!sosdet.Hooks.localBattleHere()) // SOSDET: a local battle's Start keeps the world's tick count (SOS-93)
++			game.updateI = -1;
+ 		for (ACTION a : game.onBeforeGameStarts)
+ 			a.exe();
+ 	}
+@@ -410,6 +464,10 @@
+ 	}
+ 	
+ 	public static void Error(String s) {
++	    if (sosdet.Hooks.uniformWarnings()) {
++	    	LOG.err("SYX ERROR (SOSDET session, logged on every PC alike): " + s);
++	    	return;
++	    }
+ 	    if (S.get().developer || S.get().debug) {
+ 	    	Warn(s);
+ 	    }else {
+@@ -419,6 +477,10 @@
+ 	}
+ 	
+ 	public static void Warn(String s) {
++	    if (sosdet.Hooks.uniformWarnings()) {
++	    	LOG.ln("SYX WARNING (SOSDET session, logged on every PC alike): " + s); // the log, not the error output: vanilla shows this only in DEVELOPER/DEBUG, and error output opens the error window at exit
++	    	return; // SOSDET: never a pause or a throw that depends on this PC's DEVELOPER/DEBUG flags
++	    }
+ 	    if (S.get().developer || S.get().debug) {
+ 	    	SPEED.speedSet(0);
+ 	    	LOG.err("SYX WARNING: " + s);
+diff -ru -U2 a/view/battle/BattleView.java b/view/battle/BattleView.java
+--- a/view/battle/BattleView.java	2025-11-19 14:24:46.000000000 +0500
++++ b/view/battle/BattleView.java	2026-11-05 05:21:06.217803700 +0500
+@@ -109,7 +109,7 @@
+ 	@Override
+ 	protected boolean update(float ds, boolean should){
+ 		
+-		if (state != null)
++		if (state != null && !sosdet.Hooks.battleStateInStep()) // SOSDET: in a session it updates inside the step (B7)
+ 			state.update(ds*GAME.SPEED.speedTarget());
+ 		
+ 		window.update(ds);

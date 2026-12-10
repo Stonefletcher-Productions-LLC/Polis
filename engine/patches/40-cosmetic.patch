@@ -1,0 +1,347 @@
+diff -ru -U2 a/game/audio/AmbianceChannel.java b/game/audio/AmbianceChannel.java
+--- a/game/audio/AmbianceChannel.java	2024-10-04 07:04:10.000000000 +0500
++++ b/game/audio/AmbianceChannel.java	2026-10-24 21:16:09.028766200 +0500
+@@ -42,7 +42,7 @@
+ 	
+ 	public void init(Ambiance c) {
+ 		current = c;
+-		stream = c.streams.rnd();
++		stream = c.streams.get(sosdet.Cosmetic.rInt(c.streams.size()));
+ 		stream.setLooping(false);
+ 		gain = 0;
+ 		stream.setGain(gain);
+diff -ru -U2 a/game/audio/AmbianceUpdater.java b/game/audio/AmbianceUpdater.java
+--- a/game/audio/AmbianceUpdater.java	2026-06-17 11:42:00.000000000 +0500
++++ b/game/audio/AmbianceUpdater.java	2026-10-24 21:16:09.029768400 +0500
+@@ -139,7 +139,7 @@
+ 		public void init(Ambiance c) {
+ 			c.channel = this;
+ 			current = c;
+-			stream = c.streams.rnd();
++			stream = c.streams.get(sosdet.Cosmetic.rInt(c.streams.size()));
+ 			stream.setLooping(false);
+ 			gain = 0;
+ 			stream.setGain(gain);
+diff -ru -U2 a/game/audio/Music.java b/game/audio/Music.java
+--- a/game/audio/Music.java	2026-04-06 08:55:54.000000000 +0500
++++ b/game/audio/Music.java	2026-10-24 21:16:09.029768400 +0500
+@@ -8,7 +8,6 @@
+ import snake2d.SoundStream;
+ import snake2d.util.file.Json;
+ import snake2d.util.misc.CLAMP;
+-import snake2d.util.rnd.RND;
+ import snake2d.util.sets.LIST;
+ 
+ public final class Music {
+@@ -77,7 +76,7 @@
+ 					currentA = normal;
+ 					shuffle = false;
+ 					fade = 1;
+-					timeout = 2 + RND.rInt(10);
++					timeout = 2 + sosdet.Cosmetic.rInt(10);
+ 				}else {
+ 					current.setGain(fade);
+ 				}
+diff -ru -U2 a/game/audio/Sound.java b/game/audio/Sound.java
+--- a/game/audio/Sound.java	2025-10-14 10:59:08.000000000 +0500
++++ b/game/audio/Sound.java	2026-10-24 21:16:09.030768500 +0500
+@@ -2,7 +2,6 @@
+ 
+ import game.GAME;
+ import snake2d.util.datatypes.RECTANGLE;
+-import snake2d.util.rnd.RND;
+ import snake2d.util.sets.LIST;
+ import view.main.VIEW;
+ 
+@@ -16,7 +15,7 @@
+ 	}
+ 
+ 	public void rnd(RECTANGLE body) {
+-		rnd(body, 0.8f + RND.rFloat(0.2));
++		rnd(body, 0.8f + sosdet.Cosmetic.rFloat(0.2));
+ 	}
+ 	
+ 	public void rnd(RECTANGLE body,double gain) {
+@@ -24,7 +23,7 @@
+ 	}
+ 	
+ 	public void rnd(int cx, int cy) {
+-		rnd(cx, cy, 0.8f + RND.rFloat(0.2));
++		rnd(cx, cy, 0.8f + sosdet.Cosmetic.rFloat(0.2));
+ 	}
+ 	
+ 	public void rnd(int x, int y, double gain) {
+@@ -36,7 +35,7 @@
+ 		
+ 		if (VIEW.world().isActive())
+ 			return;
+-		all.rnd().rnd(x, y, gain*AUDIO.mono().sGain);
++		all.get(sosdet.Cosmetic.rInt(all.size())).rnd(x, y, gain*AUDIO.mono().sGain);
+ 	}
+ 	
+ 	
+diff -ru -U2 a/game/audio/SoundFile.java b/game/audio/SoundFile.java
+--- a/game/audio/SoundFile.java	2024-03-11 13:30:06.000000000 +0500
++++ b/game/audio/SoundFile.java	2026-10-24 21:16:09.031765600 +0500
+@@ -5,7 +5,6 @@
+ import snake2d.CORE;
+ import snake2d.SoundEffect;
+ import snake2d.util.datatypes.RECTANGLE;
+-import snake2d.util.rnd.RND;
+ import snake2d.util.sets.LISTE;
+ import util.keymap.MAPPED;
+ 
+@@ -40,7 +39,7 @@
+ 	}
+ 	
+ 	public void rnd(RECTANGLE body) {
+-		rnd(body, 0.8f + RND.rFloat(0.2));
++		rnd(body, 0.8f + sosdet.Cosmetic.rFloat(0.2));
+ 	}
+ 	
+ 	public void rnd(RECTANGLE body,double gain) {
+@@ -51,7 +50,7 @@
+ 		gain *= this.gain;
+ 		if (gain <= 0)
+ 			return;
+-		float pitch = RND.rFloat1(this.pitch);
++		float pitch = sosdet.Cosmetic.rFloat1(this.pitch);
+ 		sound.play(x, y, pitch, (float)gain, false);
+ 	}
+ 
+diff -ru -U2 a/game/audio/SoundRace.java b/game/audio/SoundRace.java
+--- a/game/audio/SoundRace.java	2026-04-09 18:55:02.000000000 +0500
++++ b/game/audio/SoundRace.java	2026-10-24 21:16:09.031765600 +0500
+@@ -6,7 +6,6 @@
+ import settlement.entity.humanoid.Humanoid;
+ import snake2d.SoundSimple;
+ import snake2d.util.datatypes.RECTANGLE;
+-import snake2d.util.rnd.RND;
+ import util.keymap.MAPPED;
+ 
+ public final class SoundRace implements MAPPED, SoundSimple{
+@@ -57,18 +56,18 @@
+ 	}
+ 	
+ 	public void play(Race race, int cx, int cy) {
+-		SoundFile f = all[FACTIONS.player().race().index].all.rnd();
++		SoundFile f = all[FACTIONS.player().race().index].all.get(sosdet.Cosmetic.rInt(all[FACTIONS.player().race().index].all.size()));
+ 		f.sound.play(cx, cy, 1.0f, (float)f.gain, false);
+ 	}
+ 	
+ 	@Override
+ 	public boolean play(boolean priority) {
+-		SoundFile f = all[FACTIONS.player().race().index].all.rnd();
++		SoundFile f = all[FACTIONS.player().race().index].all.get(sosdet.Cosmetic.rInt(all[FACTIONS.player().race().index].all.size()));
+ 		return f.sound.play(1.0f, (float)f.gain, false);
+ 	}
+ 	
+ 	public void rnd(RECTANGLE body) {
+-		rnd(body, 0.8f + RND.rFloat(0.2));
++		rnd(body, 0.8f + sosdet.Cosmetic.rFloat(0.2));
+ 	}
+ 	
+ 	public void rnd(RECTANGLE body,double gain) {
+diff -ru -U2 a/game/event/actions/_EARTHQUAKE.java b/game/event/actions/_EARTHQUAKE.java
+--- a/game/event/actions/_EARTHQUAKE.java	2025-04-03 09:13:04.000000000 +0500
++++ b/game/event/actions/_EARTHQUAKE.java	2026-10-24 21:16:09.032764400 +0500
+@@ -43,9 +43,14 @@
+ 		@Override
+ 		public void update(Event event, EContext e, double ds, double second) {
+ 			if (VIEW.s().isActive() && VIEW.renderSecond() > vtime) {
+-				vtime = VIEW.renderSecond()+RND.rFloat()*0.2;
+-				if (ds > 0)
+-					VIEW.s().getWindow().centerer.set(VIEW.s().getWindow().pixels().cX()+RND.rInt0(20), VIEW.s().getWindow().pixels().cY()+RND.rInt0(20));
++				sosdet.Hooks.cosmeticBegin(); // SOSDET: the camera shake draws only while this PC's city view is open (SOS-32)
++				try {
++					vtime = VIEW.renderSecond()+RND.rFloat()*0.2;
++					if (ds > 0)
++						VIEW.s().getWindow().centerer.set(VIEW.s().getWindow().pixels().cX()+RND.rInt0(20), VIEW.s().getWindow().pixels().cY()+RND.rInt0(20));
++				} finally {
++					sosdet.Hooks.cosmeticEnd();
++				}
+ 			}
+ 			
+ 			
+diff -ru -U2 a/game/time/Light.java b/game/time/Light.java
+--- a/game/time/Light.java	2023-09-27 09:20:56.000000000 +0500
++++ b/game/time/Light.java	2026-10-24 21:16:09.032764400 +0500
+@@ -134,7 +134,9 @@
+ 		}
+ 		
+ 		shadow.update(this);
++		sosdet.Hooks.cosmeticBegin(); // SOSDET: light flicker is visual only, and follows a player setting (B10)
+ 		gui.update(this, ds);
++		sosdet.Hooks.cosmeticEnd();
+ 
+ 	}
+ 	
+diff -ru -U2 a/init/resources/GrowableSprite.java b/init/resources/GrowableSprite.java
+--- a/init/resources/GrowableSprite.java	2026-06-17 18:46:32.000000000 +0500
++++ b/init/resources/GrowableSprite.java	2026-10-24 21:16:09.033768600 +0500
+@@ -32,7 +32,9 @@
+ 
+ public final class GrowableSprite {
+ 
++	static { sosdet.Hooks.cosmeticBegin(); } // SOSDET: visual values drawn when the class loads, maybe inside the step (SOS-32)
+ 	private final static Swayer swayer = new Swayer();
++	static { sosdet.Hooks.cosmeticEnd(); }
+ 	private final static Pollen[] pollen = new Pollen[0x04F];
+ 	private static int SET = 16;
+ 	
+diff -ru -U2 a/settlement/room/service/hygine/well/Constructor.java b/settlement/room/service/hygine/well/Constructor.java
+--- a/settlement/room/service/hygine/well/Constructor.java	2026-06-17 18:45:58.000000000 +0500
++++ b/settlement/room/service/hygine/well/Constructor.java	2026-10-24 21:16:09.033768600 +0500
+@@ -34,7 +34,9 @@
+ 	private final ROOM_WELL blue;
+ 	
+ 	final FurnisherStat services = new FurnisherStat.FurnisherStatI(this);
++	static { sosdet.Hooks.cosmeticBegin(); } // SOSDET: visual values drawn when the class loads, maybe inside the step (SOS-32)
+ 	private static final Founatain fountain = new Founatain();
++	static { sosdet.Hooks.cosmeticEnd(); }
+ 	static final int codeService = 1;
+ 
+ 	protected Constructor(ROOM_WELL blue, RoomInitData init)
+diff -ru -U2 a/settlement/thing/ThingsCorpses.java b/settlement/thing/ThingsCorpses.java
+--- a/settlement/thing/ThingsCorpses.java	2026-06-18 21:14:04.000000000 +0500
++++ b/settlement/thing/ThingsCorpses.java	2026-11-29 16:31:50.662399100 -0500
+@@ -195,7 +195,9 @@
+ 		return holder.getNext(corpse);
+ 	}
+ 	
++	static { sosdet.Hooks.cosmeticBegin(); } // SOSDET: visual values drawn when the class loads, maybe inside the step (SOS-32)
+ 	static final Flies flies = new Flies();
++	static { sosdet.Hooks.cosmeticEnd(); }
+ 	
+ 	final class SpecialHolder {
+ 		
+@@ -405,6 +407,7 @@
+ 				if (!indu.race().physics.decays) {
+ 					decay = 0;
+ 				}
++				if (!sosdet.Hooks.outsideStep()) // SOSDET: drawing wrote the corpse's saved dirtiness on the PC that drew it
+ 				STATS.NEEDS().DIRTINESS.setD(indu, decay);
+ 
+ 				if (intact)
+@@ -417,11 +420,14 @@
+ 				
+ 				int d = (int)(5*decay);
+ 				if (d > 0) {
++					float sosdetFly = flyTimer; // SOSDET: the saved buzz timer moved only while drawn; with a session on a timer of this PC's own
++					flyTimer = sosdet.Hooks.drawTimer(this, sosdetFly);
+ 					flyTimer += ds*decay;
+ 					if (flyTimer >= 0) {
+ 						this.flyTimer = -RND.rFloat(15f);
+ 						SETT.THINGS().corpses.soundDecay.rnd(indu.race(), hitbox);
+ 					}
++					flyTimer = sosdet.Hooks.drawTimerEnd(this, flyTimer, sosdetFly);
+ 					ThingsCorpses.flies.render(ran, d, x, y);
+ 				}
+ 			}
+diff -ru -U2 a/settlement/thing/pointlight/FireSparks.java b/settlement/thing/pointlight/FireSparks.java
+--- a/settlement/thing/pointlight/FireSparks.java	2025-09-12 16:12:40.000000000 +0500
++++ b/settlement/thing/pointlight/FireSparks.java	2026-10-24 21:16:09.034764900 +0500
+@@ -8,7 +8,9 @@
+ 
+ public class FireSparks {
+ 	
++	static { sosdet.Hooks.cosmeticBegin(); } // SOSDET: visual values drawn when the class loads, maybe inside the step (SOS-32)
+ 	private static FireSparks self = new FireSparks();
++	static { sosdet.Hooks.cosmeticEnd(); }
+ 	private final static int AMOUNT = 256;
+ 	private final static int length = 128;
+ 	private final static double duration = 5;
+diff -ru -U2 a/settlement/thing/pointlight/LightModel.java b/settlement/thing/pointlight/LightModel.java
+--- a/settlement/thing/pointlight/LightModel.java	2025-09-12 16:12:40.000000000 +0500
++++ b/settlement/thing/pointlight/LightModel.java	2026-10-24 21:16:09.035763500 +0500
+@@ -17,6 +17,7 @@
+ 
+ abstract class LightModel{
+ 
++	static { sosdet.Hooks.cosmeticBegin(); } // SOSDET: visual values drawn when the class loads, maybe inside the step (SOS-32)
+ 	static final LightModel candle = new LightModel(10, 0) {
+ 		
+ 		@Override
+@@ -168,6 +169,7 @@
+ 	};
+ 	
+ 	final static ArrayList<LightModel> all = new ArrayList<>(candle, torch, torch_big, fire, mouse);
++	static { sosdet.Hooks.cosmeticEnd(); }
+ 	
+ 	static void flickerr(float ds) {
+ 		for (LightModel m : all)
+diff -ru -U2 a/settlement/tilemap/TileMap.java b/settlement/tilemap/TileMap.java
+--- a/settlement/tilemap/TileMap.java	2025-11-12 15:39:08.000000000 +0500
++++ b/settlement/tilemap/TileMap.java	2026-10-24 21:16:09.035763500 +0500
+@@ -139,7 +139,12 @@
+ 	protected void afterTick() {
+ 		for (Resource r : Resource.resources)
+ 			r.afterTick();
+-		minimap.update();
++		sosdet.Hooks.cosmeticBegin(); // SOSDET: the minimap's colours draw cosmetic random numbers; afterTick now runs in the step (SOS-32)
++		try {
++			minimap.update();
++		} finally {
++			sosdet.Hooks.cosmeticEnd();
++		}
+ 	}
+ 	
+ 	public TerrainHotspots hotspots() {
+diff -ru -U2 a/settlement/tilemap/terrain/TForest.java b/settlement/tilemap/terrain/TForest.java
+--- a/settlement/tilemap/terrain/TForest.java	2026-06-17 18:46:32.000000000 +0500
++++ b/settlement/tilemap/terrain/TForest.java	2026-10-24 21:16:09.035763500 +0500
+@@ -119,7 +119,9 @@
+ 	}
+ 
+ 	void update(double ds) {
++		sosdet.Hooks.cosmeticBegin(); // SOSDET: tree sway is visual only (B10)
+ 		sprites.update(ds);
++		sosdet.Hooks.cosmeticEnd();
+ 	}
+ 	
+ 	public static final int MAX_AMOUNT = 4;
+diff -ru -U2 a/util/rendering/Minimap.java b/util/rendering/Minimap.java
+--- a/util/rendering/Minimap.java	2026-06-17 18:46:32.000000000 +0500
++++ b/util/rendering/Minimap.java	2026-10-24 21:16:09.042287800 +0500
+@@ -59,6 +59,8 @@
+ 		int s = TILESIZE*TILESIZE;
+ 		byte[] tmp = Alloc.bb(s*4);
+ 		
++		GAME.texture().sosdetBatchesBegin(); // SOSDET: every tile in one GL job, not one each (SOS-41)
++		try {
+ 		for (int py = 0; py < DIM_PIXEL; py+=TILESIZE) {
+ 			for (int px = 0; px < DIM_PIXEL; px+=TILESIZE) {
+ 				int tile = px/TILESIZE + (py/TILESIZE)*DIM_TILES;
+@@ -76,13 +78,19 @@
+ 				GAME.texture().putPixelBatch(c.x1, c.y1, TILESIZE, tmp);
+ 			}
+ 		}
++		} finally {
++			GAME.texture().sosdetBatchesEnd();
++		}
+ 		
+ 	}
+ 	
+ 	public static byte getC(byte c) {
+ 		int res = Byte.toUnsignedInt((byte) (c*2));
+ 		int gmax = (int) (res * grit);
++		sosdet.Hooks.cosmeticBegin(); // SOSDET: a pixel's colour grit is visual only; the world map redraws inside the step
++		// when this PC's render hasn't redrawn the chunk first (SOS-37)
+ 		int g = (int) (-gmax + RND.rFloat()*2*gmax);
++		sosdet.Hooks.cosmeticEnd();
+ 		res += g;
+ 		if (res > 255)
+ 			res = 255;
+diff -ru -U2 a/world/map/regions/centre/Sparks.java b/world/map/regions/centre/Sparks.java
+--- a/world/map/regions/centre/Sparks.java	2025-09-12 16:12:40.000000000 +0500
++++ b/world/map/regions/centre/Sparks.java	2026-10-24 21:16:09.037763700 +0500
+@@ -10,7 +10,9 @@
+ 
+ class Sparks {
+ 	
++	static { sosdet.Hooks.cosmeticBegin(); } // SOSDET: visual values drawn when the class loads, maybe inside the step (SOS-32)
+ 	private static Sparks self = new Sparks();
++	static { sosdet.Hooks.cosmeticEnd(); }
+ 	private final static int AMOUNT = 256;
+ 	private final static int length = 128;
+ 	private final static double duration = 10;

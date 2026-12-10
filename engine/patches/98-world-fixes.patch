@@ -1,0 +1,1740 @@
+diff -ru -U2 a/game/battle/util/Power.java b/game/battle/util/Power.java
+--- a/game/battle/util/Power.java	2026-05-18 14:41:46.000000000 +0500
++++ b/game/battle/util/Power.java	2026-11-26 19:52:01.697547000 +0500
+@@ -46,7 +46,9 @@
+ 	
+ 	private double minPower = -1;
+ 	private double maxPI = -1.0;
++	private double minPowerO = -1, maxPIO = -1; private boolean closed; // SOSDET: the world part keeps its own scale, made from the report; the UI and the city part, which read the live city, keep theirs (ADR 0005)
+ 	private double bestRanged = 1;
++	private int sosdetLoads; // SOSDET: the world resyncs these scales have seen (SOS-32)
+ 	
+ 	Power(){
+ 		GAME.saver().onAfterLoad(new ACTION_O<Path>() {
+@@ -54,11 +56,18 @@
+ 			@Override
+ 			public void exe(Path t) {
+ 				maxPI = -1;
++				maxPIO = -1; // SOSDET: both scales
+ 			}
+ 		});
+ 	}
+ 
+ 	public double get(DIV_SPEC div) {
++		if (sosdetLoads != sosdet.Hooks.worldLoads()) { // SOSDET: a world resync: both scales made afresh, as after a load (SOS-32)
++			sosdetLoads = sosdet.Hooks.worldLoads(); maxPI = -1; maxPIO = -1;
++		}
++		if (closed != sosdet.Hooks.worldCacheClosed()) { // SOSDET: the world part keeps its own scale, made from the report; the UI and the city part, which read the live city, keep theirs (ADR 0005)
++			double m = minPower, p = maxPI; minPower = minPowerO; maxPI = maxPIO; minPowerO = m; maxPIO = p; closed = !closed;
++		}
+ 		init();	
+ 		
+ 		double d = pget(div);
+diff -ru -U2 a/game/boosting/Boostable.java b/game/boosting/Boostable.java
+--- a/game/boosting/Boostable.java	2026-05-23 10:24:46.000000000 +0500
++++ b/game/boosting/Boostable.java	2026-11-26 19:52:01.697547000 +0500
+@@ -87,6 +87,8 @@
+ 	}
+ 	
+ 	public double get(BOOSTABLE_O t) {
++		if (t instanceof settlement.stats.Induvidual && sosdet.Hooks.personBoostByRace()) // SOSDET: a person's faction() is this PC's player (SOS-121, SOS-216)
++			return ((settlement.stats.Induvidual) t).race().bvalue(this);
+ 		if (deadlockCheck > 1) {
+ 			throw new RuntimeException(
+ 					"boostable " + key + "seems to be deadlocked. Make sure it's not a factor in its own factors");
+diff -ru -U2 a/game/event/engine/EVENT_HANDLER.java b/game/event/engine/EVENT_HANDLER.java
+--- a/game/event/engine/EVENT_HANDLER.java	2026-06-17 18:46:32.000000000 +0500
++++ b/game/event/engine/EVENT_HANDLER.java	2026-11-26 19:52:01.698544800 +0500
+@@ -179,8 +179,9 @@
+ 	@Override
+ 	protected void update(double ds, Profiler prof) {
+ 		
++		sosdetGlobalEvents();
+ 		if (current != null) {
+-			
++
+ 			double s = timeElapsed();
+ 			for (EventAction a : current.on_spawn) {
+ 				a.update(current, data, ds, s);
+@@ -210,6 +211,42 @@
+ 		}
+ 	}
+ 	
++	/**
++	 * SOSDET: the global events the world part has ordered start here (SOS-125): at the same step on every city, or when
++	 * the event this city is running ends. A world news event runs only on the city that rolled it; the others read
++	 * its message.
++	 */
++	private void sosdetGlobalEvents() {
++		for (int i = 0; i < sosdet.Hooks.globalEvents() && current == null; i++) {
++			Event e = Event.all.get(sosdet.Hooks.globalEvent(i));
++			Event twin = Event.all.get(sosdet.Hooks.globalEventTwin(i));
++			double since = sosdet.Hooks.globalEventSecond(i);
++			if (datas[e.allIndex].lastTime >= since || datas[twin.allIndex].lastTime >= since)
++				continue;
++			if (!sosdet.Hooks.globalEventRuns(i, e.key)) {
++				sosdetNews(e);
++				continue;
++			}
++			if (!e.tags.can(tags) && twin.tags.can(tags))
++				e = twin;
++			datas[e.allIndex].acc = 0;
++			if (data.init(e))
++				set(e, false, false, true, true);
++			else
++				datas[e.allIndex].lastTime = TIME.currentSecond();
++		}
++	}
++
++	private void sosdetNews(Event e) {
++		datas[e.allIndex].lastTime = TIME.currentSecond();
++		datas[e.allIndex].fired ++;
++		datas[e.allIndex].acc = 0;
++		EContext c = new EContext();
++		c.initLight(e);
++		if (e.info.messages.length > 0)
++			new EventMessage(e, c).send();
++	}
++
+ 	private void setActions(LIST<EventAction> actions) {
+ 		Event e = current;
+ 		for (EventAction a : actions)
+@@ -286,6 +323,8 @@
+ 
+ 		datas[e.allIndex].acc = 0;
+ 		if (can(e) && data.init(e)) {
++			if (sosdet.Hooks.globalEventRolled(e, e.key)) // SOSDET: it starts when the world part has ordered it (SOS-125)
++				return true;
+ 			set(e, false, false, true, true);
+ 			double m = 0;
+ 			for (Data d : datas) {
+diff -ru -U2 a/game/events/faction/player/Stance.java b/game/events/faction/player/Stance.java
+--- a/game/events/faction/player/Stance.java	2026-05-23 07:44:20.000000000 +0500
++++ b/game/events/faction/player/Stance.java	2026-11-26 19:52:01.698544800 +0500
+@@ -149,6 +149,8 @@
+ 	private static boolean messDown(FactionNPC fa, DipStance downTo, DipStance current, EData data) {
+ 		if (fa.request.has())
+ 			return false;
++		if (sosdet.Hooks.friendOfOverlord(fa, FACTIONS.player())) // SOSDET: a vassal of this human's friend asks no money and cancels nothing (SOS-226)
++			return false;
+ 		KingMessages m = fa.court().king().roy().induvidual.race().kingMessage();
+ 		if (data.stanceMess) {
+ 			
+diff -ru -U2 a/game/faction/diplomacy/deal/DealBools.java b/game/faction/diplomacy/deal/DealBools.java
+--- a/game/faction/diplomacy/deal/DealBools.java	2026-05-18 09:29:22.000000000 +0500
++++ b/game/faction/diplomacy/deal/DealBools.java	2026-11-26 19:52:01.698544800 +0500
+@@ -286,7 +286,7 @@
+ //			if (DIP.get(a.f(), b.f()).minLoyalty > 0 && DIP.get(a.f(), b.f()).minLoyalty > ss.minLoyalty)
+ //				return ¤¤pDowngrade;
+ //			
+-			if (ROPINION.get(b.npc()) < ss.opinionNeeded && !S.get().developer) {
++			if (ROPINION.get(b.npc()) < ss.opinionNeeded && !sosdet.Hooks.developerFlag(S.get().developer)) { // SOSDET: no developer shortcut in a session, every PC judges the deal alike (SOS-35)
+ 				Str.TMP.clear().add(¤¤pOpinion).insert(0, ss.opinionNeeded, 1);
+ 				return Str.TMP;
+ 			}
+@@ -420,6 +420,8 @@
+ 		double enemiesB = 0;
+ 
+ 		for (Faction f : FACTIONS.all()) {
++			if (f instanceof game.faction.player.Player && f.capitolRegion() == null) // SOSDET: a human with no realm left (SOS-46)
++				continue;
+ 			if (f == a.f() || DIP.get(a.f(), f).ally) {
+ 				powA += f.offensivePower();
+ 			}else if (f != b.f() && DIP.WAR().is(a.f(), f)) {
+diff -ru -U2 a/game/faction/diplomacy/DipWarPlayer.java b/game/faction/diplomacy/DipWarPlayer.java
+--- a/game/faction/diplomacy/DipWarPlayer.java	2026-04-04 17:39:24.000000000 +0500
++++ b/game/faction/diplomacy/DipWarPlayer.java	2026-11-26 19:52:01.699541800 +0500
+@@ -42,20 +42,32 @@
+ 	public final Str warName = new Str(64);
+ 	public final Str teamName = new Str(64);
+ 	
+-	DipWarPlayer(){
++	private final int sosdetHuman; // SOSDET: the slice of the human these are (SOS-46 M3)
++	
++	/** SOSDET: the human of this slice, or null when the game has fewer humans (SOS-46 M3). */
++	private Faction sosdetOwner() {
++		int[] hs = sosdet.Hooks.humanSlots();
++		return sosdetHuman < hs.length ? FACTIONS.getByIndex(hs[sosdetHuman]) : null;
++	}
++	
++	DipWarPlayer(int sosdetHuman){
++		this.sosdetHuman = sosdetHuman;
+ 		new DIP.DipActivityListener() {
+ 			
+ 			@Override
+ 			public void change(Faction faction, Faction other, DipStance old, DipStance nn) {
+ 				upI = -120;
++				Faction sosdetOwner = sosdetOwner(); // SOSDET: this human's war (SOS-46 M3)
++				if (sosdetOwner == null)
++					return;
+ 				
+ 				if (nn == DIP.WAR()) {
+-					if (DIP.WAR().all(FACTIONS.player()).size() == 1) {
++					if (DIP.WAR().all(sosdetOwner).size() == 1) {
+ 						
+-						if (faction == FACTIONS.player()) {
++						if (faction == sosdetOwner) {
+ 							warName.clear().add(other.race().kingMessage().WAR_CAUSE_AGRESSION.rnd()).insert(0, other.name);
+ 							teamName.clear().add(other.race().kingMessage().COALITION_NAME.rnd());
+-						}else if (other == FACTIONS.player()) {
++						}else if (other == sosdetOwner) {
+ 							teamName.clear().add(other.race().kingMessage().COALITION_NAME.rnd());
+ 							warName.clear().add(other.race().kingMessage().WAR_CAUSE_DEFEND.rnd()).insert(0, other.name);
+ 						}
+@@ -71,15 +83,17 @@
+ 	
+ 	
+ 	private void init() {
+-		if (Math.abs(upI - GAME.updateI()) < 120)
++		sosdetFresh();
++		if (sosdet.Hooks.worldCacheClosed() || Math.abs(upI - GAME.updateI()) < 120) // SOSDET: only the world part refreshes them; the UI and the city part read its lists (SOS-35, SOS-46)
+ 			return;
+ 		
+ 		upI = GAME.updateI();
+-		
++
+ 		{
+-			bPotential.clear();
+-			potential.clearSloppy();
+-			for (FactionNPC ff : FACTIONS.NPCs()) {
++bPotential.clear();
++potential.clearSloppy();
++			for (int sosdetI = 0; sosdetI < FACTIONS.NPCs().size(); sosdetI++) { // SOSDET: by index: the list has one iterator, and a cold cache inside validEnemy, cold only on a PC that just loaded, cut a for-each short (SOS-119)
++				FactionNPC ff = FACTIONS.NPCs().get(sosdetI);
+ 				if (validEnemy(ff)) {
+ 					bPotential.set(ff.index(), true);
+ 					potential.add(ff);
+@@ -95,10 +109,11 @@
+ 			
+ 			willing.clearSloppy();
+ 			
+-			for (FactionNPC ff : FACTIONS.NPCs()) {
++			for (int sosdetI = 0; sosdetI < FACTIONS.NPCs().size(); sosdetI++) { // SOSDET: by index, as above
++				FactionNPC ff = FACTIONS.NPCs().get(sosdetI);
+ 				if (validEnemy(ff)) {
+ 					coalitionPow += AD.power().get(ff);
+-					willing.add(ff);
++willing.add(ff);
+ 					bPotential.set(ff.index(), true);
+ 					potential.add(ff);
+ 				}else if (DIP.WAR().is(ff)) {
+@@ -197,6 +212,9 @@
+ 	
+ 	private boolean validEnemy(FactionNPC f) {
+ 		
++		if (sosdet.Hooks.friendOfOverlord(f, sosdetOwner())) // SOSDET: a vassal of this human's friend is no enemy (SOS-146)
++			return false;
++		
+ 		if (DIP.WAR().is(f))
+ 			return false;
+ 		
+@@ -238,6 +256,9 @@
+ 	
+ 	private boolean validProxy(FactionNPC f) {
+ 		
++		if (sosdet.Hooks.friendOfOverlord(f, sosdetOwner())) // SOSDET: nor helps this human's enemies (SOS-146)
++			return false;
++		
+ 		if (RD.DIST().factionCanAttackPlayerAllies(f))
+ 			return false;
+ 		
+@@ -254,8 +275,9 @@
+ 	}
+ 	
+ 	public double distress(Faction f) {
++		sosdetFresh();
+ 		Distress d = distresses[f.index()];
+-		if (Math.abs(d.upI-GAME.updateI()) < 120)
++		if (sosdet.Hooks.worldCacheClosed() || Math.abs(d.upI-GAME.updateI()) < 120) // SOSDET: only the world part refreshes it; the UI and the city part read its value (SOS-35, SOS-46)
+ 			return d.distress;
+ 		
+ 		d.upI = GAME.updateI();
+@@ -336,6 +358,17 @@
+ 		
+ 	}
+ 	
++	private int sosdetLoads; // SOSDET: the world resyncs these windows have seen (SOS-32)
++	
++	private void sosdetFresh() { // SOSDET: a world resync loaded another world: every window starts again, on every PC at once (SOS-32)
++		if (sosdetLoads == sosdet.Hooks.worldLoads())
++			return;
++		sosdetLoads = sosdet.Hooks.worldLoads();
++		upI = -120;
++		for (Distress d : distresses)
++			d.upI = -120;
++	}
++	
+ 	private class Distress{
+ 		
+ 		int upI = -120;
+diff -ru -U2 a/game/faction/FWorth.java b/game/faction/FWorth.java
+--- a/game/faction/FWorth.java	2026-06-25 10:49:36.000000000 +0500
++++ b/game/faction/FWorth.java	2026-11-26 19:52:01.699541800 +0500
+@@ -58,8 +58,8 @@
+ 			}
+ 			for (int ei = 0; ei < STATS.EQUIP().BATTLE_ALL().size(); ei++) {
+ 				EquipBattle e = STATS.EQUIP().BATTLE_ALL().get(ei);
+-				int am = 0;
+-				for (int di = 0; di < GAME.ARMIES().player().divisions().size(); di++) {
++				int am = sosdet.Hooks.reportRead() ? (f instanceof game.faction.player.Player ? sosdet.Hooks.reportI(f.index(), sosdet.report.Field.EQUIP_IN_DIVS, e.indexMilitary()) : sosdet.Hooks.reportI(sosdet.report.Field.EQUIP_IN_DIVS, e.indexMilitary())) : 0; // SOSDET: the world part reads the city's report (ADR 0005), a human's own (SOS-46 M5)
++				for (int di = 0; !sosdet.Hooks.reportRead() && di < GAME.ARMIES().player().divisions().size(); di++) {
+ 					Div d = GAME.ARMIES().player().divisions().get(di);
+ 					am += d.info.equipI(e)*d.menNrOf();
+ 				}
+@@ -151,7 +151,7 @@
+ 		if (fa instanceof FactionNPC) {
+ 			FactionNPC f = (FactionNPC) fa;
+ 			DIP.TMP2().setFactionAndClear(f);
+-			return (int) Math.ceil(DIP.TMP().npc.offerableWorth()*0.05);
++			return (int) Math.ceil((sosdet.Hooks.sharedStateOnly() ? DIP.TMP2() : DIP.TMP()).npc.offerableWorth()*0.05); // SOSDET: the deal just set, not the UI's scratch deal (SOS-35)
+ 		}
+ 		return 0;
+ 	}
+@@ -201,7 +201,7 @@
+ 		WINT(CharSequence name, CharSequence desc, SPRITE icon){
+ 			this.info = new INFO(name, desc);
+ 			this.icon = icon;
+-			Arrays.fill(upI, -1);
++			Arrays.fill(upI, Integer.MIN_VALUE); // SOSDET: never a part key (Hooks.partKey(0) is -1)
+ 		}
+ 		
+ 		public int player() {
+@@ -211,8 +211,8 @@
+ 		public final int get(Faction f) {
+ 			if (f == null)
+ 				return 0;
+-			if (upI[f.index()] != GAME.updateI()) {
+-				upI[f.index()] = GAME.updateI();
++			if (upI[f.index()] != sosdet.Hooks.partKey(GAME.updateI())) { // SOSDET: one value per part: the city part's live worth never reaches the world part (ADR 0005)
++				upI[f.index()] = sosdet.Hooks.partKey(GAME.updateI());
+ 				cache[f.index()] = pget(f);
+ 			}
+ 			return cache[f.index()];
+diff -ru -U2 a/game/faction/player/emmi/Emissaries.java b/game/faction/player/emmi/Emissaries.java
+--- a/game/faction/player/emmi/Emissaries.java	2026-03-25 20:23:06.000000000 +0500
++++ b/game/faction/player/emmi/Emissaries.java	2026-11-26 19:52:01.699541800 +0500
+@@ -107,7 +107,10 @@
+ 	public final LIST<EmiType<?>> all = new ArrayList<>(assimilate, assasinate, flatter, sabotage);
+ 
+ 
+-	public Emissaries() {
++	private final Player sosdetOwner; // SOSDET: the human these are, not FACTIONS.player() (SOS-46 M5)
++	
++	public Emissaries(Player owner) {
++		this.sosdetOwner = owner;
+ 		new FactionActivityListener() {
+ 			
+ 			@Override
+@@ -127,7 +130,7 @@
+ 			
+ 			@Override
+ 			public void change(Region reg, Faction oldOwner, Faction newOwner) {
+-				if (newOwner == FACTIONS.player()) {
++				if (newOwner == sosdetOwner) { // SOSDET: this human's (SOS-46 M5)
+ 					for (EmiTypeReg t : regs)
+ 						t.set(reg, 0);
+ 				}
+@@ -157,14 +160,16 @@
+ 			}
+ 		};
+ 		
++		int sosdetI = 0;
+ 		for (EmiType<?> t : all) {
++			final int ti = sosdetI++; // SOSDET: the asked human's own emissaries; only slot 0's boosters are kept (SOS-46)
+ 			double max = -1000000;
+ 			final double maxI = -1.0/max;
+ 			BValue v = new BValue.BValueFaction(BOOSTABLES.CIVICS().DIPLOMACY) {
+ 				
+ 				@Override
+ 				public double vGet(Player f) {
+-					return t.total()*maxI;
++					return f.emissaries.all.get(ti).total()*maxI; // SOSDET: the asked human's (SOS-46)
+ 				}
+ 
+ 				@Override
+@@ -222,7 +227,7 @@
+ 		@Override
+ 		protected void update(int i, double timeSinceLast) {
+ 			Region reg = WORLD.REGIONS().getByIndex(i);
+-			if (reg == null || !reg.active() || reg.faction() == FACTIONS.player()) {
++			if (reg == null || !reg.active() || reg.faction() instanceof Player) { // SOSDET: no emissary works in any human's region (SOS-46 M5, SOS-73)
+ 				for (EmiTypeReg t : regs)
+ 					t.set(reg, 0);
+ 			}
+@@ -230,12 +235,12 @@
+ 		
+ 	};
+ 	
+-	private int viewI = -1;
++	private int viewI = Integer.MIN_VALUE; // SOSDET: never a part key (SOS-46)
+ 	
+ 	public double penaltyMul() {
+-		if (VIEW.RI() != viewI) {
+-			viewI = VIEW.RI();
+-			double am = BOOSTABLES.CIVICS().DIPLOMACY.get(FACTIONS.player());
++		if (sosdet.Hooks.partKey(sosdet.Hooks.cacheKey(VIEW.RI())) != viewI) { // SOSDET: keyed on the step and its part in a session: the world part reads it, however often this PC drew, and never the city part's value (SOS-35, SOS-46)
++			viewI = sosdet.Hooks.partKey(sosdet.Hooks.cacheKey(VIEW.RI()));
++			double am = BOOSTABLES.CIVICS().DIPLOMACY.get(sosdetOwner); // SOSDET: this human's (SOS-46 M5)
+ 			if (am < 0) {
+ 				am = Math.floor(am);
+ 				int tot = 0;
+@@ -255,11 +260,11 @@
+ 	}
+ 	
+ 	public int available() {
+-		return (int) (BOOSTABLES.CIVICS().DIPLOMACY.get(FACTIONS.player()));
++		return (int) (BOOSTABLES.CIVICS().DIPLOMACY.get(sosdetOwner)); // SOSDET: this human's (SOS-46 M5)
+ 	}
+ 	
+ 	public int produced() {
+-		return (int) (BOOSTABLES.CIVICS().DIPLOMACY.get(FACTIONS.player())) + spent();
++		return (int) (BOOSTABLES.CIVICS().DIPLOMACY.get(sosdetOwner)) + spent(); // SOSDET: this human's (SOS-46 M5)
+ 	}
+ 	
+ 	public int spent() {
+diff -ru -U2 a/game/faction/player/PTitles.java b/game/faction/player/PTitles.java
+--- a/game/faction/player/PTitles.java	2026-06-12 10:34:58.000000000 +0500
++++ b/game/faction/player/PTitles.java	2026-11-26 19:52:01.708522300 +0500
+@@ -146,8 +146,13 @@
+ 		bos = new BoostCompound<PTitle>(boosters, titles) {
+ 
+ 			@Override
++			protected BoostCompound<PTitle> of(Player f) {
++				return f.titles.bos; // SOSDET: each human's own titles (ADR 0004)
++			}
++
++			@Override
+ 			protected double getValue(PTitle t) {
+-				return t.selected ? (0.5+0.5*t.raceValue/RACES.playable().size()) : 0;
++				return t.selected ? (0.5+0.5*sosdet.Hooks.titleRaces(PTitles.this, t.index, t.raceValue)/RACES.playable().size()) : 0; // SOSDET: the race bonus comes from this PC's profile; in a session, from the title holder's (mod spec §5 Titles)
+ 			}
+ 			
+ 			@Override
+@@ -399,7 +404,7 @@
+ 				@Override
+ 				public double getD(Faction t) {
+ 					if (t == FACTIONS.player()) {
+-						return selected ? 1 : 0;
++						return FACTIONS.player().titles.all().get(index).selected ? 1 : 0; // SOSDET: the asked human's own title: only slot 0's unlocks are locks (SOS-46)
+ 					}
+ 					return 1;
+ 				}
+@@ -411,7 +416,7 @@
+ 				@Override
+ 				public double getD(Induvidual t) {
+ 					if (t.faction() == FACTIONS.player()) {
+-						return selected ? 1 : 0;
++						return FACTIONS.player().titles.all().get(index).selected ? 1 : 0; // SOSDET: the asked human's own title: only slot 0's unlocks are locks (SOS-46)
+ 					}
+ 					return 1;
+ 				}
+@@ -423,7 +428,7 @@
+ 				@Override
+ 				public double getD(Region t) {
+ 					if (t.faction() == FACTIONS.player()) {
+-						return selected ? 1 : 0;
++						return FACTIONS.player().titles.all().get(index).selected ? 1 : 0; // SOSDET: the asked human's own title: only slot 0's unlocks are locks (SOS-46)
+ 					}
+ 					return 1;
+ 				}
+@@ -472,7 +477,7 @@
+ 
+ 		public double boosterValue() {
+ 			if (unlocked || selected)
+-				return 0.5 + 0.5*raceValue/RACES.playable().size();
++				return 0.5 + 0.5*sosdet.Hooks.titleRaces(FACTIONS.player().titles, index, raceValue)/RACES.playable().size(); // SOSDET: the race bonus comes from this PC's profile; in a session, from this PC's human's world (mod spec §5 Titles)
+ 			return 0;
+ 		}
+ 		
+diff -ru -U2 a/game/raiding/RaidingMap.java b/game/raiding/RaidingMap.java
+--- a/game/raiding/RaidingMap.java	2026-06-11 11:15:38.000000000 +0500
++++ b/game/raiding/RaidingMap.java	2026-11-26 19:52:01.700539700 +0500
+@@ -55,6 +55,7 @@
+ 	
+ 	private boolean dirty = true;
+ 	private double AUp = -100;
++	private int sosdetLoads; // SOSDET: the world resyncs this map has seen (SOS-32)
+ 	private final ArrayList<RaidRegion> regsAll = new ArrayList<RaidRegion>(WREGIONS.MAX);
+ 	private final ArrayList<RaidRegion> regsCurrent = new ArrayList<RaidRegion>(WREGIONS.MAX);
+ 	
+@@ -64,12 +65,21 @@
+ 	private final Bitmap1D rtmp = new Bitmap1D(WREGIONS.MAX+1, false);
+ 	private final RECedgeIter iter = new RECedgeIter();
+ 	
+-	RaidingMap() {
++	private final int sosdetHuman; // SOSDET: the slice of the human this map is (SOS-46 M4)
++	
++	/** SOSDET: true for this map's human; false for any faction while the game has fewer humans (SOS-46 M4). */
++	private boolean sosdetMine(Faction f) {
++		int[] hs = sosdet.Hooks.humanSlots();
++		return f != null && sosdetHuman < hs.length && hs[sosdetHuman] == f.index();
++	}
++	
++	RaidingMap(int sosdetHuman) {
++		this.sosdetHuman = sosdetHuman;
+ 		new RD.RDOwnerChanger() {
+ 			
+ 			@Override
+ 			public void change(Region reg, Faction oldOwner, Faction newOwner) {
+-				if (oldOwner == FACTIONS.player() || newOwner == FACTIONS.player())
++				if (sosdetMine(oldOwner) || sosdetMine(newOwner)) // SOSDET: this map's human (SOS-46 M4)
+ 					dirty = true;
+ 			}
+ 		};
+@@ -80,7 +90,7 @@
+ 			public void change(Faction faction, Faction other, DipStance old, DipStance nn) {
+ 				if (old == nn)
+ 					return;
+-				if (faction == FACTIONS.player() || other == FACTIONS.player())
++				if (sosdetMine(faction) || sosdetMine(other)) // SOSDET: this map's human (SOS-46 M4)
+ 					dirty = true;
+ 				
+ 			}
+@@ -299,6 +309,11 @@
+ //	}
+ 	
+ 	private void process() {
++		if (sosdet.Hooks.worldCacheClosed()) // SOSDET: only the world part refreshes the map, from the report; the UI and the city part read the lists it made (SOS-32)
++			return;
++		if (sosdetLoads != sosdet.Hooks.worldLoads()) { // SOSDET: a world resync loaded another world: made afresh, on every PC at once (SOS-32)
++			sosdetLoads = sosdet.Hooks.worldLoads(); AUp = -100; dirty = true;
++		}
+ 		
+ 		aProcess();
+ 		
+@@ -433,7 +448,7 @@
+ 				return;
+ 			}
+ 			
+-			if (reg.faction() == FACTIONS.player()) {
++			if (!(reg.faction() instanceof FactionNPC)) { // SOSDET: a human that is not this one is no NPC (ADR 0004)
+ 				if (t == null) {
+ 					add(c, 1.0, null);
+ 					return;
+@@ -455,7 +470,7 @@
+ 				Faction f = WORLD.REGIONS().faction.get(c, d);
+ 				if (f == null)
+ 					return null;
+-				if (f != FACTIONS.player() && DIP.get(FACTIONS.player(), f).trades) {
++				if (f instanceof FactionNPC && DIP.get(FACTIONS.player(), f).trades) { // SOSDET: a human that is not this one is no NPC (ADR 0004)
+ 					fa = f;
+ 				}
+ 			}
+diff -ru -U2 a/game/raiding/RaidingUtil.java b/game/raiding/RaidingUtil.java
+--- a/game/raiding/RaidingUtil.java	2026-02-06 15:19:52.000000000 +0500
++++ b/game/raiding/RaidingUtil.java	2026-11-26 19:52:01.700539700 +0500
+@@ -42,7 +42,7 @@
+ 		
+ 		double p = RD.MILITARY().power.getD(reg);
+ 		
+-		if (reg == FACTIONS.player().capitolRegion() && GAME.raiders().entry.get(FACTIONS.player().capitolRegion()).points() > 0) {
++		if (reg == FACTIONS.player().capitolRegion() && GAME.raiders().entry().get(FACTIONS.player().capitolRegion()).points() > 0) {
+ 			p *= 0.25;
+ 			for (WArmy a : WORLD.ENTITIES().armies.fill(reg))
+ 				if (a.faction() == reg.faction())
+@@ -57,31 +57,31 @@
+ 	}
+ 	
+ 	public int ransomCurrent() {
+-		return (int) ((POP.tot(null, null)*Config.sett().POP_RAIDER_WORTH + FACTIONS.player().credits().getD()/Config.sett().POP_RAIDER_WORTH)/BOOSTABLES.CIVICS().RAID_SECURITY.get(HCLASS_RACE.clP()));
++		return (int) ((POP.tot(null, null)*Config.sett().POP_RAIDER_WORTH + FACTIONS.player().credits().getD()/Config.sett().POP_RAIDER_WORTH)/(sosdet.Hooks.reportRead() ? sosdet.Hooks.reportD(sosdet.report.Field.RAID_SECURITY, 0) : BOOSTABLES.CIVICS().RAID_SECURITY.get(HCLASS_RACE.clP()))); // SOSDET: the world part reads the city's report (ADR 0005)
+ 	}
+ 	
+ 	public COORDINATE attackSpot(Raider raider) {
+ 		
+ 		double prob = 0;
+ 		
+-		for (RaidRegion r : GAME.raiders().entry.entryRegions()) {
++		for (RaidRegion r : GAME.raiders().entry().entryRegions()) {
+ 			if (defences(r.r()) < raider.army.power) {
+ 				prob += r.r().capitol() ? 10 : 1;
+ 			}
+ 		}
+ 		prob *= RND.rFloat();
+-		for (RaidRegion r : GAME.raiders().entry.entryRegions()) {
++		for (RaidRegion r : GAME.raiders().entry().entryRegions()) {
+ 			if (defences(r.r()) < raider.army.power) {
+ 				prob -= r.r().capitol() ? 10 : 1;
+ 				if (prob <= 0) {
+ 					prob = 0;
+ 					
+-					for (RaidEntryPoint e : GAME.raiders().entry.entrySpots()) {
++					for (RaidEntryPoint e : GAME.raiders().entry().entrySpots()) {
+ 						if (r.r().is(e.c()))
+ 							prob ++;
+ 					}
+ 					prob *= RND.rFloat();
+-					for (RaidEntryPoint e : GAME.raiders().entry.entrySpots()) {
++					for (RaidEntryPoint e : GAME.raiders().entry().entrySpots()) {
+ 						if (r.r().is(e.c())) {
+ 							prob --;
+ 							if (prob <= 0)
+@@ -125,7 +125,7 @@
+ 	
+ 	private void cache() {
+ 		
+-		if (Math.abs(cp-GAME.updateI()) < 128)
++		if (sosdet.Hooks.worldCacheClosed() || Math.abs(cp-GAME.updateI()) < 128) // SOSDET: only the world part refreshes them; the UI and the city part read its raiders (SOS-35, SOS-46)
+ 			return;
+ 		
+ 		if (cp == GAME.updateI())
+@@ -134,7 +134,7 @@
+ 		weakest = -1;
+ 		double power = Double.MAX_VALUE*0.5;
+ 		
+-		for (RaidRegion reg : GAME.raiders().entry.entryRegions()) {
++		for (RaidRegion reg : GAME.raiders().entry().entryRegions()) {
+ 			if (reg.r().capitol())
+ 				continue;
+ 			
+diff -ru -U2 a/settlement/recipe/Creator.java b/settlement/recipe/Creator.java
+--- a/settlement/recipe/Creator.java	2026-06-17 10:48:04.000000000 +0500
++++ b/settlement/recipe/Creator.java	2026-11-26 19:52:01.701539800 +0500
+@@ -137,7 +137,8 @@
+ 			Recipe fi = new Recipe(index, 0, out, rate, rateAI, aiRecovery, bo, null, name, icon, inss);
+ 			
+ 			all.add(fi);
+-			new FBoost(bo);
++			FBoost slave = new FBoost(bo);
++			slave.mul = sosdet.Hooks.unsavedBoost(index, slave.mul); // SOSDET: no save holds it
+ 		
+ 		}
+ 		
+diff -ru -U2 a/util/data/DOUBLE_O.java b/util/data/DOUBLE_O.java
+--- a/util/data/DOUBLE_O.java	2024-05-08 10:24:34.000000000 +0500
++++ b/util/data/DOUBLE_O.java	2026-11-26 19:52:01.701539800 +0500
+@@ -28,8 +28,8 @@
+ 		
+ 		@Override
+ 		public double getD(T t) {
+-			if (upI != VIEW.RI() || upR != t) {
+-				upI = VIEW.RI();
++			if (upI != sosdet.Hooks.partKey(sosdet.Hooks.cacheKey(VIEW.RI())) || upR != t) { // SOSDET: keyed on the step and its part in a session: the world part reads it (region population targets), however often this PC drew, and never the city part's value (SOS-35, SOS-46)
++				upI = sosdet.Hooks.partKey(sosdet.Hooks.cacheKey(VIEW.RI()));
+ 				upR = t;
+ 				cache = getValue(t);
+ 			}
+diff -ru -U2 a/world/army/ADPower.java b/world/army/ADPower.java
+--- a/world/army/ADPower.java	2025-12-09 10:56:44.000000000 +0500
++++ b/world/army/ADPower.java	2026-11-26 19:52:01.701539800 +0500
+@@ -46,7 +46,8 @@
+ 	}
+ 	
+ 	public int get(WArmy a) {
+-		
++		if (sosdet.Hooks.worldCacheClosed()) // SOSDET: only the world part fills the cache, from the report; the UI and the city part read the live city (ADR 0005)
++			return (int) Math.ceil(CLAMP.i((int)GAME.battle().power.get(a), 0, Integer.MAX_VALUE)*morale(a));
+ 		if (carmy.get(a) == 0) {
+ 			army.set(a,  CLAMP.i((int)GAME.battle().power.get(a), 0, Integer.MAX_VALUE));
+ 		}
+@@ -55,6 +56,12 @@
+ 	}
+ 	
+ 	public int get(Faction f) {
++		if (sosdet.Hooks.worldCacheClosed()) { // SOSDET: only the world part fills the cache, from the report; the UI and the city part read the live city (ADR 0005)
++			int p = 0;
++			for (int ai = 0; ai < f.armies().all().size(); ai++)
++				p += get(f.armies().all().get(ai));
++			return p;
++		}
+ 		if (cfaction.get(f) == 0) {
+ 			
+ 			int p = 0;
+diff -ru -U2 a/world/battle/Rnd.java b/world/battle/Rnd.java
+--- a/world/battle/Rnd.java	2026-06-17 10:48:06.000000000 +0500
++++ b/world/battle/Rnd.java	2026-11-26 19:52:01.702533300 +0500
+@@ -33,6 +33,8 @@
+ 	}
+ 	
+ 	private static int inc() {
++		if (sosdet.Hooks.fixedSteps()) // SOSDET: no save holds the table, so a PC's kept table would decide conquests differently (SOS-130)
++			return RND.rInt();
+ 		int r = rnds[ri];
+ 		rnds[ri] = RND.rInt();
+ 		ri ++;
+diff -ru -U2 a/world/map/pathing/Gen.java b/world/map/pathing/Gen.java
+--- a/world/map/pathing/Gen.java	2024-12-23 13:16:46.000000000 +0500
++++ b/world/map/pathing/Gen.java	2026-11-26 19:52:01.702533300 +0500
+@@ -2,11 +2,13 @@
+ 
+ import init.sprite.SPRITES;
+ import snake2d.PathTile;
++import snake2d.PathUtilOnline.Flooder;
+ import snake2d.SPRITE_RENDERER;
+ import snake2d.util.color.COLOR;
+ import snake2d.util.datatypes.COORDINATE;
+ import snake2d.util.datatypes.DIR;
+ import snake2d.util.misc.ACTION;
++import util.GUTIL;
+ import util.rendering.RenderData.RenderIterator;
+ import util.rendering.ShadowBatch;
+ import world.WORLD;
+@@ -47,6 +49,8 @@
+ 		astep.exe();
+ 		new GenConnect(astep);
+ 		astep.exe();
++		sosdetHumanRoads(astep);
++		astep.exe();
+ 		
+ 		for (COORDINATE c : WORLD.TBOUNDS()) {
+ 			if (WORLD.PATH().map.is.is(c)) {
+@@ -71,6 +75,63 @@
+ 		
+ 	}
+ 
++	/**
++	 * SOSDET (SOS-122): a direct link between two humans 6 to 15 tiles apart, by land or across water. The network is
++	 * thin, one link between touching regions, so capitals on one lake walk round it (the playtest of 2026-11-01: 7.1
++	 * tiles apart, 34 walked). A road only joins what touches, so a stretch over a third region gets its links here, not
++	 * from GenLand.
++	 */
++	private void sosdetHumanRoads(ACTION astep) {
++		int humans = 1 + WORLD.GEN().sosdetX.length;
++		for (int a = 0; a < humans; a++) {
++			for (int b = a + 1; b < humans; b++) {
++				sosdetHumanRoad(WORLD.REGIONS().getByIndex(a), WORLD.REGIONS().getByIndex(b));
++				astep.exe();
++			}
++		}
++	}
++
++	/** Floods the network and the free land: a network tile costs three quarters of a new road's, so a route stays only when it's about as direct as a new one. */
++	private void sosdetHumanRoad(Region a, Region b) {
++		if (!sosdet.HumanStart.inRouteRange(a.cx(), a.cy(), b.cx(), b.cy()))
++			return;
++		Flooder f = GUTIL.flooder();
++		f.init(this);
++		f.pushSloppy(a.cx(), a.cy(), 0, null);
++		while (f.hasMore()) {
++			PathTile t = f.pollSmallest();
++			if (t.isSameAs(b.cx(), b.cy())) {
++				WTRAV.makeRoad(t);
++				connect(t);
++				break;
++			}
++			for (DIR d : DIR.ALL) {
++				if (!WORLD.IN_BOUNDS(t, d))
++					continue;
++				double v = sosdetRoadCost(t, d, a, b);
++				if (v > 0)
++					f.pushSmaller(t, d, t.getValue() + v*d.tileDistance(), t);
++			}
++		}
++		f.done();
++	}
++
++	/** A step's price: the network, new land or new water, putting out to sea dearer; never a third city's square; 0 for no step. */
++	private double sosdetRoadCost(PathTile t, DIR d, Region a, Region b) {
++		if (WORLD.PATH().map.can(t, d))
++			return 0.75;
++		if (!WTRAV.can(t.x(), t.y(), d, false))
++			return 0;
++		int tx = t.x() + d.x();
++		int ty = t.y() + d.y();
++		Region city = WORLD.REGIONS().cTile.get(tx, ty);
++		if (city != null && city != a && city != b)
++			return 0;
++		if (WORLD.WATER().isBig.is(tx, ty))
++			return WORLD.WATER().isBig.is(t) ? 1 : 4;
++		return WORLD.FOREST().amount.get(tx, ty) == 1.0 ? 4.0/3.0 : 1;
++	}
++
+ 	static void connect(PathTile t) {
+ 
+ 		PathTile parent = t;
+diff -ru -U2 a/world/map/pathing/WPath.java b/world/map/pathing/WPath.java
+--- a/world/map/pathing/WPath.java	2025-09-12 16:12:40.000000000 +0500
++++ b/world/map/pathing/WPath.java	2026-11-26 19:52:01.702533300 +0500
+@@ -204,7 +204,8 @@
+ 	public boolean moving(RECTANGLEE e) {
+ 		
+ 		if (destX == -1 || destY == -1) {
+-			movement = 0;
++			if (!sosdet.Hooks.worldCacheClosed()) // SOSDET: only the world part resets the move remainder; the army sprite, panel and list ask every frame on one PC (SOS-46 PT3)
++				movement = 0;
+ 			return false;
+ 		}
+ 		
+diff -ru -U2 a/world/map/road/WTRAV.java b/world/map/road/WTRAV.java
+--- a/world/map/road/WTRAV.java	2025-01-08 15:25:48.000000000 +0500
++++ b/world/map/road/WTRAV.java	2026-11-26 19:52:01.703535500 +0500
+@@ -75,7 +75,7 @@
+ 		}
+ 	}
+ 	
+-	static void makeRoad(PathTile dest) {
++	public static void makeRoad(PathTile dest) { // SOSDET: public for world.map.pathing.Gen (SOS-122)
+ 
+ 		PathTile t = dest;
+ 		PathTile from = null;
+diff -ru -U2 a/world/overlay/ERegion.java b/world/overlay/ERegion.java
+--- a/world/overlay/ERegion.java	2025-09-12 16:12:40.000000000 +0500
++++ b/world/overlay/ERegion.java	2026-11-26 19:52:01.703535500 +0500
+@@ -120,10 +120,28 @@
+ 		}
+ 		
+ 		GUTIL.flooder().done();
++		sosdetLinks(reg, regs, r, s, data);
+ 		COLOR.unbind();
+ 
+ 	}
+ 	
++	/** SOSDET: a direct link between two humans may cross a third region, which the neighbours above never do (SOS-122). */
++	private void sosdetLinks(Region reg, LIST<RegDist> neighs, Renderer r, ShadowBatch s, RenderData data) {
++		if (!reg.capitol() || !(reg.faction() instanceof game.faction.player.Player))
++			return;
++		for (int h : sosdet.Hooks.humanSlots()) {
++			Region there = game.faction.FACTIONS.getByIndex(h).capitolRegion();
++			if (there == null || there == reg || !sosdet.HumanStart.inRouteRange(reg.cx(), reg.cy(), there.cx(), there.cy()))
++				continue;
++			boolean drawn = false;
++			for (RegDist d : neighs)
++				drawn |= d.reg == there;
++			PathTile t = drawn ? null : WORLD.PATH().path(reg.cx(), reg.cy(), there.cx(), there.cy(), Treaty.DUMMY);
++			if (t != null)
++				render(r, s, data, t);
++		}
++	}
++	
+ 	private void render(Renderer r, ShadowBatch s, RenderData data, PathTile t) {
+ 		Region reg = WORLD.REGIONS().map.get(t);
+ 		
+diff -ru -U2 a/world/region/building/RDBuildPoints.java b/world/region/building/RDBuildPoints.java
+--- a/world/region/building/RDBuildPoints.java	2026-06-17 10:48:04.000000000 +0500
++++ b/world/region/building/RDBuildPoints.java	2026-11-26 19:52:01.703535500 +0500
+@@ -60,7 +60,7 @@
+ 	}
+ 	
+ 	public void setDirty() {
+-		upI = -120;
++		upI = Integer.MIN_VALUE; // SOSDET: never a part key (Hooks.partKey(119) is -120)
+ 
+ 	}
+ 	
+@@ -87,11 +87,11 @@
+ 	
+ 	private boolean calcing = false;
+ 	
+-	private int upI = -120;
++	private int upI = Integer.MIN_VALUE; // SOSDET: never a part key
+ 
+ 	
+ 	private boolean dirty() {
+-		return upI != GAME.updateI();
++		return upI != sosdet.Hooks.partKey(GAME.updateI()); // SOSDET: one fill per part: the city part's live unlocks never reach the world part (ADR 0005, SOS-32)
+ 	}
+ 	
+ 	private void calc() {
+@@ -99,15 +99,24 @@
+ 			return;
+ 		calcing = true;
+ 		
+-		upI = GAME.updateI();
+-		
++		upI = sosdet.Hooks.partKey(GAME.updateI());
++		for (int h : sosdet.Hooks.humanSlots()) { // SOSDET: every human's regions, each as the world part's current human (SOS-46)
++			if (sosdet.Hooks.dormant(h)) continue; // SOSDET: a removed human runs nothing (SOS-66), nor a frozen one (SOS-193)
++			int was = sosdet.Hooks.currentHumanSwap(h);
++			calc(FACTIONS.getByIndex(h).realm());
++			sosdet.Hooks.currentHumanSwap(was);
++		}
++		calcing = false;
++	}
++	
++	private void calc(world.region.Realm realm) {
+ 
+-		for (int i = 0; i < FACTIONS.player().realm().regions(); i++) {
+-			Region reg = FACTIONS.player().realm().region(i);
++		for (int i = 0; i < realm.regions(); i++) {
++			Region reg = realm.region(i);
+ 			for (RDBuildPoint co : all) {
+-				co.eff[reg.index()] = 1;
+-				co.lastValue[reg.index()] = -1;
+-				co.consumed[reg.index()] = -1;
++				co.eff()[reg.index()] = 1;
++				co.lastValue()[reg.index()] = -1;
++				co.consumed()[reg.index()] = -1;
+ 			}
+ 		}
+ 		
+@@ -118,23 +127,23 @@
+ 			for (int ci = 0; ci < all.size(); ci++) {
+ 				RDBuildPoint co = all.get(ci);
+ 
+-				for (int ri = 0; ri < FACTIONS.player().realm().regions(); ri++) {
+-					Region r = FACTIONS.player().realm().region(ri);
++				for (int ri = 0; ri < realm.regions(); ri++) {
++					Region r = realm.region(ri);
+ 
+ 					double v = co.bo.get(r);
+-					if (v != co.lastValue[r.index()]){
+-						co.lastValue[r.index()] = v;
++					if (v != co.lastValue()[r.index()]){
++						co.lastValue()[r.index()] = v;
+ 						changed = true;
+-						co.consumed[r.index()] = 0;
++						co.consumed()[r.index()] = 0;
+ 						for (int bi = 0; bi < co.bo.all().size(); bi++) {
+ 							Booster b = co.bo.all().get(bi);
+ 							double bv = b.get(r);
+ 							if (!b.isMul && bv < 0)
+-								co.consumed[r.index()] += bv;
++								co.consumed()[r.index()] += bv;
+ 						}
+ 						
+ 						if (v >= 0)
+-							co.eff[r.index()] = 1;
++							co.eff()[r.index()] = 1;
+ 						else {
+ 							double add = co.bo.baseValue;
+ 							double mul = 1;
+@@ -148,7 +157,7 @@
+ 							}
+ 							if (mul > 1)
+ 								add*= mul;
+-							co.eff[r.index()] = CLAMP.d((add+v)/add, 0, 1);
++							co.eff()[r.index()] = CLAMP.d((add+v)/add, 0, 1);
+ 							
+ 						}
+ 					}
+@@ -159,7 +168,6 @@
+ 				
+ 			}
+ 		}
+-		calcing = false;
+ 		
+ 		
+ 	}
+@@ -172,9 +180,14 @@
+ 		public final SPRITE icon;
+ 		public final INFO info;
+ 		public final Boostable bo;
+-		private final double[] lastValue = new double[WREGIONS.MAX];
+-		private final int[] consumed = Alloc.ii(WREGIONS.MAX);
+-		private final double[] eff = new double[WREGIONS.MAX];
++		// SOSDET: one set per part: the world part's, and the city part's and the UI's; the city part fills its own
++		// human's regions with live values, which never reach the world part's (SOS-46)
++		private final double[][] lastValues = { new double[WREGIONS.MAX], new double[WREGIONS.MAX] };
++		private final int[][] consumeds = { Alloc.ii(WREGIONS.MAX), Alloc.ii(WREGIONS.MAX) };
++		private final double[][] effs = { new double[WREGIONS.MAX], new double[WREGIONS.MAX] };
++		private double[] lastValue() { return lastValues[sosdet.Hooks.reportRead() ? 0 : 1]; }
++		private int[] consumed() { return consumeds[sosdet.Hooks.reportRead() ? 0 : 1]; }
++		private double[] eff() { return effs[sosdet.Hooks.reportRead() ? 0 : 1]; }
+ 		private final double BI = 1.0/1000000.0;
+ 		RDBuildPoint(int index, String key, Json data, Json text) throws IOException{
+ 			this.index = index;
+@@ -197,14 +210,14 @@
+ 				public double vGet(Player f) {
+ 					int am = 0;
+ 					for (int i = 0; i < f.realm().regions(); i++)
+-						am += lastValue[f.realm().region(i).index()];
++						am += lastValue()[f.realm().region(i).index()];
+ 					return am;
+ 				}
+ 				
+ 				@Override
+ 				public double vGet(Region reg) {
+ 					calc();
+-					return ((int)lastValue[reg.index()])*BI;
++					return ((int)lastValue()[reg.index()])*BI;
+ 				}
+ 
+ 				@Override
+@@ -234,18 +247,18 @@
+ 		}
+ 		
+ 		public double eff(Region reg) {
+-			if (reg.faction() != FACTIONS.player())
++			if (!(reg.faction() instanceof Player)) // SOSDET: every human's regions have build-point limits (SOS-46)
+ 				return 1;
+ 			
+-			if (dirty() || lastValue[reg.index()] != bo.get(reg)) {
++			if (dirty() || lastValue()[reg.index()] != bo.get(reg)) {
+ 				calc();
+ 			}
+-			return eff[reg.index()];
++			return eff()[reg.index()];
+ 		}
+ 		
+ 		public int consumed(Region reg) {
+ 			calc();
+-			return consumed[reg.index()];
++			return consumed()[reg.index()];
+ 		}
+ 		
+ 
+@@ -254,7 +267,7 @@
+ 			int am = 0;
+ 			for (int ri = 0; ri < f.realm().regions(); ri++) {
+ 				Region r = f.realm().region(ri);
+-				am += consumed[r.index()];
++				am += consumed()[r.index()];
+ 			}
+ 			return -am;
+ 		}
+diff -ru -U2 a/world/region/building/RDLevelsTmp.java b/world/region/building/RDLevelsTmp.java
+--- a/world/region/building/RDLevelsTmp.java	2026-06-17 10:48:06.000000000 +0500
++++ b/world/region/building/RDLevelsTmp.java	2026-11-26 19:52:01.703535500 +0500
+@@ -29,7 +29,7 @@
+ 	}
+ 	
+ 	public int level(RDBuilding bu, Region reg) {
+-		if (active > 0 && reg == this.reg)
++		if (sosdet.Hooks.localDraft(active > 0) && reg == this.reg) // SOSDET: the step reads the real levels, never this PC's upgrade draft (SOS-35)
+ 			return levels[bu.index()];
+ 		return bu.level.get(reg);
+ 	}
+diff -ru -U2 a/world/region/pop/RDRaces.java b/world/region/pop/RDRaces.java
+--- a/world/region/pop/RDRaces.java	2026-06-08 10:30:50.000000000 +0500
++++ b/world/region/pop/RDRaces.java	2026-11-26 19:52:01.704532600 +0500
+@@ -4,7 +4,6 @@
+ import game.boosting.BSourceInfo;
+ import game.boosting.Boostable;
+ import game.boosting.BoostableCat;
+-import game.faction.FACTIONS;
+ import game.faction.Faction;
+ import game.faction.npc.FactionNPC;
+ import init.constant.Config;
+@@ -295,7 +294,7 @@
+ 	
+ 	public double capacity(Region reg) {
+ 		
+-		if (reg.faction() == FACTIONS.player())
++		if (reg.faction() instanceof game.faction.player.Player) // SOSDET: every human's regions, as vanilla's player's (SOS-46)
+ 			return capacity.get(reg);
+ 		
+ 		double fa = mCapacity*reg.info.area()*(0.2+reg.info.moisture()*0.8)*(0.5+RD.RAN().getD(reg, 0));
+@@ -341,11 +340,15 @@
+ 		}
+ 		
+ 		public Race cRace(Region reg) {
++			if (sosdet.Hooks.outsideStep()) // SOSDET: drawn between steps: worked out, never written into the region's saved cache (SOS-35)
++				return sosdet.game.RegionVisuals.biggest(RDRaces.this, reg);
+ 			cache(reg);
+ 			return all.get(cRace.get(reg)).race;
+ 		}
+ 		
+ 		public Race vRace(Region reg, int ran) {
++			if (sosdet.Hooks.outsideStep()) // SOSDET: drawn between steps: worked out, never written into the region's saved cache (SOS-35)
++				return sosdet.game.RegionVisuals.village(RDRaces.this, reg, ran);
+ 			cache(reg);
+ 			ran &= 0x0F;
+ 			return all.get(vVill.get(ran).get(reg)).race;
+diff -ru -U2 a/world/region/RDBoostCache.java b/world/region/RDBoostCache.java
+--- a/world/region/RDBoostCache.java	2024-11-22 17:46:48.000000000 +0500
++++ b/world/region/RDBoostCache.java	2026-11-26 19:52:01.704532600 +0500
+@@ -29,6 +29,8 @@
+ 	public double get(Region reg) {
+ 		if (reg == null)
+ 			return 0;
++		if (sosdet.Hooks.worldCacheClosed()) // SOSDET: drawn between steps or read by the city part: the live value, never written into the region's saved cache (SOS-35, SOS-46)
++			return pget(reg);
+ 		int upI = ((GAME.updateI()>>5) & 1);
+ 		if (cache.get(reg) != upI) {
+ 			cache.set(reg, upI);
+diff -ru -U2 a/world/region/RDDistance.java b/world/region/RDDistance.java
+--- a/world/region/RDDistance.java	2026-06-17 10:48:04.000000000 +0500
++++ b/world/region/RDDistance.java	2026-11-26 19:52:01.704532600 +0500
+@@ -47,32 +47,41 @@
+ 	private static CharSequence ¤¤Borders = "¤Borders";
+ 	private static CharSequence ¤¤Reachable = "¤Reachable";
+ 	
+-	private final INT_OE<Region> distance;
+-	private final INT_OE<Faction> factionBorders;
+-	private final INT_OE<Faction> factionReachable;
+-	private final INT_OE<Faction> factionBorderThroughAlly;
+-	private final INT_OE<Region> regionBorders;
+-	private final INT_OE<Region> regionReachable;
++	// SOSDET: each value once per human, measured from that human's capitol (SOS-46 M5): slice 0 is the game's own
++	// region data, saved as vanilla saves it; Hooks.humanIndex() picks the slice, the human FACTIONS.player() is
++	private final SosdetSlices<Region> distance;
++	private final SosdetSlices<Faction> factionBorders;
++	private final SosdetSlices<Faction> factionReachable;
++	private final SosdetSlices<Faction> factionBorderThroughAlly;
++	private final SosdetSlices<Region> regionBorders;
++	private final SosdetSlices<Region> regionReachable;
+ 	public final Boostable bProximity;
+ 	public final Boostable bProximityToll;
+ 	
+-	private final ArrayList<FactionNPC> borders = new ArrayList<>(FACTIONS.MAX());
+-	private boolean bDirty = true;
++	private final ArrayList<ArrayList<FactionNPC>> sosdetBorders = new ArrayList<>(sosdet.Hooks.HUMANS_MAX); // SOSDET: per human (SOS-46 M5)
++	private final boolean[] bDirty = new boolean[sosdet.Hooks.HUMANS_MAX]; // SOSDET: per human (SOS-46 M5)
+ 
+-	private int[] dists = Alloc.ii(FACTIONS.MAX());
++	private final int[][] dists = new int[sosdet.Hooks.HUMANS_MAX][]; // SOSDET: per human (SOS-46 M5)
++	private final boolean[][] sosdetTradeReach = new boolean[sosdet.Hooks.HUMANS_MAX][FACTIONS.MAX()]; // SOSDET: per human, the humans its trade reaches (SOS-134)
++	private final long[][] sosdetKeys = new long[sosdet.Hooks.HUMANS_MAX][FACTIONS.MAX()]; // SOSDET: the capitols each of dists was measured between (SOS-129)
+ 	
+ 	static {
+ 		D.ts(RDDistance.class);
+ 	}
+ 	
+ 	RDDistance(RDInit init) {
+-		distance = init.count.new DataShort("DISTANCE_DATA", ¤¤Distance, ¤¤DistanceD);
+-		factionReachable = init.rCount.new DataBit("DISTANCE_REACHABLE");
+-		factionBorders = init.rCount.new DataBit("DISTANCE_NEIGHBOURS");
+-		factionBorderThroughAlly = init.rCount.new DataBit("DISTANCE_NEIGHBOURS:ALLY");
+-		regionReachable = init.count.new DataBit("REGION_REACHABLE");
+-		regionBorders = init.count.new DataBit("REGION_NEIGHBOURS");
+-		Arrays.fill(dists, -1);
++		distance = new SosdetRegions(init.count.new DataShort("DISTANCE_DATA", ¤¤Distance, ¤¤DistanceD));
++		factionReachable = new SosdetFactions(init.rCount.new DataBit("DISTANCE_REACHABLE"));
++		factionBorders = new SosdetFactions(init.rCount.new DataBit("DISTANCE_NEIGHBOURS"));
++		factionBorderThroughAlly = new SosdetFactions(init.rCount.new DataBit("DISTANCE_NEIGHBOURS:ALLY"));
++		regionReachable = new SosdetRegions(init.count.new DataBit("REGION_REACHABLE"));
++		regionBorders = new SosdetRegions(init.count.new DataBit("REGION_NEIGHBOURS"));
++		for (int h = 0; h < sosdet.Hooks.HUMANS_MAX; h++) { // SOSDET: per human (SOS-46 M5)
++			sosdetBorders.add(new ArrayList<FactionNPC>(FACTIONS.MAX()));
++			bDirty[h] = true;
++			dists[h] = Alloc.ii(FACTIONS.MAX());
++			Arrays.fill(dists[h], -1);
++		}
+ 		bProximity = BOOSTING.push("PROXIMITY", 0, ¤¤Name, ¤¤NameD, UI.icons().s.wheel,  BoostableCat.ALL().WORLD);
+ 		bProximityToll = BOOSTING.push("PROXIMITY_TOLL", 1, ¤¤Name + " (" + Dic.¤¤Toll + ")", ¤¤NameD, UI.icons().s.wheel,  BoostableCat.ALL().WORLD);
+ 		
+@@ -93,7 +102,7 @@
+ 				RBooster bo = new RBooster(new BSourceInfo(Dic.¤¤Distance, UI.icons().s.wheel), 0.1, 1, true) {
+ 					@Override
+ 					public double get(Region t) {
+-						if (t.faction() != FACTIONS.player())
++						if (!(t.faction() instanceof game.faction.player.Player)) // SOSDET: every human's own regions, each measured from its own capitol (SOS-46 M5)
+ 							return 0;
+ 						return CLAMP.d(bProximity.get(t), 0, 1);
+ 					}
+@@ -120,12 +129,12 @@
+ 			
+ 			@Override
+ 			public void load(FileGetter file) throws IOException {
+-				bDirty = true;
++				Arrays.fill(bDirty, true); // SOSDET: every human's slice (SOS-46 M5)
+ 			}
+ 			
+ 			@Override
+ 			public void clear() {
+-				bDirty = true;
++				Arrays.fill(bDirty, true); // SOSDET: every human's slice (SOS-46 M5)
+ 			}
+ 		});
+ 		
+@@ -133,7 +142,7 @@
+ 			
+ 			@Override
+ 			public void change(Region reg, Faction oldOwner, Faction newOwner) {
+-				bDirty = true;
++				Arrays.fill(bDirty, true); // SOSDET: every human's slice (SOS-46 M5)
+ 			}
+ 		};
+ 		
+@@ -141,7 +150,7 @@
+ 			
+ 			@Override
+ 			public void change(Faction faction, Faction other, DipStance old, DipStance nn) {
+-				bDirty = true;
++				Arrays.fill(bDirty, true); // SOSDET: every human's slice (SOS-46 M5)
+ 				
+ 			}
+ 		};
+@@ -186,13 +195,14 @@
+ 		final double c = half - 2*min;
+ 		final double k = min + c;
+ 		
+-		return CLAMP.d(k/(distance.get(reg)+c), 0, 1);
++		return CLAMP.d(k/(distance.get(sosdetOwner(reg), reg)+c), 0, 1); // SOSDET: a human's region from its own capitol (SOS-46 M5)
+ 		
+ 	}
+ 	
+ 	private void init() {
+ 		
+-		if (!bDirty)
++		int sosdetH = sosdet.Hooks.humanIndex(); // SOSDET: the slice of the human FACTIONS.player() is (SOS-46 M5)
++		if (!bDirty[sosdetH] || sosdet.Hooks.worldCacheClosed()) // SOSDET: only the world part fills them; the UI and the city part read its distances, never recompute them: there FACTIONS.player() is this PC's human (SOS-32, SOS-46)
+ 			return;
+ 		
+ 		Region cap = FACTIONS.player().capitolRegion();
+@@ -200,7 +210,7 @@
+ 			return;
+ 		
+ 		WORLD.FOW().setDirty();
+-		bDirty = false;
++		bDirty[sosdetH] = false;
+ 		
+ 		for (Region reg : WORLD.REGIONS().all()) {
+ 			regionReachable.set(reg, 0);
+@@ -217,6 +227,7 @@
+ 			distance.set(d.reg, CLAMP.i(d.distance, 0, distance.max(null)));
+ 		}
+ 		
++		ArrayList<FactionNPC> borders = sosdetBorders.get(sosdetH); // SOSDET: this human's (SOS-46 M5)
+ 		borders.clearSloppy();
+ 		for (RegDist d : WORLD.PATH().regFinder.all(cap, Treaty.FACTION_REACHABLE, WRegSel.DUMMY())) {
+ 			distance.set(d.reg, CLAMP.i(d.distance, 0, distance.max(null)));
+@@ -224,11 +235,13 @@
+ 			if (d.reg.faction() != null) {
+ 				if (d.reg.capitol()) {
+ 					factionReachable.set(d.reg.faction(), 1);
+-					if (d.reg.faction() != FACTIONS.player())
++					if (d.reg.faction() instanceof FactionNPC) // SOSDET: a human that is not this one is no NPC (ADR 0004)
+ 						borders.add((FactionNPC) d.reg.faction());
+ 				}
+ 			}
+ 		}
++		sosdetTradeReach(cap, sosdetH); // SOSDET: SOS-134; before the colleagues' reach, which reads it
++		sosdetThroughHumans(cap, sosdetH, borders); // SOSDET: SOS-200
+ 		for (RegDist d : WORLD.PATH().regFinder.all(cap, Treaty.FACTION_CAN_ATTACK, WRegSel.DUMMY())) {
+ 			if (d.reg.faction() != null) {
+ 				if (d.reg.capitol()) {
+@@ -247,6 +260,158 @@
+ 		}
+ 	}
+ 	
++	/**
++	 * SOSDET: a human with a transit stance to this one (colleagues, an alliance), whose capitol this human's trade
++	 * reaches, carries this human's reach on, as an NPC's land with transit does in vanilla's walk: the walk goes on from
++	 * that human's capitol by this human's stances. A human's land often lies past an NPC's region, reached only by the
++	 * guaranteed route (SOS-120); without this, a colleague there opened nothing (SOS-200). The reach goes on along that
++	 * human's own guaranteed routes too, and through each colleague it reaches so (playtest 2026-11-14: a colleague's
++	 * route partner stayed out of reach and fogged). The world part fills it, from world state only, as the rest of the
++	 * slice.
++	 */
++	private void sosdetThroughHumans(Region cap, int h, ArrayList<FactionNPC> borders) {
++		Faction me = cap.faction();
++		Arrays.fill(sosdetCarried, false);
++		for (boolean grew = true; grew;) { // a colleague reached through another carries on too (playtest 2026-11-14)
++			grew = false;
++			for (int slot : sosdet.Hooks.humanSlots()) {
++				Faction other = FACTIONS.getByIndex(slot);
++				Region there = other.capitolRegion();
++				if (other == me || there == null || sosdetCarried[slot] || !sosdetTradeReach[h][slot]
++						|| sosdet.Hooks.retired(slot) || !DIP.get(me, other).transit)
++					continue;
++				sosdetCarried[slot] = true;
++				grew = true;
++				sosdetThroughOrigin = cap;
++				for (RegDist d : WORLD.PATH().regFinder.all(there, sosdetThrough, sosdetFresh()))
++					sosdetReached(d.reg, borders);
++				for (int to : sosdet.Hooks.humanSlots()) { // and along that human's own guaranteed routes (playtest 2026-11-14)
++					Region t = FACTIONS.getByIndex(to).capitolRegion();
++					if (t == null || t == cap || t == there || sosdet.Hooks.retired(to) || regionReachable.get(t) == 1
++							|| !sosdet.HumanStart.inRouteRange(there.cx(), there.cy(), t.cx(), t.cy()))
++						continue;
++					sosdetRouteTo = t;
++					if (WORLD.PATH().regFinder.single(there.cx(), there.cy(), Treaty.DUMMY, sosdetRouteSel) != null)
++						sosdetReached(t, borders);
++				}
++			}
++		}
++	}
++
++	/** SOSDET: {@code reg} is in reach of the human whose slice init fills, and its NPC owner a neighbour (SOS-200). */
++	private void sosdetReached(Region reg, ArrayList<FactionNPC> borders) {
++		if (regionReachable.get(reg) == 1)
++			return;
++		regionReachable.set(reg, 1);
++		if (reg.faction() != null && reg.capitol()) {
++			factionReachable.set(reg.faction(), 1);
++			if (reg.faction() instanceof FactionNPC)
++				borders.add((FactionNPC) reg.faction());
++		}
++	}
++	
++	private Region sosdetThroughOrigin; // SOSDET: SOS-200
++	/** SOSDET: vanilla's reach walk, from a colleague human's capitol, by the stances of the human whose slice it fills. */
++	private final Treaty sosdetThrough = new Treaty() {
++	
++		@Override
++		public boolean can(Region origin, Region from, Region to, int tx, int ty, double dist) {
++			return Treaty.FACTION_REACHABLE.can(sosdetThroughOrigin, from, to, tx, ty, dist);
++		}
++	};
++	
++	/**
++	 * SOSDET: fills which humans the trade of slice {@code h}'s human reaches, as {@link #tradePartners} walks it
++	 * without the trade agreement (SOS-134). For the UI; the step's trade walks the same chain in tradePartners.
++	 */
++	private void sosdetTradeReach(Region cap, int h) {
++		sosdetTradeChain(cap, sosdetTradeReach[h]);
++	}
++
++	/**
++	 * SOSDET: which humans the trade from the capitol {@code cap} reaches: across land the trade may cross, a human's at
++	 * peace included (SOS-73), or by the guaranteed route to a human 6 to 15 tiles away (SOS-120); and on from each human
++	 * it reaches at peace, through their land and along their own guaranteed routes (mod spec section 7; playtest
++	 * 2026-11-14: a route to a colleague carried the trade no further). From world state only, the same on every PC.
++	 */
++	private void sosdetTradeChain(Region cap, boolean[] reach) {
++		Arrays.fill(reach, false);
++		Arrays.fill(sosdetCarried, false);
++		Faction me = cap.faction();
++		sosdetTradeFrom(cap, cap, reach);
++		for (boolean grew = true; grew;) {
++			grew = false;
++			for (int slot : sosdet.Hooks.humanSlots()) {
++				Faction other = FACTIONS.getByIndex(slot);
++				Region there = other.capitolRegion();
++				if (!reach[slot] || sosdetCarried[slot] || there == null || there == cap || sosdet.Hooks.retired(slot)
++						|| !sosdet.game.cmd.HumanDeals.tradePasses(me, other))
++					continue;
++				sosdetCarried[slot] = true;
++				grew = true;
++				sosdetTradeFrom(cap, there, reach);
++			}
++		}
++	}
++
++	/** SOSDET: marks the humans the trade from {@code origin} reaches on from {@code from}: across land, and by its routes. */
++	private void sosdetTradeFrom(Region origin, Region from, boolean[] reach) {
++		sosdetThroughOrigin = origin;
++		for (RegDist d : WORLD.PATH().regFinder.all(from, sosdetTradeThrough, sosdetFresh())) {
++			if (d.reg.capitol() && d.reg.faction() instanceof game.faction.player.Player)
++				reach[d.reg.faction().index()] = true;
++		}
++		for (int slot : sosdet.Hooks.humanSlots()) {
++			Region there = FACTIONS.getByIndex(slot).capitolRegion();
++			if (reach[slot] || there == null || there == origin || sosdet.Hooks.retired(slot)
++					|| !sosdet.HumanStart.inRouteRange(from.cx(), from.cy(), there.cx(), there.cy()))
++				continue;
++			sosdetRouteTo = there;
++			reach[slot] = WORLD.PATH().regFinder.single(from.cx(), from.cy(), Treaty.DUMMY, sosdetRouteSel) != null;
++		}
++	}
++
++	/** SOSDET: the human trade walk from any capitol, by the trade rules of the human it started from (sosdetThroughOrigin). */
++	private final Treaty sosdetTradeThrough = new Treaty() {
++
++		@Override
++		public boolean can(Region origin, Region from, Region to, int tx, int ty, double dist) {
++			return Treaty.FACTION_REACHABLE_HUMAN_TRADE.can(sosdetThroughOrigin, from, to, tx, ty, dist);
++		}
++	};
++
++	/** SOSDET: per human, whether the walk went on from their capitol yet (playtest 2026-11-14). */
++	private final boolean[] sosdetCarried = new boolean[FACTIONS.MAX()];
++	private boolean sosdetFlip;
++	private final WRegSel sosdetAllA = new WRegSel() {
++		@Override
++		public boolean is(Region t) {
++			return true;
++		}
++	};
++	private final WRegSel sosdetAllB = new WRegSel() {
++		@Override
++		public boolean is(Region t) {
++			return true;
++		}
++	};
++
++	/**
++	 * SOSDET: every region, as WRegSel.DUMMY, but never the selector of the finder's last walk: the finder hands back its
++	 * last list for a walk with the same start, treaty and selector in one update, and the walks on from another human's
++	 * capitol share one treaty whose origin changes between them.
++	 */
++	private WRegSel sosdetFresh() {
++		sosdetFlip = !sosdetFlip;
++		return sosdetFlip ? sosdetAllA : sosdetAllB;
++	}
++	
++	/** SOSDET: true when this human's trade reaches the human {@code f}'s capitol, as the world part last saw it (SOS-134). */
++	public boolean sosdetTradeReaches(Faction f) {
++		init();
++		return sosdetTradeReach[sosdet.Hooks.humanIndex()][f.index()];
++	}
++	
+ 	public int distance(Faction f) {
+ 		init();
+ 		return distance.get(f.capitolRegion());
+@@ -290,17 +455,193 @@
+ 			return WORLD.PATH().regFinder.all(start.capitolRegion(), Treaty.FACTION_REACHABLE_NPC_TRADE, selTrade);
+ 		}
+ 		
+-		return WORLD.PATH().regFinder.all(start.capitolRegion(), Treaty.FACTION_REACHABLE, selTrade);
++		// SOSDET: the chain first: each walk reuses the finder's list and its distances (playtest 2026-11-14)
++		sosdetTradeChain(start.capitolRegion(), sosdetChain);
++		return sosdetRouted(start, WORLD.PATH().regFinder.all(start.capitolRegion(), Treaty.FACTION_REACHABLE_HUMAN_TRADE, selTrade)); // SOSDET: a human's trade crosses a human's land at peace (SOS-73)
++	}
++
++	/**
++	 * SOSDET: {@code reached}, and each other human it trades with that its trade reaches only by a guaranteed route
++	 * (SOS-120) or on past another human (sosdetTradeChain, playtest 2026-11-14), at the distance of the walk from
++	 * capitol to capitol across any land, the way caravans walk it (mod spec 5). {@code reached} is the finder's own list.
++	 */
++	private LIST<RegDist> sosdetRouted(Faction start, LIST<RegDist> reached) {
++		Region home = start.capitolRegion();
++		sosdetPartners.clearSloppy();
++		for (int slot : sosdet.Hooks.humanSlots()) {
++			Faction other = FACTIONS.getByIndex(slot);
++			Region there = other.capitolRegion();
++			if (other == start || there == null || sosdet.Hooks.retired(slot) || !sosdetChain[slot] || !selTrade.is(there))
++				continue;
++			boolean listed = false;
++			for (int i = 0; i < reached.size(); i++)
++				listed |= reached.get(i).reg == there;
++			if (listed)
++				continue;
++			sosdetRouteTo = there;
++			RegDist d = WORLD.PATH().regFinder.single(home.cx(), home.cy(), Treaty.DUMMY, sosdetRouteSel);
++			if (d != null)
++				sosdetPartners.add(d);
++		}
++		if (sosdetPartners.size() == 0)
++			return reached;
++		for (int i = 0; i < reached.size(); i++)
++			sosdetPartners.add(reached.get(i));
++		return sosdetPartners;
+ 	}
+ 	
+ 	public LIST<FactionNPC> neighs(){
+ 		init();
+-		return borders;
++		return sosdetBorders.get(sosdet.Hooks.humanIndex()); // SOSDET: this human's (SOS-46 M5)
++	}
++	
++	/**
++	 * SOSDET: the distance to {@code f}'s capitol from the nearest human's, for NPC state vanilla measures from its one
++	 * player; with one human exactly {@link #distance(Faction)}. Each other human's slice is as the world part last
++	 * built it (every human's world half refreshes its own; SOS-46 M5).
++	 */
++	public int sosdetNearestDistance(Faction f) {
++		int d = distance(f);
++		int[] hs = sosdet.Hooks.humanSlots();
++		for (int k = 0; k < hs.length; k++) {
++			if (FACTIONS.getByIndex(hs[k]).capitolRegion() != null && f.capitolRegion() != null)
++				d = Math.min(d, distance.get(k, f.capitolRegion()));
++		}
++		return d;
++	}
++	
++	/** SOSDET: true when the human of slice {@code human} reaches {@code reg}; for slice 0 with one human, {@link #reachable(Region)} (SOS-46 M5). */
++	public boolean sosdetReachable(int human, Region reg) {
++		init();
++		return regionReachable.get(human, reg) == 1;
++	}
++	
++	/** SOSDET: the first human in slot order whose land {@code f} borders, or null; with one human, {@link #factionHasRegionBorderingPlayer} (SOS-46 M5). */
++	public Faction sosdetBorderingHuman(Faction f) {
++		init();
++		int[] hs = sosdet.Hooks.humanSlots();
++		for (int k = 0; k < hs.length; k++) {
++			if (sosdet.Hooks.dormant(hs[k])) continue; // SOSDET: a removed human runs nothing (SOS-66), nor a frozen one (SOS-193)
++			if (factionBorders.get(k, f) == 1)
++				return FACTIONS.getByIndex(hs[k]);
++		}
++		return null;
++	}
++	
++	/**
++	 * SOSDET: true when a human with {@code minRegions} to {@code maxRegions} regions reaches {@code reg}; with one
++	 * human, "the player has that many regions and {@link #reachable(Region)}" (SOS-46 M4).
++	 */
++	public boolean sosdetHumanReaches(Region reg, int minRegions, int maxRegions) {
++		int[] hs = sosdet.Hooks.humanSlots();
++		for (int k = 0; k < hs.length; k++) {
++			if (sosdet.Hooks.retired(hs[k])) continue; // SOSDET: a removed human runs nothing (SOS-66)
++			int n = FACTIONS.getByIndex(hs[k]).realm().regions();
++			if (n >= minRegions && n <= maxRegions && sosdetReachable(k, reg))
++				return true;
++		}
++		return false;
++	}
++	
++	/** SOSDET: the slice a region's own value reads: its human owner's, else the current one's (SOS-46 M5). */
++	private static int sosdetOwner(Region reg) {
++		Faction o = reg.faction();
++		return o instanceof game.faction.player.Player ? sosdet.Hooks.humanIndex(o) : sosdet.Hooks.humanIndex();
++	}
++	
++	/** SOSDET: a value kept once per human: slice 0 is the game's own data, the others arrays here (SOS-46 M5). */
++	private static abstract class SosdetSlices<T> implements INT_OE<T> {
++		
++		private final INT_OE<T> first;
++		private final int[][] rest = new int[sosdet.Hooks.HUMANS_MAX][];
++		
++		SosdetSlices(INT_OE<T> first, int size) {
++			this.first = first;
++			for (int h = 1; h < rest.length; h++)
++				rest[h] = new int[size];
++		}
++		
++		abstract int sosdetIndex(T t);
++		
++		final int get(int human, T t) {
++			return human == 0 ? first.get(t) : rest[human][sosdetIndex(t)];
++		}
++		
++		@Override
++		public int get(T t) {
++			return get(sosdet.Hooks.humanIndex(), t);
++		}
++		
++		@Override
++		public void set(T t, int i) {
++			int h = sosdet.Hooks.humanIndex();
++			if (h == 0)
++				first.set(t, i);
++			else
++				rest[h][sosdetIndex(t)] = CLAMP.i(i, first.min(t), first.max(t));
++		}
++		
++		@Override
++		public double getD(T t) {
++			int h = sosdet.Hooks.humanIndex();
++			return h == 0 ? first.getD(t) : INT_OE.super.getD(t);
++		}
++		
++		@Override
++		public util.data.DOUBLE_O.DOUBLE_OE<T> setD(T t, double d) {
++			if (sosdet.Hooks.humanIndex() == 0)
++				first.setD(t, d);
++			else
++				set(t, (int)(max(t)*d));
++			return this;
++		}
++		
++		@Override
++		public int min(T t) {
++			return first.min(t);
++		}
++		
++		@Override
++		public int max(T t) {
++			return first.max(t);
++		}
++		
++		@Override
++		public util.info.INFO info() {
++			return first.info();
++		}
++	}
++	
++	private static final class SosdetRegions extends SosdetSlices<Region> {
++		SosdetRegions(INT_OE<Region> first) {
++			super(first, world.map.regions.WREGIONS.MAX);
++		}
++		@Override
++		int sosdetIndex(Region t) {
++			return t.index();
++		}
++	}
++	
++	private static final class SosdetFactions extends SosdetSlices<Faction> {
++		SosdetFactions(INT_OE<Faction> first) {
++			super(first, FACTIONS.MAX());
++		}
++		@Override
++		int sosdetIndex(Faction t) {
++			return t.index();
++		}
+ 	}
+ 	
+ 	public int capitolDist(FactionNPC f) {
+-		if (dists[f.index()] == -1) {
++		int sosdetH = sosdet.Hooks.humanIndex();
++		int[] dists = this.dists[sosdetH]; // SOSDET: from this human's capitol (SOS-46 M5)
++		long sosdetKey = ((long) FACTIONS.player().cx() << 48) | ((long) FACTIONS.player().cy() << 32) | ((long) f.cx() << 16) | f.cy();
++		// SOSDET: in a session a value holds for the two capitols it was measured between, so it is the same on every PC whatever each has loaded (SOS-129)
++		if (dists[f.index()] == -1 || (sosdet.Hooks.fixedSteps() && sosdetKeys[sosdetH][f.index()] != sosdetKey)) {
+ 			PathTile d =  WORLD.PATH().path(FACTIONS.player().cx(), FACTIONS.player().cy(), f.cx(), f.cy(), Treaty.DUMMY);
++			if (sosdet.Hooks.worldCacheClosed()) // SOSDET: only the world part keeps it; the UI's opinion hovers measure from this PC's human (SOS-46)
++				return d == null ? 0 : (int) d.getValue();
++			sosdetKeys[sosdetH][f.index()] = sosdetKey;
+ 			if (d == null)
+ 				dists[f.index()] = 0;
+ 			else {
+@@ -311,6 +652,16 @@
+ 	}
+ 	
+ 	private Faction selTradeF;
++	private final ArrayList<RegDist> sosdetPartners = new ArrayList<RegDist>(world.map.regions.WREGIONS.MAX); // SOSDET: SOS-120
++	private Region sosdetRouteTo; // SOSDET: SOS-120
++	private final boolean[] sosdetChain = new boolean[FACTIONS.MAX()]; // SOSDET: tradePartners' chain (playtest 2026-11-14)
++	private final WRegSel sosdetRouteSel = new WRegSel() {
++
++		@Override
++		public boolean is(Region t) {
++			return t == sosdetRouteTo;
++		}
++	};
+ 	
+ 	private final WRegSel selTrade = new WRegSel() {
+ 		
+diff -ru -U2 a/world/region/RDMilitaryGar.java b/world/region/RDMilitaryGar.java
+--- a/world/region/RDMilitaryGar.java	2026-07-01 08:35:36.000000000 +0500
++++ b/world/region/RDMilitaryGar.java	2026-11-26 19:52:01.705525500 +0500
+@@ -53,16 +53,18 @@
+ 	private final ArrayList<WDIV> res = new ArrayList<>(128);
+ 	private Region lReg = null;
+ 	private int upI = -1;
+-	private final WDivsCapitol cap = new WDivsCapitol();
++	private final WDivsCapitol[] caps = new WDivsCapitol[FACTIONS.MAX()]; // SOSDET: each human's capitol garrison, by slot (SOS-46)
+ 	
+ 	public RDMilitaryGar() {
+ 		while(divs.hasRoom())
+ 			divs.add(new WDiv());
++		for (int h = 0; h < caps.length; h++) // SOSDET: every slot, as any slot can hold a human (SOS-46)
++			caps[h] = new WDivsCapitol(h);
+ 	}
+ 	
+-	public LIST<WDIV> player(){
+-		cap.init();
+-		return cap;
++	public LIST<WDIV> player(int human){ // SOSDET: the capitol garrison of the human in this slot (SOS-46)
++		caps[human].init();
++		return caps[human];
+ 	}
+ 	
+ 	void init() {
+@@ -71,7 +73,9 @@
+ 	
+ 	public LIST<WDIV> divisions(Region r, int garrisonA, int garrisonT){
+ 		
+-		if (FACTIONS.player().capitolRegion() == r) {
++		Faction sosdetF = r == null ? FACTIONS.player() : r.faction(); // SOSDET: every human's capitol holds its own city's garrison (SOS-46)
++		if (sosdetF instanceof game.faction.player.Player && sosdetF.capitolRegion() == r) {
++			WDivsCapitol cap = caps[sosdetF.index()];
+ 			cap.init();
+ 			return cap;
+ 		}
+@@ -130,7 +134,7 @@
+ 		}
+ 		
+ 		if (solRemaining > 0) {
+-			Race big = FACTIONS.player().race();
++			Race big = (r.faction() instanceof game.faction.player.Player ? r.faction() : FACTIONS.getByIndex(0)).race(); // SOSDET: a human's own race; elsewhere the first human's, as vanilla's player, not the asker's (SOS-46)
+ 			int bb = 0;
+ 			for (int ri = 0; ri < RD.RACES().all.size(); ri++) {
+ 				RDRace ra = RD.RACES().all.get(ri);
+@@ -348,8 +352,10 @@
+ 	final static class WDivsCapitol implements LIST<WDIV>, SAVABLE {
+ 
+ 		private int updateTick = -1;
++		private boolean fromReport; // SOSDET: whether the list was made from the city's report (ADR 0005)
+ 		private final ArrayList<WDivCity> list = new ArrayList<WDivCity>(Config.battle().DIVISIONS_PER_ARMY);
+ 		private final WDivCity[] all = new WDivCity[Config.battle().DIVISIONS_PER_ARMY];
++		private final int sosdetHuman; // SOSDET: the human whose capitol garrison this is (SOS-46)
+ 		private static COLOR cols = COLOR.BLUE100.makeSaturated(0.5).shade(0.75);
+ 		
+ 		@Override
+@@ -367,7 +373,8 @@
+ 			updateTick = -1;
+ 		}
+ 
+-		WDivsCapitol() {
++		WDivsCapitol(int human) {
++			sosdetHuman = human;
+ 			for (int di = 0; di < GAME.ARMIES().player().divisions().size(); di++) {
+ 				all[di] = new WDivCity(GAME.ARMIES().player().divisions().get(di));
+ 			}
+@@ -376,15 +383,23 @@
+ 
+ 		private void init() {
+ 
+-			if (updateTick == GAME.updateI())
++			if (updateTick == GAME.updateI() && fromReport == sosdet.Hooks.reportRead()) // SOSDET: one list per part (ADR 0005)
+ 				return;
+ 
+ 			updateTick = GAME.updateI();
++			fromReport = sosdet.Hooks.reportRead();
+ 			list.clear();
++			if (fromReport) { // SOSDET: the world part reads the city's report (ADR 0005)
++				for (int n = 0; n < GAME.ARMIES().player().divisions().size() && sosdet.Hooks.reportI(sosdetHuman, sosdet.report.Field.GARRISON, n) >= 0; n++)
++					list.add(all[sosdet.Hooks.reportI(sosdetHuman, sosdet.report.Field.GARRISON, n)]);
++				return;
++			}
++			if (sosdetHuman != FACTIONS.player().index())
++				return; // SOSDET: another human's capitol outside the world part: its garrison lives in that human's city, on its PC (SOS-46)
+ 
+ 			for (int di = 0; di < GAME.ARMIES().player().divisions().size(); di++) {
+ 				Div d = GAME.ARMIES().player().ordered().get(di);
+-				if ((AD.cityDivs().attachedArmy(d) == null && STATS.BATTLE().DIV.stat().div().get(d) > 0)) {
++				if ((AD.cityDivs().attachedArmy(d) == null && STATS.BATTLE().DIV.stat().div().get(d) > 0) && !sosdet.Hooks.stationedGarrison(d)) { // SOSDET: a stationed ally's soldiers are not the garrison (batch 13)
+ 					list.add(all[d.indexArmy()]);
+ 				}
+ 			}
+@@ -428,7 +443,7 @@
+ 				suppliesNeeded = Alloc.ii(RESOURCES.ALL().size());
+ 			}
+ 			
+-			if (supplies == null || upI != GAME.updateI()) {
++			if (!sosdet.Hooks.outsideStep() && (supplies == null || upI != GAME.updateI())) { // SOSDET: counted inside the step only; the sums are never cleared, so the UI's counts would change the step's (SOS-35)
+ 				upI = GAME.updateI();
+ 				
+ 				
+@@ -510,26 +525,32 @@
+ 
+ 			@Override
+ 			public int men() {
+-				return div().menNrOf();
++				return sosdet.Hooks.reportRead() ? sosdet.Hooks.reportI(sosdetHuman, sosdet.report.Field.GAR_MEN, div().indexArmy()) : div().menNrOf(); // SOSDET: the world part reads the city's report (ADR 0005)
+ 			}
+ 
+ 			@Override
+ 			public Race race() {
++				if (sosdet.Hooks.reportRead()) { // SOSDET: the world part reads the city's report (ADR 0005)
++					int ri = sosdet.Hooks.reportI(sosdetHuman, sosdet.report.Field.DIV_RACE, div().indexArmy());
++					return ri < 0 ? null : init.race.RACES.all().get(ri);
++				}
+ 				return div().info.race();
+ 			}
+ 
+ 			@Override
+ 			public int menTarget() {
+-				return div().menNrOf();
++				return sosdet.Hooks.reportRead() ? sosdet.Hooks.reportI(sosdetHuman, sosdet.report.Field.GAR_MEN, div().indexArmy()) : div().menNrOf(); // SOSDET: the world part reads the city's report (ADR 0005)
+ 			}
+ 
+ 			@Override
+ 			public double training(StatTraining tr) {
+-				return tr.stat.div().getD(div());
++				return sosdet.Hooks.reportRead() ? sosdet.Hooks.reportD(sosdetHuman, sosdet.report.Field.GAR_TRAINING, div().indexArmy(), tr.tIndex) : tr.stat.div().getD(div()); // SOSDET: the world part reads the city's report (ADR 0005)
+ 			}
+ 			
+ 			@Override
+ 			public double equip(EquipBattle e) {
++				if (sosdet.Hooks.reportRead()) // SOSDET: the world part reads the city's report (ADR 0005)
++					return sosdet.Hooks.reportD(sosdetHuman, sosdet.report.Field.GAR_EQUIP, div().indexArmy(), e.indexMilitary());
+ 				initSupplies();
+ 				double ee = (e.target(div())*supplies[e.indexMilitary()]);
+ 				ee = CLAMP.d(ee, 0, e.target(div()));
+@@ -538,7 +559,7 @@
+ 
+ 			@Override
+ 			public double experience() {
+-				return STATS.BATTLE().COMBAT_EXPERIENCE.div().getD(div());
++				return sosdet.Hooks.reportRead() ? sosdet.Hooks.reportD(sosdetHuman, sosdet.report.Field.GAR_EXPERIENCE, div().indexArmy()) : STATS.BATTLE().COMBAT_EXPERIENCE.div().getD(div()); // SOSDET: the world part reads the city's report (ADR 0005)
+ 			}
+ 
+ 			@Override
+@@ -557,12 +578,14 @@
+ 					}
+ 
+ 				}
++				while (inus.size() < men()) // SOSDET: a sally's battle is built on every PC, and the men are only in their own city; that PC's build is the one that counts (SOS-92)
++					inus.add(new Induvidual(init.type.HTYPES.SUBJECT(), race()));
+ 				DivGeneration res = new DivGeneration(this, inus, target());
+ 				return res;
+ 			}
+ 			
+ 			@Override
+-			public void resolve(Induvidual[] hs) {
++			public void resolve(Induvidual[] hs) { if (sosdet.Hooks.garrisonResolve(this, hs, sosdetHuman)) return; // SOSDET: a world battle's result reaches the city in the step's city tail (C5, ADR 0005)
+ 				
+ 				KeyMap<Induvidual> map = new KeyMap<>();
+ 				for (Induvidual ii : hs) {
+@@ -589,7 +612,7 @@
+ 			}
+ 
+ 			@Override
+-			public void resolve(int surviviors, double experiencePerMan) {
++			public void resolve(int surviviors, double experiencePerMan) { if (sosdet.Hooks.garrisonResolve(this, surviviors, experiencePerMan, sosdetHuman)) return; // SOSDET: a world battle's result reaches the city in the step's city tail (C5, ADR 0005)
+ 
+ 				
+ 				
+@@ -647,7 +670,7 @@
+ 
+ 			@Override
+ 			public Faction faction() {
+-				return FACTIONS.player();
++				return FACTIONS.getByIndex(sosdetHuman); // SOSDET: the capitol's human (SOS-46)
+ 			}
+ 
+ 

@@ -1,0 +1,158 @@
+diff -ru -U2 a/game/battle/Armies.java b/game/battle/Armies.java
+--- a/game/battle/Armies.java	2026-06-17 10:48:06.000000000 +0500
++++ b/game/battle/Armies.java	2026-10-28 00:23:07.486317800 +0500
+@@ -60,6 +60,8 @@
+ 				if (VIEW.b().state() != null && VIEW.b().state().deploying()) {
+ 					if (a == GAME.ARMIES().player())
+ 						return !VIEW.b().state().deploymentBounds().holdsPoint(x>>C.T_SCROLL, y>>C.T_SCROLL);
++					if (sosdet.Hooks.battleBetweenHumans()) // SOSDET: between two players army 1 deploys in army 0's area turned about the centre (SOS-83)
++						return !sosdet.Hooks.deployMirrorHolds(VIEW.b().state().deploymentBounds(), x>>C.T_SCROLL, y>>C.T_SCROLL);
+ 					return VIEW.b().state().deploymentBounds().holdsPoint(x>>C.T_SCROLL, y>>C.T_SCROLL);
+ 				}
+ 				return false;
+diff -ru -U2 a/view/battle/BattlePlacer.java b/view/battle/BattlePlacer.java
+--- a/view/battle/BattlePlacer.java	2026-06-17 10:48:06.000000000 +0500
++++ b/view/battle/BattlePlacer.java	2026-10-28 00:23:07.465486300 +0500
+@@ -81,8 +81,8 @@
+ 			action.clicked = false;
+ 			s.clear();
+ 			boolean allSelected = true;
+-			for (Div d : GAME.ARMIES().player().divisions()) {
+-				if (d.menNrOf() > 0) {
++			for (Div d : sosdet.game.OwnArmy.own().divisions()) {
++				if (d.menNrOf() > 0 && sosdet.game.OwnArmy.selectable(d)) {
+ 					allSelected &= s.selected(d);
+ 					s.select(d);
+ 				}
+diff -ru -U2 a/view/battle/BattlePlacerSelect.java b/view/battle/BattlePlacerSelect.java
+--- a/view/battle/BattlePlacerSelect.java	2025-12-01 10:02:18.000000000 +0500
++++ b/view/battle/BattlePlacerSelect.java	2026-10-28 00:23:07.466478000 +0500
+@@ -61,7 +61,7 @@
+ 					Div d = ((Humanoid) e).division();
+ 
+ 					if (d != null)
+-						if (debug || d.army() == GAME.ARMIES().player()) {
++						if (debug || d.army() == sosdet.game.OwnArmy.own() && sosdet.game.OwnArmy.selectable(d)) {
+ 							s.hover(d);
+ 							include |= !s.selected(d);
+ 						}
+@@ -74,7 +74,7 @@
+ 					if (r != null && r instanceof ArtilleryInstance) {
+ 						ArtilleryInstance ca = (ArtilleryInstance) r;
+ 						
+-						if (ca.army() == GAME.ARMIES().player()) {
++						if (ca.army() == sosdet.game.OwnArmy.own() && sosdet.game.OwnArmy.selectable(ca)) {
+ 							ca.hovered = true;
+ 							include |= !ca.selected;
+ 						}
+@@ -89,7 +89,7 @@
+ 						Div d = ((Humanoid) e).division();
+ 
+ 						if (d != null)
+-							if (debug || d.army() == GAME.ARMIES().player()) {
++							if (debug || d.army() == sosdet.game.OwnArmy.own() && sosdet.game.OwnArmy.selectable(d)) {
+ 								if (include)
+ 									s.select(d);
+ 								else
+@@ -106,7 +106,7 @@
+ 								Div d = ((Humanoid) e).division();
+ 
+ 								if (d != null)
+-									if (debug || d.army() == GAME.ARMIES().player()) {
++									if (debug || d.army() == sosdet.game.OwnArmy.own() && sosdet.game.OwnArmy.selectable(d)) {
+ 										if (include)
+ 											s.select(d);
+ 										else
+@@ -119,7 +119,7 @@
+ 						Room r = SETT.ROOMS().map.get(x, y);
+ 						if (r != null && r instanceof ArtilleryInstance) {
+ 							ArtilleryInstance ca = (ArtilleryInstance) r;
+-							if (ca.army() == GAME.ARMIES().player()) {
++							if (ca.army() == sosdet.game.OwnArmy.own() && sosdet.game.OwnArmy.selectable(ca)) {
+ 								if (include)
+ 									s.artillery.select(ca);
+ 								else
+@@ -233,7 +233,7 @@
+ 					s.hover(d);
+ 					if (GAME.SPEED.isPaused() || VIEW.renderSecond() - hovDelay > 1.5) {
+ 						d.hoverInfo(text);
+-						if (d.army() == GAME.ARMIES().player()) {
++						if (d.army() == sosdet.game.OwnArmy.own() && sosdet.game.OwnArmy.selectable(d)) {
+ 							text.NL(5);
+ 							text.text(sSelect);
+ 							
+diff -ru -U2 a/view/battle/BattleRenderer.java b/view/battle/BattleRenderer.java
+--- a/view/battle/BattleRenderer.java	2025-11-25 09:18:46.000000000 +0500
++++ b/view/battle/BattleRenderer.java	2026-10-28 00:23:07.467965500 +0500
+@@ -63,7 +63,7 @@
+ 				if (e instanceof Humanoid) {
+ 					Div d = ((Humanoid) e).division();
+ 					if (d != null && (s.hovered(d) || s.selected(d))) {
+-						if (d.army() == GAME.ARMIES().enemy())
++						if (d.army() == sosdet.game.OwnArmy.other())
+ 							cHoverEnemy.bind();
+ 						else
+ 							cHover.bind();
+@@ -187,7 +187,7 @@
+ 			
+ 			
+ 			if (ins.hovered) {
+-				if (ins.army() != GAME.ARMIES().player()) {
++				if (ins.army() != sosdet.game.OwnArmy.own()) {
+ 					cHoverEnemy.bind();
+ 				}else {
+ 					cHover.bind();
+@@ -256,7 +256,7 @@
+ 		SPRITE s = SPRITES.icons().s.circle;
+ 		for (Div d : GAME.ARMIES().divisions()) {
+ 			COLOR.GREEN40.bind();
+-			if ((d.army() == GAME.ARMIES().player() || S.get().developer) && (this.s.hovered(d) || this.s.selected(d) || KEYS.BATTLE().SHOW_DIVISIONS.isPressed())) {
++			if ((d.army() == sosdet.game.OwnArmy.own() || S.get().developer) && (this.s.hovered(d) || this.s.selected(d) || KEYS.BATTLE().SHOW_DIVISIONS.isPressed())) {
+ 				
+ 				if ( S.get().developer)
+ 					DivRenderer.render(ren, d.position(), data);
+diff -ru -U2 a/view/battle/CatSelection.java b/view/battle/CatSelection.java
+--- a/view/battle/CatSelection.java	2024-11-19 19:12:04.000000000 +0500
++++ b/view/battle/CatSelection.java	2026-10-28 00:23:07.469454400 +0500
+@@ -31,7 +31,7 @@
+ 	}
+ 	
+ 	public void select(ArtilleryInstance s) {
+-		if (!s.selected) {
++		if (!s.selected && sosdet.game.OwnArmy.selectable(s)) { // SOSDET: only the artillery this PC commands (SOS-15)
+ 			s.selected = true;
+ 			selection.add(s);
+ 		}
+diff -ru -U2 a/view/battle/DivSelection.java b/view/battle/DivSelection.java
+--- a/view/battle/DivSelection.java	2025-11-20 16:50:58.000000000 +0500
++++ b/view/battle/DivSelection.java	2026-10-28 00:23:07.470446200 +0500
+@@ -23,7 +23,7 @@
+ 	private final DivFormationImp tmp = new DivFormationImp();
+ 	
+ 	public void select(Div f) {
+-		if (selected[f.index()])
++		if (selected[f.index()] || !sosdet.game.OwnArmy.selectable(f)) // SOSDET: only the divisions this PC commands (SOS-15)
+ 			return;
+ 		selection.add(f);
+ 		selected[f.index()] = true;
+@@ -116,7 +116,7 @@
+ 	}
+ 	
+ 	public boolean shouldMuster() {
+-		for (Div d : GAME.ARMIES().player().divisions()) {
++		for (Div d : sosdet.game.OwnArmy.own().divisions()) {
+ 			if (d.menNrOf() > 0 && !d.settings().mustering())
+ 				return true;
+ 		}
+diff -ru -U2 a/view/battle/UIPanelArtillery.java b/view/battle/UIPanelArtillery.java
+--- a/view/battle/UIPanelArtillery.java	2025-09-26 15:18:32.000000000 +0500
++++ b/view/battle/UIPanelArtillery.java	2026-10-28 00:23:07.472430800 +0500
+@@ -43,7 +43,7 @@
+ 					upI = GAME.updateI();
+ 					all.clearSoft();
+ 					for (ArtilleryInstance bb : selection.all()) {
+-						if (bb.army() == army) {
++						if (bb.army() == sosdet.game.OwnArmy.seen(army)) { // SOSDET: this PC's army (SOS-15)
+ 							all.add(bb);
+ 						}
+ 					}
