@@ -109,7 +109,8 @@ class Copy:
         """Starts the game the way the launcher does after Play (init.Main), with this copy's data folder."""
         env = dict(os.environ, APPDATA=str(self.appdata), SOSDET_RIG_AUTOLOAD=autoload)
         java = self.game / "jre" / "bin" / "java.exe"
-        subprocess.Popen([str(java), "-cp", str(self.game / "SongsOfSyx.jar"), "init.Main"], cwd=str(self.game), env=env,
+        subprocess.Popen([str(java), "-Dsosdet.rig.copy=%s\\" % self.appdata,
+                          "-cp", str(self.game / "SongsOfSyx.jar"), "init.Main"], cwd=str(self.game), env=env,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                          creationflags=getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0))
 
