@@ -1,6 +1,6 @@
-# Engine notes (updated 2026-11-23, main at PR #104)
+# Engine notes (updated 2026-12-10)
 
-The project's handoff, for both repositories, is `C:\ClaudeFolder\SOS\docs\plan\HANDOFF.md`. Read that first. This file keeps the engine's own notes: what to read, where it stands, what is still open, the owner's decisions and how to work here.
+The shared [Polis handoff](../../../docs/plan/HANDOFF.md) covers the mod and release gates. Read that first. This file keeps the engine's own notes: what to read, where it stands, what is still open, the owner's decisions and how to work here.
 
 ## 1. Read these first
 
@@ -14,12 +14,12 @@ Finished plans, notes and spikes are in [docs/archive/](../archive/): history, n
 
 ## 2. Where things stand
 
-- **Engine:** `C:\ClaudeFolder\SOSDET`, GitHub `FighterX2500/Songs-of-Syx-Deterministic-Engine` (public). The local folder and the launcher mod name are still SOSDET; `gh` needs `--repo FighterX2500/Songs-of-Syx-Deterministic-Engine`.
-- **Mod:** `C:\ClaudeFolder\SOS`, GitHub `FighterX2500/SOSGSGMP`. Its own handoff lists what is next.
+- **Engine:** `engine/` in `Stonefletcher-Productions-LLC/Polis`, built by the root Gradle wrapper. The standalone rig still uses the launcher mod name SOSDET.
+- **Mod:** `mod/` in the same repository. The release package bundles the engine in `Polis.jar`.
 
-The phase is the release on the Steam Workshop (owner, 2026-11-01). Main is merged through PR #104 (2026-11-22, batch 14). What the engine does is in the [README](../../README.md), "Status"; what changed when is in `git log --first-parent main`.
+The phase is the release on the Steam Workshop (owner, 2026-11-01). What the engine does is in the [README](../../README.md), "Status"; what changed when is in `git log --first-parent main`.
 
-**The scenario suite.** The short suite's recordings (`field-short`, `assault-short` in `rig\golden`) are in AI log 8 and hash 9: recorded again on 2026-11-06 (SOS-154), their header moved to hash 9 in batch 15 (plan 0022: the world parts are extra lines, the hashes didn't change). The short suite on 2026-11-25: `field-short` and `ownworld-short` PASS, `assault-short` FAIL from step 300, the same on main: its recording was out of date before batch 15 and needs recording again (an owner's call). The full suite's `field`, `assault` and `mapbattle` recordings are from 2026-10-25, in AI log 4 and hash 6, so those scenarios say `RECORD` and the full suite's result is FAIL until they are recorded again (`python rig\suite.py --record`). The own-city world is checked by its copies only. No scenario has several humans, carving or freezing.
+**The scenario suite.** Run `python rig\suite.py --short` from `engine/` after the root build. The 71.94 short references use AI log 8 and hash 11. Field replays the matching 71.94 battle save and assault uses the shipped River Kings city. The old Mogus assault diverged at step 300 on 71.44. River Kings still exercises an NPC invasion of the shared capital and has an independently replayed 71.94 baseline. See the [rig instructions](../../rig/README.md#the-scenario-suite-sos-31) for fixture setup and the [Polis handoff](../../../docs/plan/HANDOFF.md) for batch results. The full field, assault and map-battle recordings still use AI log 4 and hash 6. The full own-world scenario also requires the old Mogus fixture.
 
 ## 3. Still open in the engine
 
@@ -62,4 +62,4 @@ From the release audit of 2026-11-01, still open on main (checked 2026-11-23):
 - **Rig:** `rig/rig.py` and the suite, with every option, are in [rig/README.md](../../rig/README.md). Never rebuild while a rig run is live: it swaps the jars under the running copies.
 - **Patches:** `python tools/mkpatch.py <patch> <edits.py>`. FILES lists every game file the patch covers; EDITS holds only the new edits. Each game file belongs to one patch. Every hook goes in `docs/hooks.md`; every command in `docs/commands.md`.
 - **Agents for big ports:** one worktree per agent, one patch and one area class each; the brief that worked is in [docs/archive/notes/agent-wave-brief.md](../archive/notes/agent-wave-brief.md). Tell agents to run `./gradlew.bat` directly: `cmd /c` from Git Bash hangs. A child-less `cmd.exe` under a long-running agent means a hang.
-- **Secrets:** keys live in `C:\ClaudeFolder\SOS\.env`, used as `GH_TOKEN=$(grep '^GITHUB_APIKEY' .env | sed ...)` in Git Bash. Never print them.
+- **Secrets:** use the local credential vault documented in the workspace instructions.

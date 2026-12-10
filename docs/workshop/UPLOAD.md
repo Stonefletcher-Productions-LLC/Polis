@@ -42,6 +42,8 @@ Keep this SteamCMD console open for the upload and type `quit` when you are done
 
 ## 3. Build the one repository
 
+Build this release against the pinned Songs of Syx V71 build 71.94. See [build setup](../plan/build-setup.md#1-game) for the matching source archive.
+
 The engine is the `engine/` subproject, so one command builds both halves and merges them:
 
 ```
