@@ -1,4 +1,4 @@
-"""SOSGSGMP batch 13 item 11 + 12 (SOS-222): three games on this PC resume the owner's 2026-11-17 campaign at its save
+"""Polis batch 13 item 11 + 12 (SOS-222): three games on this PC resume the owner's 2026-11-17 campaign at its save
 of 01:45 (FighterX2500 hosts, Fray2 in slot 1, Adam Smasher in slot 2) and the host views Fray2's city three times.
 
     python tools\\view11.py [--source DIR] [--mods-from SOSDET_DIR] [--first-run S] [--adam-view S]
@@ -49,7 +49,7 @@ def say(*a):
 def number(source):
     """The campaign's record number of SAVE in the host's records, then the newest number at or below it that every
     player's record and save exist for: the host's in its campaigns, each joiner's in the host's reports."""
-    records = source / "sosgsgmp" / "campaigns"
+    records = twopc.mod_home(source) / "campaigns"
     host = [p for p in records.glob(CAMPAIGN + "-*.txt") if re.search(r"(?m)^file=" + re.escape(SAVE) + r"\s*$",
                                                                        p.read_text(encoding="utf-8"))]
     if not host:
@@ -64,7 +64,7 @@ def number(source):
 
 
 def all_have(source, n):
-    home = source / "sosgsgmp"
+    home = twopc.mod_home(source)
     record = home / "campaigns" / ("%s-%d.txt" % (CAMPAIGN, n))
     if not record.is_file():
         return False
@@ -88,7 +88,7 @@ def prep(source):
     """The three data folders, each with the campaign's record and save as its player (twopc.py's --campaign)."""
     n = number(source)
     real = twopc.REAL
-    twopc.REAL = source  # campaign_files reads <REAL>/sosgsgmp; the data folders' profile, cache and mods stay APPDATA's
+    twopc.REAL = source  # campaign_files reads <REAL>/polis; the data folders' profile, cache and mods stay APPDATA's
     try:
         seeds = twopc.campaign_files("%s:%d" % (CAMPAIGN, n))
     finally:
@@ -202,8 +202,9 @@ def report(d):
     say("files to keep:")
     for k, _ in FOLDERS:
         data = twopc.INST / k / "songsofsyx"
-        print("    %s: %s, %s, %s, %s" % (NAMES[k], data / "sosgsgmp" / "logs", data / "sosgsgmp" / "autopilot",
-                                       data / "logs", data / "errorLogs"))
+        home = twopc.mod_home(data)
+        print("    %s: %s, %s, %s, %s" % (NAMES[k], home / "logs", home / "autopilot",
+                                          data / "logs", data / "errorLogs"))
     print("    the runner's copy of the events: %s" % (twopc.RUNS / "view11"))
 
 
@@ -220,7 +221,7 @@ def main():
         sys.exit("view11: set APPDATA to a scratch folder; --source is the real one, read only")
     if args.mods_from:  # the data folders' mods too, not only those twopc copies at the resume
         twopc.MOD_DIRS["SOSDET"] = pathlib.Path(args.mods_from) / "build" / "mod" / "SOSDET"
-        twopc.MOD_DIRS["SOSGSGMP"] = twopc.ROOT / "build" / "mod" / "SOSGSGMP"
+        twopc.MOD_DIRS["Polis"] = twopc.ROOT / "build" / "mod" / "Polis"
     n = prep(pathlib.Path(args.source))
     say("campaign %s, save number %d: the three games resume it" % (CAMPAIGN, n))
     cmd = [sys.executable, str(twopc.ROOT / "tools" / "twopc.py"), "--here", "--local-joiner", "--resume", "--battles",

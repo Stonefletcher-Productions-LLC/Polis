@@ -1,4 +1,4 @@
-"""SOSGSGMP co-op pacing test (test tooling only): tools/twopc.py --here --coop with a scripted host, then a summary.
+"""Polis co-op pacing test (test tooling only): tools/twopc.py --here --coop with a scripted host, then a summary.
 
     python tools\pacetest.py run --here --coop --from-save SAVE --steps 999999 --tag pace1 [twopc args...]
     python tools\pacetest.py summary build\twopc\runs\pace1 build\twopc\inst
@@ -46,7 +46,7 @@ def run(argv):
         el = time.time() - state["go"]
         while state["sent"] < len(SCRIPT) and SCRIPT[state["sent"]][0] <= el:
             cmd = SCRIPT[state["sent"]][1]
-            with open(data["host"] / twopc.EVENTS.parent / "command.txt", "a", encoding="utf-8") as f:
+            with open(twopc.command_path(data["host"]), "a", encoding="utf-8") as f:
                 f.write(cmd + "\n")
             twopc.log("pacetest: %.0f s after Go, the host: %s" % (el, cmd))
             state["sent"] += 1
@@ -54,7 +54,7 @@ def run(argv):
             steps = [e["step"] for e in host if e["event"] == "hash"]
             end = (max(steps) if steps else 0) + 6000
             for who in ("host", "join"):
-                with open(data[who] / twopc.EVENTS.parent / "command.txt", "a", encoding="utf-8") as f:
+                with open(twopc.command_path(data[who]), "a", encoding="utf-8") as f:
                     f.write("endat %d\n" % end)
             twopc.log("pacetest: both games end at step %d" % end)
             state["ended"] = True
@@ -98,7 +98,7 @@ def summary(run_dir, inst):
     run_dir, inst = pathlib.Path(run_dir), pathlib.Path(inst)
     logs = {}
     for who, k in (("host", "1"), ("join", "2")):
-        found = sorted((inst / k / "songsofsyx" / "sosgsgmp" / "logs").rglob("*-%s-*.log" % ("host" if who == "host" else "join")),
+        found = sorted((twopc.mod_home(inst / k / "songsofsyx") / "logs").rglob("*-%s-*.log" % ("host" if who == "host" else "join")),
                        key=lambda p: p.stat().st_mtime)
         if not found:
             print("%s: no session log under %s" % (who, inst / k))

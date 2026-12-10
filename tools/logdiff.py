@@ -1,4 +1,4 @@
-"""SOSGSGMP: compare two PCs' playtest logs (SOS-247): the lines every PC writes alike, and the desync reports.
+"""Polis: compare two PCs' playtest logs (SOS-247): the lines every PC writes alike, and the desync reports.
 
     python tools\\logdiff.py <log A> <log B>            the "= " lines
     python tools\\logdiff.py <log A> <log B> --all      the "~ " lines too (kinds no twopc run has confirmed yet)

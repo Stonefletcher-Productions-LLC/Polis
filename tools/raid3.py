@@ -1,4 +1,4 @@
-"""SOSGSGMP's standard three-game raider test (SOS-158): three games on this PC (host, joiner, local joiner) play the
+"""Polis's standard three-game raider test (SOS-158): three games on this PC (host, joiner, local joiner) play the
 owner's 2026-11-04 campaign from just before the raiders invade the host's capital, at 25x.
 
     python tools\\raid3.py prep      once: the three data folders from campaign save 77, played to step 5600 and saved
@@ -60,20 +60,21 @@ def first(*paths):
 
 def prep(source):
     """The three data folders from the campaign's save NUMBER, one player each, played to SAVE_STEP and saved."""
-    lobby = first(source / "sosgsgmp" / "lobby.properties", source / "saves" / "profile" / "SOSGSGMP-lobby.properties")
+    home = twopc.mod_home(source)
+    lobby = first(home / "lobby.properties", source / "saves" / "profile" / "SOSGSGMP-lobby.properties")
     lobby = lobby.read_text(encoding="latin-1")
     for folder, key, reports, size in PLAYERS:
         data = twopc.data_folder(twopc.INST / folder, size)
         if reports is None:
-            records = first(source / "sosgsgmp" / "campaigns", source / "sosgsgmp-campaigns")
+            records = first(home / "campaigns", source / "sosgsgmp-campaigns")
         else:
-            records = first(source / "sosgsgmp" / "reports", source / "sosgsgmp-reports") / CAMPAIGN / reports
+            records = first(home / "reports", source / "sosgsgmp-reports") / CAMPAIGN / reports
         manifest = records / ("%s-%s.txt" % (CAMPAIGN, NUMBER))
         if reports is not None:  # layout 2: a joining PC's records are with its logs, its saves stay in the reports
-            manifest = first(source / "sosgsgmp" / "logs" / CAMPAIGN / reports / manifest.name, manifest)
+            manifest = first(home / "logs" / CAMPAIGN / reports / manifest.name, manifest)
         save = re.search(r"(?m)^file=(.+)$", manifest.read_text(encoding="utf-8")).group(1).strip()
         if reports is None:
-            save_from = first(source / "sosgsgmp" / "saves" / save, source / "saves" / "saves" / save)
+            save_from = first(home / "saves" / save, source / "saves" / "saves" / save)
         else:
             save_from = records / save
         (data / "sosgsgmp-campaigns").mkdir(parents=True, exist_ok=True)  # the older layout: the mod moves it (SOS-155)
@@ -89,8 +90,8 @@ def prep(source):
     if r.returncode != 0:
         sys.exit("raid3: the run to the save failed")
     for folder, *_ in PLAYERS:
-        records = sorted((twopc.INST / folder / "songsofsyx" / "sosgsgmp" / "campaigns").glob(CAMPAIGN + "-*.txt"),
-                         key=lambda p: int(p.stem.rsplit("-", 1)[1]))
+        home = twopc.mod_home(twopc.INST / folder / "songsofsyx")  # the mod's folder in that game's data folder
+        records = sorted((home / "campaigns").glob(CAMPAIGN + "-*.txt"), key=lambda p: int(p.stem.rsplit("-", 1)[1]))
         if not records or records[-1].stem.endswith("-" + NUMBER):
             sys.exit("raid3: game %s wrote no campaign save at step %d" % (folder, SAVE_STEP))
         say("game", folder, "saved", records[-1].name)
@@ -114,7 +115,7 @@ class Games:
 
     @staticmethod
     def home(k):
-        return twopc.INST / k / "songsofsyx" / "sosgsgmp"
+        return twopc.mod_home(twopc.INST / k / "songsofsyx")
 
     def send(self, k, *cmds):
         cmd = self.home(k) / "autopilot" / "command.txt"
