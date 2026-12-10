@@ -2,7 +2,7 @@ Title
 Polis - Co-op Multiplayer for Songs of Syx [0.71.94]
 
 Short description
-Run one settlement and fight NPC armies together in deterministic lockstep, with 2 to 16 players.
+Run one settlement and fight NPC armies together in deterministic lockstep, with 2 to 8 players.
 
 Long description
 [b]Open source project - looking for contributors and maintainers[/b]
@@ -15,7 +15,7 @@ Build and manage one settlement with friends, share the world map, and fight NPC
 [h2]Requirements and installation[/h2]
 [list]
 [*][b]Game[/b] - Songs of Syx 0.71.94 (V71) on Steam, on Windows, Linux (including Steam Deck), or macOS.
-[*][b]Players[/b] - 2 to 16 total, including the host. The host sets the lobby limit.
+[*][b]Players[/b] - 2 to 8 total, including the host. The host sets the lobby limit.
 [*][b]Install[/b] - Subscribe here, wait for Steam to download Polis, then enable Polis in the game's launcher and start the game. SOSDET is bundled. Disable any standalone SOSDET entry.
 [*][b]Match builds[/b] - Everyone needs the same game build, Polis version, and enabled mods. Compare the game-files code in the lobby.
 [/list]
