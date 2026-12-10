@@ -8,7 +8,6 @@ import sosdet.game.siege.AssaultTerms;
 import sosdet.BattleOutcome;
 import polis.game.EnginePlay;
 import polis.game.PlacerCaches;
-import polis.game.PlayerStations;
 import polis.game.WorldSetupAdapter;
 import polis.lobby.LobbyPlayer;
 import polis.lobby.LobbySettings;
@@ -282,8 +281,6 @@ final class MpPlay implements ACTION {
 			int me = setup.factions().humanSlotOf(setup.localPlayerId());
 			if (slot == me)
 				setup.chat().notice(line);
-			else if (me >= 0 && PlayerStations.fights(me, slot, (int) n[2]))
-				views.defend(slot, line); // spec §9: a stationed army fights in their city, commanded from a view (SOS-234)
 			else
 				setup.chat().notice(line + " Click here to open their window and View city.", slot);
 		}

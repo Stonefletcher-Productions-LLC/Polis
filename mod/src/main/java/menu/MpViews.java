@@ -7,7 +7,6 @@ import sosdet.LocalBattle;
 import sosdet.View;
 import polis.campaign.Campaign;
 import polis.game.EnginePlay;
-import polis.game.PlayerStations;
 import polis.lobby.LobbyPlayer;
 import polis.lobby.LobbySettings;
 import polis.net.Message;
@@ -36,7 +35,6 @@ final class MpViews {
 	private static MpViews current;
 
 	private final SetupSession setup;
-	private final MpStationFlow stations;
 	private final EnginePlay engine;
 	private final MpLog log;
 	/** This PC's view as the viewer, as last seen, and what of it was logged or shown. */
@@ -73,12 +71,6 @@ final class MpViews {
 		this.setup = setup;
 		this.engine = engine;
 		this.log = log;
-		this.stations = new MpStationFlow(this, setup, log);
-	}
-
-	/** This PC's player's stationing outside the Armies tab: hook M15's march and the invaded capital's window. */
-	MpStationFlow stations() {
-		return stations;
 	}
 
 	/** The running session's views, or null. */
@@ -95,7 +87,6 @@ final class MpViews {
 			return;
 		}
 		current = this;
-		stations.frame();
 		if (setup.isHost())
 			host(r);
 		owner(r);
@@ -164,10 +155,7 @@ final class MpViews {
 		while ((p = r.takeCheck()) != null) {
 			String refusal = engine.viewRefusal(p.viewer(), p.owner());
 			boolean battle = refusal == null && engine.localBattle(p.owner());
-			// spec §9: a stationed army's player views the invaded city its soldiers defend without asking (SOS-234)
-			boolean defends = refusal == null && !battle && engine.invading(p.owner())
-					&& !PlayerStations.between(p.viewer(), p.owner()).isEmpty();
-			if (battle || defends)
+			if (battle)
 				r.checkedNoAsk(p); // spec §8: a running NPC battle is watched without asking
 			else
 				r.checked(p, refusal);
@@ -539,15 +527,6 @@ final class MpViews {
 	boolean asked(int owner) {
 		ViewRequests r = setup.views();
 		return r != null && r.asked() == owner;
-	}
-
-	/**
-	 * An invasion of the capital of the player in {@code owner} that this PC's player's stationed army fights (spec §9,
-	 * SOS-234): they choose to watch the city, where they command those soldiers, or to give the owner command of them
-	 * (owner, 2026-11-19).
-	 */
-	void defend(int owner, String invasion) {
-		stations.invaded(owner, invasion);
 	}
 
 	/** The button: asks to view the city of the player in {@code owner}. Check {@link #askRefusal} first. */

@@ -101,7 +101,6 @@ final class MpPlayerWindow extends ISidePanel {
 			}
 		}.setDim(TAB_WIDTH, tabH));
 		tabs.addRightC(0, tab(Dic.¤¤Diplomacy, dip));
-		tabs.addRightC(0, tab(Dic.¤¤Armies, new MpStationing(f.index(), WIDTH))); // stationing (SOS-233)
 		section.addRelBody(8, DIR.S, tabs);
 		section.addRelBody(0, DIR.S, new RENDEROBJ.RenderImp(WIDTH - 128, 16) {
 			@Override

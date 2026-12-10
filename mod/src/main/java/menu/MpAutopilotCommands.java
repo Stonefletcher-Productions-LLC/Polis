@@ -49,7 +49,6 @@ import sosdet.game.deal.DealBook;
 import sosdet.game.siege.AssaultTerms;
 import polis.game.EnginePlay;
 import polis.game.PlayerDeals;
-import polis.game.PlayerStations;
 import polis.net.ConditionedNode;
 import polis.net.NetConditions;
 import polis.session.SetupSession;
@@ -765,81 +764,12 @@ final class MpAutopilotCommands {
 			sosdet.game.cmd.Events.raidCapitalForTest(raider);
 			return "raider " + raider + " invades the capital, " + GAME.raiders().ALL().get(raider).army.men + " men";
 		}
-		case "station": { // the picked army stations at the target player's capital (SOS-233)
-			WArmy w = firstArmy();
-			String why = PlayerStations.stationRefusal(w, slot);
-			if (why != null)
-				return "refused: " + why;
-			PlayerStations.station(w, slot);
-			return "army " + w.armyIndex() + " stations at " + other().name + "'s capital";
-		}
-		case "stationend": // the picked army, stationed, comes back (its player), or the target's first one at this capital is sent away (the host)
-		case "stationsupply": { // the target's first army stationed at this capital, supplied from this city (SOS-233)
-			WArmy w = PlayerStations.stationed(firstArmy()) ? firstArmy() : null;
-			for (PlayerStations.Stationed s : PlayerStations.between(slot, FACTIONS.player().index()))
-				if (w == null)
-					w = s.army();
-			boolean end = a[0].equals("stationend");
-			String why = end ? PlayerStations.endRefusal(w) : PlayerStations.supplyRefusal(w);
-			if (why != null)
-				return "refused: " + why;
-			if (end)
-				PlayerStations.end(w);
-			else
-				PlayerStations.supply(w);
-			return (end ? "ends the stationing of army " : "supplies army ") + w.armyIndex();
-		}
-		case "stationgrant": { // the picked army, stationed: its host commands its soldiers (on, the default) or no longer (off) (batch 13)
-			WArmy w = firstArmy();
-			boolean on = a.length < 2 || !a[1].equals("off");
-			String why = PlayerStations.grantRefusal(w);
-			if (why != null)
-				return "refused: " + why;
-			PlayerStations.grant(w, on);
-			return "army " + w.armyIndex() + (on ? " gives its host command" : " takes command back");
-		}
-		case "stationmarch": // hook M15's click: the picked army marches beside the target player's capital and stations there (batch 13)
-			if (!MpStationFlow.offers(firstArmy(), other().capitolRegion()))
-				return "refused: the map offers no Station at " + other().name + "'s capital";
-			MpStationFlow.order(firstArmy(), other().capitolRegion());
-			return "army " + firstArmy().armyIndex() + " marches to " + other().name + "'s capital to station";
-		case "stations": { // every stationed army: its player, host, men, tile, supplies and command (SOS-233)
-			StringBuilder b = new StringBuilder("stations:");
-			for (PlayerStations.Stationed s : PlayerStations.all()) {
-				b.append(" [").append(s.owner()).append(" at ").append(s.host());
-				if (s.army() != null) {
-					int sup = 0;
-					for (int i = 0; i < AD.supplies().all.size(); i++)
-						sup += AD.supplies().all.get(i).current().get(s.army());
-					b.append(" army ").append(s.army().armyIndex()).append(" men ").append(AD.men(null).get(s.army()))
-							.append(" at ").append(s.army().ctx()).append(',').append(s.army().cty()).append(" supplies ").append(sup)
-							.append(" granted ").append(PlayerStations.granted(s.army()))
-							.append(" city ").append(PlayerStations.inCity(s.army())).append(" camp ").append(PlayerStations.inCamp(s.army()));
-				}
-				b.append(']');
-			}
-			return b.toString();
-		}
-		case "entries": { // the city's active entry points' tiles (owner, 2026-11-19: stationed soldiers come and go by them)
+		case "entries": { // the city's active entry points' tiles (owner, 2026-11-19)
 			StringBuilder b = new StringBuilder("entries: size ").append(settlement.main.SETT.TWIDTH).append(' ').append(settlement.main.SETT.THEIGHT);
 			for (settlement.entry.EntryPoints.EntryPoint p : settlement.main.SETT.ENTRY().points.active())
 				b.append(" [").append(p.coo().x()).append(',').append(p.coo().y()).append(']');
 			return b.toString();
 		}
-		case "campstate": { // the division popup's Leave for the camp for division D: hidden, ready, or why not (owner, 2026-11-19)
-			String st = PlayerStations.campState(Integer.parseInt(a[1]));
-			return "camp " + (st == null ? "hidden" : st.isEmpty() ? "ready" : "refused: " + st);
-		}
-		case "camp": { // Leave for the camp pressed for division D (owner, 2026-11-19)
-			int d = Integer.parseInt(a[1]);
-			String st = PlayerStations.campState(d);
-			if (!"".equals(st))
-				return "refused: " + (st == null ? "no Leave for the camp for division " + d : st);
-			PlayerStations.camp(d);
-			return "division " + d + " leaves for the camp";
-		}
-		case "moverefusal": // why the picked army can't move, as the move tool says (owner, 2026-11-19)
-			return "move " + (PlayerStations.moveRefusal(firstArmy()) == null ? "allowed" : "refused: " + PlayerStations.moveRefusal(firstArmy()));
 		case "moveto": { // the picked army walks to X Y, as the move tool's click orders (a command, applied at its step)
 			WArmy w = firstArmy();
 			if (w == null)
@@ -858,27 +788,6 @@ final class MpAutopilotCommands {
 					n++;
 				}
 			return n + " divisions recalled, each a command";
-		}
-		case "stationdivs": { // the city's divisions holding a stationed army's soldiers: player, men, mustered, centre tile (SOS-234)
-			StringBuilder b = new StringBuilder("stationdivs:");
-			for (Div d : GAME.ARMIES().player().divisions()) {
-				int owner = PlayerStations.divOwner(d.index());
-				if (owner < 0)
-					continue;
-				long x = 0, y = 0;
-				int n = 0;
-				for (settlement.entity.ENTITY e : settlement.main.SETT.ENTITIES().getAllEnts())
-					if (e instanceof settlement.entity.humanoid.Humanoid h && !e.isRemoved() && h.division() == d) {
-						x += h.tc().x();
-						y += h.tc().y();
-						n++;
-					}
-				b.append(" [div ").append(d.index()).append(" of ").append(owner).append(" men ").append(d.menNrOf())
-						.append(" target ").append(d.info.men()).append(" mustered ").append(d.settings().mustering())
-						.append(" at ").append(n == 0 ? -1 : x / n).append(',').append(n == 0 ? -1 : y / n)
-						.append(" selectable ").append(OwnArmy.selectable(d)).append(']');
-			}
-			return b.toString();
 		}
 		case "armypower": { // an army's power, as vanilla weighs the sides of a world battle (SOS-162)
 			WArmy w = WORLD.ENTITIES().armies.tryGet(Integer.parseInt(a[1]));
