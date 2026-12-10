@@ -1,4 +1,4 @@
-"""SOSGSGMP two-PC test (game-over-network.md section 6): the mod plays a whole game by itself on this PC (host) and
+"""Polis two-PC test (game-over-network.md section 6): the mod plays a whole game by itself on this PC (host) and
 on a second PC (joiner), through the menu, the map, the factions, the load, the landing party and N steps of play.
 
     set SOSGSGMP_REMOTE=user@address        the second PC (ssh with the key below; its game in C:\\SOSTest\\game)
@@ -6,7 +6,7 @@ on a second PC (joiner), through the menu, the map, the factions, the load, the 
     python tools\\twopc.py --steps 3600 --tag T1
 
 Each PC gets its own data folder (both mods on, its own settings), as SOSDET's rig makes them; the games run with
-SOSGSGMP_AUTOPILOT set, write their milestones to sosgsgmp\\autopilot\\events.jsonl and quit at the last step. The runner
+SOSGSGMP_AUTOPILOT set, write their milestones to polis\\autopilot\\events.jsonl and quit at the last step. The runner
 prints both PCs' events as they come and says whether both reached the end with the same hashes. Test tooling only:
 nothing here is part of the mod.
 """
@@ -27,19 +27,40 @@ INST = ROOT / "build" / "twopc" / "inst"
 RUNS = ROOT / "build" / "twopc" / "runs"
 REAL = pathlib.Path(os.environ["APPDATA"]) / "songsofsyx"
 GAME = pathlib.Path(os.environ["SOS_GAME_DIR"])
-MODS = ("SOSDET", "SOSGSGMP")  # as installed (gradlew installMod in each repository)
+MODS = ("SOSDET", "Polis")  # as installed (gradlew installMod in each repository); Polis was SOSGSGMP
 # MOD_DIRS: a mod's folder when --mods-from names a branch build instead of the installed one, so a test of a branch
 # never overwrites the mods the player has installed
 MOD_DIRS = {}
+# The mod's environment variables and the tools' own keep the SOSGSGMP_ names until the mod renames its three; a shell
+# set up for these tools keeps working meanwhile.
 REMOTE = os.environ.get("SOSGSGMP_REMOTE", "")
 HOST_ADDRESS = os.environ.get("SOSGSGMP_HOST_ADDRESS", "")
 KEY = os.environ.get("SOSGSGMP_REMOTE_KEY", str(pathlib.Path.home() / ".ssh" / "sosdet_laptop"))
 SSH = ["ssh", "-i", KEY, "-o", "BatchMode=yes", "-o", "ConnectTimeout=20", "-o", "LogLevel=ERROR"]
 REMOTE_ROOT = r"C:\SOSTest"
 REMOTE_K = int(os.environ.get("SOSGSGMP_REMOTE_K", "2"))  # the remote data folder C:\SOSTest\inst\2 (its cache stays between runs)
-EVENTS = pathlib.PurePath("sosgsgmp") / "autopilot" / "events.jsonl"
-CAMPAIGNS = ("sosgsgmp/campaigns", "sosgsgmp-campaigns")  # the records; sosgsgmp-campaigns: older versions (SOS-155)
+# The mod's folder in a data folder: polis, or an older version's sosgsgmp until the mod moves it at its first start
+HOMES = ("polis", "sosgsgmp")
+CAMPAIGNS = ("polis/campaigns", "sosgsgmp/campaigns", "sosgsgmp-campaigns")  # the records; the old two: SOS-155
 STEAM_APP_ID = "1162750"  # Songs of Syx; Steam reads it from SteamAppId when the game is not started by Steam
+
+
+def mod_home(data):
+    """The mod's folder in the data folder `data`: polis, or the older sosgsgmp while it hasn't moved (the mod renames
+    it whole at its first start, and keeps writing to the old one while a locked file stops the move)."""
+    if not (data / "polis").exists() and (data / "sosgsgmp").is_dir():
+        return data / "sosgsgmp"
+    return data / "polis"
+
+
+def events_path(data):
+    """A game's autopilot events in its data folder `data`."""
+    return mod_home(data) / "autopilot" / "events.jsonl"
+
+
+def command_path(data):
+    """The autopilot commands this runner writes to a game in its data folder `data`."""
+    return mod_home(data) / "autopilot" / "command.txt"
 
 
 def log(msg):
@@ -81,7 +102,7 @@ def data_folder(appdata, size):
     (data / "saves" / "saves").mkdir(parents=True)
     shutil.copytree(REAL / "saves" / "profile", data / "saves" / "profile")
     # each instance makes its own player key: two PCs with the same key can't be in one lobby (the profile holds only
-    # an older version's lobby settings; the new sosgsgmp\lobby.properties isn't copied, SOS-155)
+    # an older version's lobby settings, whose file keeps its old name; the new polis\lobby.properties isn't copied, SOS-155)
     (data / "saves" / "profile" / "SOSGSGMP-lobby.properties").unlink(missing_ok=True)
     if (REAL / "cache").is_dir():
         shutil.copytree(REAL / "cache", data / "cache")
@@ -165,14 +186,16 @@ NETEM_PRESETS = {
 
 def start_remote(rdir, autopilot):
     """The game on the second PC, in its logged-on session (a game started over ssh would have no screen)."""
+    # SOSGSGMP_AUTOPILOT, SOSGSGMP_STEAM_NET and SOSGSGMP_NETEM: the names the mod reads until it renames them
     script = ("@echo off\r\nset APPDATA=%s\r\nset SOSGSGMP_AUTOPILOT=%s\r\nset SteamAppId=%s\r\nset SOSGSGMP_STEAM_NET=%s\r\n"
               "set SOSGSGMP_NETEM=%s\r\ncd /d %s\\game\r\njre\\bin\\java.exe -cp SongsOfSyx.jar init.Main\r\n"
               % (rdir, autopilot, STEAM_APP_ID, STEAM_NET[0], NETEM["join"], REMOTE_ROOT))
     path = rdir + "\\start.cmd"
     remote_ps("[IO.File]::WriteAllText('%s', '%s')" % (path, script.replace("'", "''")))
-    remote_ps("Register-ScheduledTask -TaskName 'SOSGSGMP-twopc' -Action (New-ScheduledTaskAction -Execute '%s')"
+    remote_ps("Register-ScheduledTask -TaskName 'Polis-twopc' -Action (New-ScheduledTaskAction -Execute '%s')"
               " -Principal (New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive) -Force | Out-Null;"
-              " Start-ScheduledTask -TaskName 'SOSGSGMP-twopc'" % path)
+              " Start-ScheduledTask -TaskName 'Polis-twopc';"
+              " Unregister-ScheduledTask -TaskName 'SOSGSGMP-twopc' -Confirm:$false -ErrorAction SilentlyContinue" % path)
 
 
 def start_here(data, autopilot, netem=""):
@@ -183,10 +206,13 @@ def start_here(data, autopilot, netem=""):
                      env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-def remote_text(path):
-    # read sharing writes, so the game's appends never find the file locked (laptop T7 crashed on that)
-    out = remote_ps("if (Test-Path '%s') { $s = [IO.File]::Open('%s', 'Open', 'Read', 'ReadWrite');"
-                    " try { (New-Object IO.StreamReader($s)).ReadToEnd() } finally { $s.Close() } }" % (path, path))
+def remote_text(*paths):
+    """A file's text on the second PC, the first of `paths` that exists; read sharing writes, so the game's appends
+    never find the file locked (laptop T7 crashed on that)."""
+    out = remote_ps("$p = @(%s) | Where-Object { Test-Path $_ } | Select-Object -First 1;"
+                    " if ($p) { $s = [IO.File]::Open($p, 'Open', 'Read', 'ReadWrite');"
+                    " try { (New-Object IO.StreamReader($s)).ReadToEnd() } finally { $s.Close() } }"
+                    % ", ".join("'%s'" % p for p in paths))
     # a line the game is still appending has no end yet: leave it for the next read
     return out[:out.rfind("\n") + 1]
 
@@ -234,7 +260,7 @@ def running(pid):
 
 
 def session_logs(home):
-    """This PC's playtest logs in a data folder's sosgsgmp folder `home`: the lobby-only ones in logs, and each
+    """This PC's playtest logs in a data folder's polis folder `home`: the lobby-only ones in logs, and each
     session's in its campaign's folder (logs/<campaign id>, layout 2); not the joining PCs' logs a host keeps a level
     deeper. Sorted by name, so by time."""
     logs = home / "logs"
@@ -283,7 +309,7 @@ def main():
     ap.add_argument("--titles", choices=["NONE", "HOST", "UNIQUE"], default="NONE",
                     help="the host's lobby's titles setting (spec 5 Titles); every PC reports each human's titles at the load")
     ap.add_argument("--mods-from", default="", metavar="SOSDET_DIR",
-                    help="both mods from their builds: SOSDET_DIR\build\mod\SOSDET and this repository's build\mod\SOSGSGMP"
+                    help="both mods from their builds: SOSDET_DIR\build\mod\SOSDET and this repository's build\mod\Polis"
                          " (gradlew assemble in each), not the installed ones")
     ap.add_argument("--here", action="store_true",
                     help="no second PC: the joiner runs on this PC too (data folder inst\\2, over loopback)")
@@ -381,7 +407,7 @@ def main():
     atexit.register(stop_own_games)  # pass or fail, none of this run's games or their error windows stay up
     if args.mods_from:
         MOD_DIRS["SOSDET"] = pathlib.Path(args.mods_from) / "build" / "mod" / "SOSDET"
-        MOD_DIRS["SOSGSGMP"] = ROOT / "build" / "mod" / "SOSGSGMP"
+        MOD_DIRS["Polis"] = ROOT / "build" / "mod" / "Polis"
     if (args.joiner_mod or args.extra_mod or args.expect_refused or args.same_files) and (not args.here or args.resume):
         fail("--joiner-mod, --extra-mod, --expect-refused and --same-files are for a new game with --here")
     width, _, height = args.window.partition("x")
@@ -446,8 +472,8 @@ def main():
         rdir = "%s\\inst\\%d" % (REMOTE_ROOT, REMOTE_K)
         if not any((local / c).is_dir() for c in CAMPAIGNS):
             fail("no campaign records in %s: run with --save first" % local)
-        (local / EVENTS).unlink(missing_ok=True)
-        (local3 / EVENTS).unlink(missing_ok=True)
+        events_path(local).unlink(missing_ok=True)
+        events_path(local3).unlink(missing_ok=True)
         for m in MODS:  # the host plays the mods as installed now too, or the joiners' builds differ from its (SOS-148)
             shutil.rmtree(local / "mods" / m, ignore_errors=True)
             shutil.copytree(MOD_DIRS.get(m, REAL / "mods" / m), local / "mods" / m)
@@ -457,12 +483,13 @@ def main():
                 shutil.copytree(MOD_DIRS.get(m, REAL / "mods" / m), local3 / "mods" / m)
         local2 = INST / str(REMOTE_K) / "songsofsyx"
         if args.here:
-            (local2 / EVENTS).unlink(missing_ok=True)
+            events_path(local2).unlink(missing_ok=True)
             for m in MODS:
                 shutil.rmtree(local2 / "mods" / m, ignore_errors=True)
                 shutil.copytree(MOD_DIRS.get(m, REAL / "mods" / m), local2 / "mods" / m)
         else:
-            remote_ps("Remove-Item -Force -ErrorAction SilentlyContinue '%s\\songsofsyx\\%s'" % (rdir, str(EVENTS)))
+            remote_ps("Remove-Item -Force -ErrorAction SilentlyContinue %s"
+                      % ", ".join("'%s\\songsofsyx\\%s\\autopilot\\events.jsonl'" % (rdir, h) for h in HOMES))
             refresh_mods(local, rdir)
         log("resuming in the last run's data folders")
     else:
@@ -556,14 +583,15 @@ def main():
     done = {}
     deadline = time.time() + args.timeout
     while time.time() < deadline:
-        texts = {"host": (local / EVENTS).read_text(encoding="utf-8") if (local / EVENTS).exists() else ""}
+        texts = {"host": events_path(local).read_text(encoding="utf-8") if events_path(local).exists() else ""}
         if "join" in who_all:
-            texts["join"] = (((local2 / EVENTS).read_text(encoding="utf-8") if (local2 / EVENTS).exists() else "")
-                             if args.here else remote_text(rdir + "\\songsofsyx\\" + str(EVENTS)))
+            texts["join"] = ((events_path(local2).read_text(encoding="utf-8") if events_path(local2).exists() else "")
+                             if args.here else remote_text(*["%s\\songsofsyx\\%s\\autopilot\\events.jsonl"
+                                                             % (rdir, h) for h in HOMES]))
         if "local" in who_all:
-            texts["local"] = (local3 / EVENTS).read_text(encoding="utf-8") if (local3 / EVENTS).exists() else ""
+            texts["local"] = events_path(local3).read_text(encoding="utf-8") if events_path(local3).exists() else ""
         if "late" in who_all:
-            texts["late"] = (local4 / EVENTS).read_text(encoding="utf-8") if (local4 / EVENTS).exists() else ""
+            texts["late"] = events_path(local4).read_text(encoding="utf-8") if events_path(local4).exists() else ""
         for who, text in texts.items():
             evs = events(text)
             for e in evs[seen[who]:]:
@@ -604,7 +632,7 @@ def main():
                 log("the local game started again: it asks to come back (SOS-195)")
         if args.crash and not chose_lost and any(e["event"] == "go" for e in events(texts["host"])):
             # a crash breaks the connection, so it shows as lost, which the host waits out: it chooses at once instead
-            with open(local / EVENTS.parent / "command.txt", "a", encoding="utf-8") as f:
+            with open(command_path(local), "a", encoding="utf-8") as f:
                 f.write("chooselost" + chr(10))
             chose_lost = True
         if args.hot_join >= 0 and not late_started:
@@ -637,7 +665,7 @@ def main():
             break
         if "host" not in done and not running(game_pid):
             # its last event may have landed after this round's read: once more before failing
-            last = events((local / EVENTS).read_text(encoding="utf-8")) if (local / EVENTS).exists() else []
+            last = events(events_path(local).read_text(encoding="utf-8")) if events_path(local).exists() else []
             if not any(e["event"] in ("done", "closed", "desyncexit", "quitexit", "mismatch") for e in last):
                 fail("the host's game ended without finishing; see %s" % (local / "logs"))
             continue
@@ -785,7 +813,7 @@ def coop_actions(texts, data, sent, rejoin=False):
         for i, (step, who, action) in enumerate(COOP_REJOIN_ACTIONS):
             if ("b", i) in sent or at < step or who == "join" and gone:
                 continue
-            with open(data[who] / EVENTS.parent / "command.txt", "a", encoding="utf-8") as f:
+            with open(command_path(data[who]), "a", encoding="utf-8") as f:
                 f.write(action + chr(10))
             sent.add(("b", i))
             log("co-op: %s does '%s' (host at step %d)" % (who, action, at))
@@ -795,7 +823,7 @@ def coop_actions(texts, data, sent, rejoin=False):
             for i, (step, who, action) in enumerate(COOP_AFTER_JOIN):
                 if who not in (w, "host") or (w, i) in sent or at < joined[w][-1] + step:
                     continue
-                with open(data[who] / EVENTS.parent / "command.txt", "a", encoding="utf-8") as f:
+                with open(command_path(data[who]), "a", encoding="utf-8") as f:
                     f.write(action + chr(10))
                 sent.add((w, i))
                 log("co-op: %s does '%s' (host at step %d, %s joined at %d)" % (who, action, at, w, joined[w][-1]))
@@ -803,7 +831,7 @@ def coop_actions(texts, data, sent, rejoin=False):
     for i, (step, who, action) in enumerate(COOP_ACTIONS):
         if i in sent or at < step:
             continue
-        with open(data[who] / EVENTS.parent / "command.txt", "a", encoding="utf-8") as f:
+        with open(command_path(data[who]), "a", encoding="utf-8") as f:
             f.write(action + chr(10))
         sent.add(i)
         log("co-op: %s does '%s' (host at step %d)" % (who, action, at))
@@ -839,7 +867,7 @@ def ux_actions(texts, data, state):
         return
     while True:
         _, who, actions = UX_ACTIONS[i]
-        with open(data[who] / EVENTS.parent / "command.txt", "a", encoding="utf-8") as f:
+        with open(command_path(data[who]), "a", encoding="utf-8") as f:
             f.write("".join(a + chr(10) for a in actions))
         log("ux-check: %s does %s" % (who, actions))
         state.setdefault("times", []).append((who, actions, int(now * 1000)))
@@ -1176,7 +1204,7 @@ def campaign_files(spec):
     """--campaign ID:NUMBER: for every player in slot order, (key, record file, save file) of save NUMBER: the host's
     from this PC's data folder, a joining player's from the host's reports of its files (SOS-63)."""
     cid, _, number = spec.partition(":")
-    home = REAL / "sosgsgmp"
+    home = mod_home(REAL)
     record = home / "campaigns" / ("%s-%s.txt" % (cid, number))
     if not record.is_file():
         fail("--campaign: no record %s" % record)
@@ -1201,7 +1229,7 @@ def campaign_files(spec):
 def seed_campaign(data, seed):
     """A data folder plays the campaign as one player: its record, its save and its player key."""
     key, rec, save, _ = seed
-    home = data / "sosgsgmp"
+    home = mod_home(data)
     (home / "campaigns").mkdir(parents=True, exist_ok=True)
     (home / "saves").mkdir(parents=True, exist_ok=True)
     shutil.copy2(rec, home / "campaigns" / rec.name)
@@ -1220,7 +1248,7 @@ def copy_records(data, seed, copies):
     for i in range(1, copies + 1):
         out = ["number=%d" % (number + i) if l.startswith("number=") else "time=%d" % (at + i * 60000)
                if l.startswith("time=") else l for l in lines]
-        (data / "sosgsgmp" / "campaigns" / ("%s-%d.txt" % (fields["campaign"], number + i))).write_text(
+        (mod_home(data) / "campaigns" / ("%s-%d.txt" % (fields["campaign"], number + i))).write_text(
             "\n".join(out) + "\n", encoding="utf-8")
 
 

@@ -1,9 +1,9 @@
-"""SOSGSGMP: print a recorder file (SOS-248) in order.
+"""Polis: print a recorder file (SOS-248) in order.
 
     python tools\\recorder.py <file> [--from STEP] [--to STEP] [--kind K [--kind K ...]]
 
 <file> is either
-  - a recorder file, %APPDATA%\\songsofsyx\\sosgsgmp\\recorder\\<host|join>-<player>.rec, or an incident's copy
+  - a recorder file, %APPDATA%\\songsofsyx\\polis\\recorder\\<host|join>-<player>.rec, or an incident's copy
     (<log name>-<step>-<why>.rec, also among a joining PC's reports on the host), or
   - a joining PC's stream on the host, logs\\<campaign>\\<slot>-<player>\\<log name>.stream, one per session (older
     versions: recorder.stream): <name>.1 (the older half of its ring) is read first when it is there.

@@ -1,4 +1,4 @@
-"""SOSGSGMP batch 13 item 5 (SOS-229): autosaves and the shared pause, with three games on this PC (host H, joiner J,
+"""Polis batch 13 item 5 (SOS-229): autosaves and the shared pause, with three games on this PC (host H, joiner J,
 local joiner L) from battles3's saved positions, driven by the autopilot. Every check prints PASS or FAIL.
 
     python tools\\pause5.py run          every part below, in order

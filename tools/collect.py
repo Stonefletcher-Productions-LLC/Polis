@@ -1,13 +1,12 @@
-"""SOSGSGMP playtest logs (SOS-63): one zip with this PC's and the second PC's logs, for a bug report.
+"""Polis playtest logs (SOS-63): one zip with this PC's and the second PC's logs, for a bug report.
 
     python tools\\collect.py                          this PC only
     python tools\\collect.py --remote user@address    and the second PC (ssh with the key below)
 
-From each PC it takes the mod's playtest logs (%APPDATA%\\songsofsyx\\sosgsgmp\\logs, and sosgsgmp-logs where older
-versions kept them, SOS-155) and the game's logs and crash
-files (%APPDATA%\\songsofsyx\\logs), changed in the last --hours, and on this PC the game folder's errorLogs too. The
-second PC's data folder is its %APPDATA% unless --remote-appdata names another (a twopc.py run's is
-C:\\SOSTest\\inst\\2). Test tooling only: nothing here is part of the mod.
+From each PC it takes the mod's playtest logs (%APPDATA%\\songsofsyx\\polis\\logs, and sosgsgmp\\logs or sosgsgmp-logs
+where an older version kept them, SOS-155) and the game's logs and crash files (%APPDATA%\\songsofsyx\\logs), changed in
+the last --hours, and on this PC the game folder's errorLogs too. The second PC's data folder is its %APPDATA% unless
+--remote-appdata names another (a twopc.py run's is C:\\SOSTest\\inst\\2). Test tooling only: nothing here is part of the mod.
 """
 import argparse
 import base64
@@ -22,7 +21,8 @@ import zipfile
 
 KEY = os.environ.get("SOSGSGMP_REMOTE_KEY", str(pathlib.Path.home() / ".ssh" / "sosdet_laptop"))
 SSH = ["ssh", "-i", KEY, "-o", "BatchMode=yes", "-o", "ConnectTimeout=20", "-o", "LogLevel=ERROR"]
-FOLDERS = ("sosgsgmp/logs", "sosgsgmp-logs", "logs")  # under <APPDATA>\songsofsyx; sosgsgmp-logs: older versions (SOS-155)
+# under <APPDATA>\songsofsyx; before the rename the mod kept them in sosgsgmp/logs, and before SOS-155 in sosgsgmp-logs
+FOLDERS = ("polis/logs", "sosgsgmp/logs", "sosgsgmp-logs", "logs")
 
 
 def local_files(appdata, game, since):
@@ -54,7 +54,7 @@ def remote_files(remote, appdata, since):
         appdata = remote_ps(remote, "$env:APPDATA").decode().strip()
     data = appdata + "\\songsofsyx"
     # copied first: the game may still be writing its log, and tar refuses a file in use
-    tmp = "$env:TEMP\\sosgsgmp-collect"
+    tmp = "$env:TEMP\\polis-collect"
     script = ("$t = \"%s\"; Remove-Item -Recurse -Force $t -ErrorAction SilentlyContinue; New-Item -ItemType Directory $t | Out-Null;"
               " $since = [DateTimeOffset]::FromUnixTimeSeconds(%d).LocalDateTime;"
               " foreach ($f in @(%s)) { $d = Join-Path '%s' $f; if (Test-Path $d) {"

@@ -1,4 +1,4 @@
-"""SOSGSGMP's three-game battle tests (SOS-162): battles, sieges, assaults, regions and NPC vassals with three players on
+"""Polis's three-game battle tests (SOS-162): battles, sieges, assaults, regions and NPC vassals with three players on
 this PC (host H, joiner J, local joiner L), each scenario from its own saved position, at 25x.
 
     python tools\\battles3.py prep NAME     a starting position (BASE, ALLIES, WAR, REGIONS), saved, its copy kept in
@@ -75,7 +75,7 @@ class Run:
 
     @staticmethod
     def home(w):
-        return twopc.INST / GAME[w] / "songsofsyx" / "sosgsgmp"
+        return twopc.mod_home(twopc.INST / GAME[w] / "songsofsyx")
 
     @staticmethod
     def crash_files():
