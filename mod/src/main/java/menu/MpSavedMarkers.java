@@ -33,6 +33,15 @@ final class MpSavedMarkers extends MpWindow {
 	private int selectedId;
 	private Symbol symbol = Symbol.FLAG;
 
+	static boolean canPlace(SetupSession setup) {
+		return MpMapTarget.available(setup) && setup.markers().size() < MapMarker.MAX_MARKERS;
+	}
+
+	static void arm(SetupSession setup, MpMapTarget target, Symbol symbol, String text) {
+		target.arm(MpMapTarget.Use.SAVED_MARKER, "Click a tile to place the marker. Right-click to cancel.", tile ->
+				setup.saveMarker(new MapMarker(0, tile.world(), tile.x(), tile.y(), symbol, text)));
+	}
+
 	static GButt.ButtPanel button(SetupSession setup, MpMapTarget target) {
 		return new GButt.ButtPanel("Saved Markers") {
 			private MpSavedMarkers window;
@@ -111,7 +120,7 @@ final class MpSavedMarkers extends MpWindow {
 		actions.add(new GButt.ButtPanel("Place new") {
 			@Override
 			protected void renAction() {
-				activeSet(MpMapTarget.available(setup) && setup.markers().size() < MapMarker.MAX_MARKERS);
+				activeSet(canPlace(setup));
 			}
 
 			@Override
@@ -209,12 +218,10 @@ final class MpSavedMarkers extends MpWindow {
 	}
 
 	private void place(String text) {
-		if (!MpMapTarget.available(setup) || setup.markers().size() >= MapMarker.MAX_MARKERS)
+		if (!canPlace(setup))
 			return;
-		Symbol chosen = symbol;
 		close();
-		target.arm(MpMapTarget.Use.SAVED_MARKER, "Click a tile to place the marker. Right-click to cancel.", tile ->
-				setup.saveMarker(new MapMarker(0, tile.world(), tile.x(), tile.y(), chosen, text)));
+		arm(setup, target, symbol, text);
 	}
 
 	private void saveChanges(String text) {

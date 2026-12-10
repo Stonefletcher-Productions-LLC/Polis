@@ -235,7 +235,7 @@ The window appears on every world desync; there is no automatic resync. A player
 
 **City Handoff.** In the Polis panel, every player can read the campaign's current note. The host can edit or clear it. The note is one line of up to 200 characters. The host sends updates to the current players and sends the current note to new or returning players. Each manual save and autosave stores the note as it was when the host ordered the save. Resuming restores that save's note. The note belongs to the campaign and does not affect the city or its state hash.
 
-**Saved Markers.** The campaign supports up to 12 shared markers. Any player can place one on a city or world tile or change its symbol or label. The symbols are Flag, Food, Build, Defend, Resource and Alert. Labels are optional and up to 48 characters. Markers on visible tiles keep their screen size at every map zoom; markers also appear on the minimap. The host validates places, assigns a marker ID, and sends the list to peers and newcomers. Any player can go to or remove a marker. Each save captures the list when the save is ordered, and resuming restores that list. Markers do not affect simulation or state hashes.
+**Saved Markers.** The campaign supports up to 12 shared markers. Any player can place one on a city or world tile or change its symbol or label. The symbols are Flag, Food, Build, Defend, Resource and Alert. Labels are optional and up to 48 characters. The city and world toolbars have a flag button for placing an unlabeled Flag in one map click. Markers on visible tiles keep their screen size at every map zoom and also appear on the minimap. At close zooms the map shows labels. At wider zooms it shows the label of the nearest symbol under the pointer. The host validates places, assigns a marker ID, and sends the list to peers and newcomers. Any player can go to or remove a marker. Each save captures the list when the save is ordered, and resuming restores that list. Markers do not affect simulation or state hashes.
 
 ## 12. Chat and notifications
 
@@ -382,6 +382,7 @@ A v1 feature is accepted when every criterion below passes. **[AT]** marks an au
 - A guest's valid ping reaches each PC once under their own player ID, with its original tile and no simulation order. Pings outside the map are rejected. [AT]
 - A guest can place a saved marker and change its symbol and label. Every PC receives the update, a newcomer receives the current list, and the list survives saving and resuming. An out-of-bounds tile cannot be saved. [AT]
 - A saved marker renders its chosen symbol in the map and minimap, and its list entry jumps to the right tile. [PT]
+- The city and world toolbar buttons each arm a flag that lands on the clicked tile without issuing a game order. At the closest zoom the label is visible, and at the widest zoom the symbol stays the same size and hovering reveals the label. [PT]
 - While paused, the Ping tool consumes the map click, the marker is visible on the map and minimap, and Go to ping opens and centers the correct map. [PT]
 - Only the host can edit the handoff. Guests see updates, a late join receives the current note, and a save retains its note even if the host edits again before it finishes. Resuming restores that note, and older co-op saves open with an empty note. [AT]
 - Every player sees the same chat lines in the same order. [AT]

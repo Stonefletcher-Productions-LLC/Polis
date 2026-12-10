@@ -14,6 +14,7 @@ import snake2d.util.datatypes.COORDINATE;
 import snake2d.util.gui.GuiSection;
 import snake2d.util.gui.renderable.RENDEROBJ;
 import sosdet.BattleKey;
+import polis.campaign.MapMarker;
 import polis.game.EnginePlay;
 import polis.game.MinimapAdapter;
 import polis.game.PlayerSieges;
@@ -62,6 +63,25 @@ final class MpSessionPanel extends Interrupter implements MpPanelButton.Panel {
 	private final GuiSection section = new GuiSection();
 	private final MpCursors cursors;
 	private final MpMapPing pings;
+	private final MpPanelButton.Panel quickMarker = new MpPanelButton.Panel() {
+		@Override
+		public boolean enabled() {
+			return shown() || MpSavedMarkers.canPlace(setup);
+		}
+
+		@Override
+		public boolean shown() {
+			return pings.target().armed(MpMapTarget.Use.SAVED_MARKER);
+		}
+
+		@Override
+		public void toggle() {
+			if (shown())
+				pings.target().cancel();
+			else if (MpSavedMarkers.canPlace(setup))
+				MpSavedMarkers.arm(setup, pings.target(), MapMarker.Symbol.FLAG, "");
+		}
+	};
 	private final MinimapAdapter minimap = new MinimapAdapter();
 	/** The siege of this PC's player's capital (spec §9; SOS-92): its notice. */
 	private final MpSieges sieges = new MpSieges();
@@ -129,6 +149,11 @@ final class MpSessionPanel extends Interrupter implements MpPanelButton.Panel {
 		section.add(inner);
 		section.body().moveX2(C.WIDTH() - 16).moveY1(96);
 		MpDrag.frame(panel, inner);
+	}
+
+	@Override
+	public MpPanelButton.Panel quickMarker() {
+		return quickMarker;
 	}
 
 	@Override

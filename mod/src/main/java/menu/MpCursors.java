@@ -128,6 +128,14 @@ public final class MpCursors {
 	}
 
 	private void renderMarkers(SPRITE_RENDERER r, GameWindow window, boolean world) {
+		// At 32 or more screen pixels per tile, show all labels. At wider zooms reveal only the nearest hovered symbol.
+		boolean closeZoom = window.zoomout() <= 1;
+		int mx = VIEW.mouse().x();
+		int my = VIEW.mouse().y();
+		MapMarker hovered = null;
+		int hoverX = 0;
+		int hoverY = 0;
+		int nearest = 11;
 		List<MapMarker> markers = setup.markers();
 		for (int i = 0; i < markers.size(); i++) {
 			MapMarker marker = markers.get(i);
@@ -138,7 +146,21 @@ public final class MpCursors {
 			if (!window.view().holdsPoint(x, y))
 				continue;
 			MpMarkerSymbols.draw(r, marker.symbol(), x, y, 2);
-			mapLabel(r, window.view(), marker.label(), MpMarkerSymbols.color(marker.symbol()), x, y);
+			if (closeZoom) {
+				mapLabel(r, window.view(), marker.label(), MpMarkerSymbols.color(marker.symbol()), x, y);
+			} else {
+				int distance = Math.max(Math.abs(mx - x), Math.abs(my - y));
+				if (distance < nearest) {
+					nearest = distance;
+					hovered = marker;
+					hoverX = x;
+					hoverY = y;
+				}
+			}
+		}
+		if (hovered != null) {
+			String caption = hovered.label().isEmpty() ? MpMarkerSymbols.name(hovered.symbol()) : hovered.label();
+			mapLabel(r, window.view(), caption, MpMarkerSymbols.color(hovered.symbol()), hoverX, hoverY);
 		}
 	}
 
