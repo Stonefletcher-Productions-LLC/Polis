@@ -88,12 +88,15 @@ def draw_small_rosette():
 
 def save_atlas(glass, tiles, sprite_dir):
     side = glass.width
-    panel = side + (6 if tiles == 1 else 12)
+    # The game's single-tile sheets use a three-pixel gutter on each side.
+    # Its multi-tile sheets use a six-pixel gutter.
+    gutter = 3 if tiles == 1 else 6
+    panel = side + 2 * gutter
     normal = Image.new("RGBA", glass.size, (128, 128, 255, 0))
     normal.putalpha(glass.getchannel("A"))
     atlas = Image.new("RGBA", (2 * panel, panel))
-    atlas.paste(glass, (6, 6))
-    atlas.paste(normal, (panel + 6, 6))
+    atlas.paste(glass, (gutter, gutter))
+    atlas.paste(normal, (panel + gutter, gutter))
     output = sprite_dir / f"{tiles}x{tiles}" / "CUTENESS_GLASS.png"
     output.parent.mkdir(parents=True, exist_ok=True)
     atlas.save(output, optimize=True)
