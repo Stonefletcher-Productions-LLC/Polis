@@ -6,6 +6,7 @@ import java.util.Objects;
 
 import polis.campaign.MapMarker;
 import polis.campaign.SaveOrder;
+import polis.session.CameraViews;
 import polis.lobby.Builds;
 import polis.lobby.LobbyPlayer;
 import polis.lobby.LobbySettings;
@@ -189,6 +190,9 @@ public sealed interface Message {
      * or off every map. Joining PC to host (its own id), and host to every other PC. Only shown, never an action, so it carries no tick (spec §5 "Other players' cursors").
      */
     record Cursor(int playerId, int place, int x, int y) implements Message {}
+
+    /** Latest local camera for jump/follow. The host supplies the sender ID when relaying. */
+    record PlayerCamera(int playerId, CameraViews.View view) implements Message {}
 
     /**
      * A chat message (spec §12, SOS-110). Joining PC to host, and host to every joined PC, the sender too: the host's

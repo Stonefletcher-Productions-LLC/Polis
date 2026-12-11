@@ -539,6 +539,43 @@ class LoopbackSetupTest {
     }
 
     @Test
+    void camerasAreRelayedUnderTheirOwnersAndNeverIssueOrders() throws Exception {
+        EngineLinkTest.FakePort hp = new EngineLinkTest.FakePort();
+        EngineLinkTest.FakePort bp = new EngineLinkTest.FakePort();
+        EngineLinkTest.FakePort cp = new EngineLinkTest.FakePort();
+        coopPlaying(hp, bp, cp);
+        int guest = bob.localPlayerId();
+        var city = new CameraViews.View(CameraViews.Place.CITY, 435, 81, 3);
+        bob.camera(city.place(), city.x(), city.y(), city.zoom());
+        playUntil("the guest's camera on the host and other guest",
+                () -> hasCamera(host, guest, city) && hasCamera(cid, guest, city));
+        assertTrue(hasCamera(bob, guest, CameraViews.View.OFF), "a player doesn't receive their own view");
+
+        var world = new CameraViews.View(CameraViews.Place.WORLD, 201, 600, 2);
+        bob.camera(world.place(), world.x(), world.y(), world.zoom());
+        playUntil("the guest switched to the world", () -> hasCamera(host, guest, world) && hasCamera(cid, guest, world));
+        bob.camera(CameraViews.Place.OFF, 0, 0, 0);
+        playUntil("the guest's view went away", () -> hasCamera(host, guest, CameraViews.View.OFF)
+                && hasCamera(cid, guest, CameraViews.View.OFF));
+
+        host.camera(city.place(), city.x(), city.y(), city.zoom());
+        playUntil("the host's view at Bob", () -> hasCamera(bob, host.localPlayerId(), city));
+        assertEquals(0, hp.took(StreamKind.ORDERS, 1).length);
+        assertEquals(0, bp.took(StreamKind.ORDERS, 0).length);
+        assertEquals(0, cp.took(StreamKind.ORDERS, 0).length);
+        bob.camera(world.place(), world.x(), world.y(), world.zoom());
+        playUntil("Bob's view is back", () -> hasCamera(cid, guest, world));
+        bob.leave();
+        playUntil("Bob went off the roster and his camera is gone", () -> host.players().size() == 2
+                && cid.players().size() == 2 && hasCamera(host, guest, CameraViews.View.OFF)
+                && hasCamera(cid, guest, CameraViews.View.OFF));
+    }
+
+    private static boolean hasCamera(SetupSession setup, int id, CameraViews.View view) {
+        return view.equals(setup.cameras().of(id, System.nanoTime()));
+    }
+
+    @Test
     void aGuestPingReachesEveryPlayerWithoutIssuingAnOrder() throws Exception {
         EngineLinkTest.FakePort hp = new EngineLinkTest.FakePort();
         EngineLinkTest.FakePort bp = new EngineLinkTest.FakePort();

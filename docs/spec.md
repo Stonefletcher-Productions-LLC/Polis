@@ -206,6 +206,8 @@ There is one city, and every player plays it. Nothing here is viewed, frozen or 
 - **No views, no freeze.** Opening another city, freezing a player's own city and spectators are gone; there is no second city to open.
 - **Leaving and joining.** A player who leaves, or whose PC is dropped, takes nothing of the city with them: the others play on (section 5.8), and a newcomer loads the host's game and plays the same city (section 5.9).
 
+- **Player views.** In a running co-op game, the Polis panel opens a list for jumping to another player's city or world camera, including their zoom. A player can also follow that camera across both maps. Moving their own camera, changing maps manually, choosing Stop following, or losing the target's view stops it. Camera views are temporary, carry no orders, and are never saved. While following, in battle, or out of the game, a player's camera cannot be followed.
+
 ## 11. Saves, leaving and disconnects
 
 **Saving.** When the host autosaves, every PC saves the whole game at the same moment. Each PC holds at the save's world tick only while it takes its save's state, and plays on once that is taken: the file is written in the background, and the host still checks that every player saved and that the saves are in sync, naming any player whose save failed or differs. A save that ends the session holds every PC until every player has saved. The autosave interval (the game's Auto-Saving setting) counts real minutes only while the world runs: never while the game is paused, and an autosave due during a pause waits for the unpause. An autosave is skipped when the world hasn't moved since the last campaign save, so one state never fills every autosave slot (owner, 2026-11-18; SOS-229). A campaign save can't start while a battle, an assault or a world desync is under way, or while a player is joining.
@@ -391,6 +393,8 @@ A v1 feature is accepted when every criterion below passes. **[AT]** marks an au
 - Notifications for the players involved don't reach other players. [AT]
 - The loading window opens on every PC before a world generation, a world initialization, and a battle's start and end, and closes on every PC once every PC is done; the playtest log of every PC gives each one's times. [PT]
 - On the world map every player sees the other players' cursors, with their names, where they point; in the city and in a battle, every other player's cursor there. [PT]
+- A guest camera reaches other players with the guest's identity and sends no engine orders. It is removed when the guest leaves and expires when updates stop. [AT]
+- From Player Views, a one-time jump reaches the other player's map, center and zoom. Follow tracks their movements and map changes, and manually moving the camera stops it. [PT]
 
 ### Performance
 

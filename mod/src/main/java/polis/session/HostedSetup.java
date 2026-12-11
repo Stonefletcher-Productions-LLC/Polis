@@ -64,6 +64,7 @@ public final class HostedSetup implements SetupSession {
     /** The world this PC built, until it takes it to load; null otherwise. */
     private byte[] save;
     private final Cursors cursors = new Cursors();
+    private final CameraViews cameras = new CameraViews();
     private final MapPings mapPings = new MapPings();
     private String handoff = "";
     private List<MapMarker> markers = List.of();
@@ -487,6 +488,15 @@ public final class HostedSetup implements SetupSession {
                     if (p.getKey() != peer)
                         node.send(p.getKey(), relayed);
             }
+            case Message.PlayerCamera c when id != null -> {
+                if (playing()) {
+                    cameras.received(id, c.view(), System.nanoTime());
+                    Message relayed = new Message.PlayerCamera(id, c.view());
+                    for (int other : joined.keySet())
+                        if (other != peer)
+                            node.send(other, relayed);
+                }
+            }
             case Message.MapPing p when id != null -> pingFrom(id, p.world(), p.x(), p.y(), p.label());
             case Message.SaveMarker s when id != null -> saveMarker(s.marker());
             case Message.RemoveMarker r when id != null -> removeMarker(r.id());
@@ -558,6 +568,7 @@ public final class HostedSetup implements SetupSession {
         }
         players.removeIf(p -> p.id() == id);
         cursors.removePlayer(id);
+        cameras.removePlayer(id);
         mapPings.removePlayer(id);
         step.remove(id);
         sendAll(new Message.Roster(players));
@@ -588,6 +599,7 @@ public final class HostedSetup implements SetupSession {
         notes.add(name(id) + " (PC " + pc + ") is out of the co-op game at step " + link.step());
         players.removeIf(p -> p.id() == id);
         cursors.removePlayer(id);
+        cameras.removePlayer(id);
         mapPings.removePlayer(id);
         link.gone(pc);
         coopDrops.gone(pc);
@@ -1092,6 +1104,20 @@ public final class HostedSetup implements SetupSession {
     public void cursor(int place, int x, int y) {
         if (!closed && cursors.own(place, x, y, System.nanoTime()))
             sendAll(new Message.Cursor(localPlayerId(), place, x, y));
+    }
+
+    @Override
+    public void camera(CameraViews.Place place, int x, int y, int zoom) {
+        if (!closed && playing()) {
+            CameraViews.View view = cameras.outgoing(place, x, y, zoom, System.nanoTime());
+            if (view != null)
+                sendAll(new Message.PlayerCamera(localPlayerId(), view));
+        }
+    }
+
+    @Override
+    public CameraViews cameras() {
+        return cameras;
     }
 
     @Override

@@ -75,7 +75,7 @@ The connection is a star: a peer sends to the host, which feeds its own engine a
 
 - **Exactly once.** The engine reads each stream as one byte sequence, so a receiver keeps each stream's length so far and drops bytes it already has; a gap is a protocol error. The steps that changes apply at live inside the engine's bytes. The routing and offsets are plain Java (`EngineLink`), tested without the game.
 - **Size and compression.** Pieces of at most 48 KB, under the 64 KB message cap. Each stream a PC makes runs through its own Deflater, flushed after every send (SOS-96). The playtest log's status line carries the rates.
-- **Versions.** Every message starts with the protocol version (`Protocol.VERSION`, 43 since the co-op-only split); one of another version decodes as `Unsupported`, so a PC of another version can't join. A Steam lobby also carries the version, so the list names such a host at once.
+- **Versions.** Every message starts with the protocol version (`Protocol.VERSION`); one of another version decodes as `Unsupported`, so a PC of another version can't join. A Steam lobby also carries the version, so the list names such a host at once.
 
 ## Static state
 
