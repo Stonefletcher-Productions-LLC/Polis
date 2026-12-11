@@ -1,0 +1,55 @@
+ICON: 32->MONUMENT->1,
+RESOURCES: [WOOD, STONE,],
+AREA_COSTS: [0, 0,],
+MINI_COLOR: 146_100_55,
+ITEMS: [
+	{
+		COSTS: [2, 1,],
+		STATS: [],
+	},
+],
+STANDING: {
+	CITIZEN: 0,
+	NOBLE: 0,
+	SLAVE: 0,
+	PRIO: 40,
+	MULTIPLIER: 1.5,
+},
+ENVIRONMENT_EMIT: {
+	_LIGHT: {
+		VALUE: 1,
+		RADIUS: 1,
+	},
+},
+FULFILLMENT_BONUS: {},
+MAX_VALUE: 1,
+SPRITES: [
+	{
+		FLOOR: false,
+		1x1: {
+			FPS: 4,
+			ROTATES: true,
+			TINT: false,
+			SHADOW_LENGTH: 0,
+			FRAMES: [CUTENESS_ROOT_LANTERN: 0,],
+		},
+		2x2: {
+			FPS: 4,
+			ROTATES: true,
+			TINT: false,
+			SHADOW_LENGTH: 0,
+			FRAMES: [CUTENESS_ROOT_LANTERN: 0,],
+		},
+		3x3: {
+			FPS: 4,
+			ROTATES: true,
+			TINT: false,
+			SHADOW_LENGTH: 0,
+			FRAMES: [CUTENESS_ROOT_LANTERN: 0,],
+		},
+		FLOOR_COMBO: {
+			SHADOW_LENGTH: 0,
+			FRAMES: [],
+		},
+	},
+],

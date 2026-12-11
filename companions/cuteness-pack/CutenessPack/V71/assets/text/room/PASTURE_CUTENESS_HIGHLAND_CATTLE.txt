@@ -1,0 +1,45 @@
+INFO: {
+	NAME: "Highland Cattle Pasture",
+	NAMES: "Highland Cattle Pastures",
+	DESC: "Raises Highland cattle for modest amounts of meat, leather and cloth. Workers bring in livestock to stock the pasture. These heavy cattle need more room per animal than aurochs and are most productive in cold climates.",
+},
+
+BONUS: {
+	NAME: "Highland Cattle Husbandry",
+	DESC: "Improves output from this pasture.",
+},
+
+WORK: {
+	TITLE: "Herder",
+	VERB: "Herding",
+},
+
+STATS: [
+	{
+		NAME: "Workers",
+		DESC: "The amount of workers that will be needed for this area. Rich soils enables more workers and output on a smaller area",
+	},
+	{
+		NAME: "",
+		DESC: "",
+	},
+	{
+		NAME: "",
+		DESC: "",
+	},
+	{
+		NAME: "Output",
+		DESC: "The average amount of resources this pasture will yield daily. This depends on size of the pasture, and the base fertility of the soil.",
+	},
+],
+
+ITEMS: [
+	{
+		NAME: "Gate",
+		DESC: "Entrance and resource storage for pasture.",
+	},
+	{
+		NAME: "Hut",
+		DESC: "Shelter for the animals.",
+	},
+],

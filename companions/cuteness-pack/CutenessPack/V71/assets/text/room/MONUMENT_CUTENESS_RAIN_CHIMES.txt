@@ -1,0 +1,14 @@
+INFO: {
+	NAME: "Rain Chimes",
+	NAMES: "Rain Chimes",
+	DESC: "Bronze bells ring over a shallow rain basin when rain falls nearby.",
+},
+ITEMS: [
+	{
+		NAME: "Rain Chimes",
+		DESC: "A stone basin with one, two, or three bronze bells.",
+	},
+],
+MORE: [
+	"A few rain chimes would make the wet streets feel more welcoming.",
+],

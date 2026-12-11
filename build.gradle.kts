@@ -325,8 +325,33 @@ val assembleMod by tasks.registering(Sync::class) {
     into(modDir)
 }
 
+val cutenessPackDir = layout.projectDirectory.dir("companions/cuteness-pack")
+
+val compileCutenessPack by tasks.registering(JavaCompile::class) {
+    dependsOn(verifyGameJar)
+    source(cutenessPackDir.dir("src/main/java"))
+    classpath = files({ gameJar() })
+    destinationDirectory.set(layout.buildDirectory.dir("classes/cuteness-pack"))
+}
+
+val cutenessPackJar by tasks.registering(Jar::class) {
+    from(compileCutenessPack)
+    archiveFileName.set("CutenessPack.jar")
+    destinationDirectory.set(layout.buildDirectory.dir("cuteness-pack"))
+    isPreserveFileTimestamps = false
+    isReproducibleFileOrder = true
+}
+
+val assembleCutenessPack by tasks.registering(Sync::class) {
+    group = "build"
+    description = "Assembles the standalone Cuteness Pack in build/mod/CutenessPack."
+    from(cutenessPackDir.dir("CutenessPack"))
+    from(cutenessPackJar) { into("V71/script") }
+    into(layout.buildDirectory.dir("mod/CutenessPack"))
+}
+
 tasks.assemble {
-    dependsOn(assembleMod)
+    dependsOn(assembleMod, assembleCutenessPack)
 }
 
 // One project since ADR 0018: the whole build covers the engine too.

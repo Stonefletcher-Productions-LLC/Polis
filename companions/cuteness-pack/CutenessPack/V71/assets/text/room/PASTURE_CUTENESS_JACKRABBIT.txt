@@ -1,0 +1,45 @@
+INFO: {
+	NAME: "Jackrabbit Pasture",
+	NAMES: "Jackrabbit Pastures",
+	DESC: "Raises jackrabbits for abundant livestock and a little meat. Workers bring in livestock to start a herd. Fertile soil supports more animals.",
+},
+
+BONUS: {
+	NAME: "Jackrabbit Husbandry",
+	DESC: "Improves output from this pasture.",
+},
+
+WORK: {
+	TITLE: "Herder",
+	VERB: "Herding",
+},
+
+STATS: [
+	{
+		NAME: "Workers",
+		DESC: "The amount of workers that will be needed for this area. Rich soils enables more workers and output on a smaller area",
+	},
+	{
+		NAME: "",
+		DESC: "",
+	},
+	{
+		NAME: "",
+		DESC: "",
+	},
+	{
+		NAME: "Output",
+		DESC: "The average amount of resources this pasture will yield daily. This depends on size of the pasture, and the base fertility of the soil.",
+	},
+],
+
+ITEMS: [
+	{
+		NAME: "Gate",
+		DESC: "Entrance and resource storage for pasture.",
+	},
+	{
+		NAME: "Hut",
+		DESC: "Shelter for the animals.",
+	},
+],

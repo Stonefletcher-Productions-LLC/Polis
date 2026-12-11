@@ -1,0 +1,34 @@
+SPEED: 3,
+HEIGHT: 6,
+MASS: 165,
+DANGER: 0.3,
+
+ICON: 32->animal->CutenessHighlandCattle->0,
+SPRITE: CutenessHighlandCattle,
+COLOR: 255_255_255,
+LIVES_IN_CAVES: 0,
+CARAVAN: false,
+
+RESOURCES: [MEAT, LEATHER,],
+RESOURCE_AMOUNT: [0.95, 0.6,],
+
+CLIMATE: {
+	COLD: 1,
+	TEMPERATE: 0.32,
+	HOT: 0,
+},
+
+TERRAIN: {
+	FOREST: 0.28,
+	WET: 0.25,
+	OCEAN: 0,
+	MOUNTAIN: 0,
+	NONE: 0.74,
+},
+
+PACK: true,
+GRAZES: true,
+
+DAMAGE: {
+	PIERCE: 0.35,
+},

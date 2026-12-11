@@ -1,0 +1,14 @@
+INFO: {
+	NAME: "Stained-Glass Mosaic",
+	NAMES: "Stained-Glass Mosaics",
+	DESC: "A rosette of jewel-colored glass set into the paving.",
+},
+ITEMS: [
+	{
+		NAME: "Stained-Glass Mosaic",
+		DESC: "A walkable inlay for streets and courtyards. Change its size with Ctrl and the mouse wheel.",
+	},
+],
+MORE: [
+	"A little color in the paving would brighten this street.",
+],
