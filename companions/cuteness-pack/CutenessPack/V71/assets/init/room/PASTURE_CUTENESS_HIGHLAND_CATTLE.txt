@@ -98,19 +98,19 @@ INDUSTRIES: [
 		INDUSTRY: {
 			OUT: {
 					MEAT: {
-						PLAYER: 0.66,
-						AI_RATE: 1.32,
+						PLAYER: 0.30,
+						AI_RATE: 0.60,
 						AI_RECOVERY: 0.5,
 					},
 					LEATHER: {
-						PLAYER: 0.64,
-						AI_RATE: 1.28,
+						PLAYER: 0.30,
+						AI_RATE: 0.60,
 						AI_RECOVERY: 0.5,
 					},
-					LIVESTOCK: {
-						PLAYER: 0.07,
-						AI_RATE: 0.7,
-						AI_RECOVERY: 0.1,
+					FABRIC: {
+						PLAYER: 0.16,
+						AI_RATE: 0.32,
+						AI_RECOVERY: 0.5,
 					},
 			},
 		},

@@ -4,10 +4,10 @@ A standalone content pack for Songs of Syx V71.94. It adds two wild animals with
 
 | Animal | Wild habitat | Pasture output |
 | --- | --- | --- |
-| Jackrabbit | Dry, open ground in hot and temperate climates | Modest meat and livestock |
-| Highland cattle | Cold, open terrain | Meat, leather, and livestock |
+| Jackrabbit | Dry, open ground in hot and temperate climates | High livestock output and a little meat |
+| Highland cattle | Cold, open terrain | Modest amounts of meat, leather, and cloth |
 
-Stock the pastures with the game's normal Livestock resource. Herders deliver it to the pasture, where young animals appear and mature through the native pasture system. Soil fertility affects capacity. Highland cattle occupy more pasture space per animal than aurochs and have a stronger cold-climate production bonus.
+Use jackrabbit pastures to supply Livestock for expanding either herd. Highland cattle provide finished cloth through the game's Fabric resource. Stock the pastures with the game's normal Livestock resource. Herders deliver it to the pasture, where young animals appear and mature through the native pasture system. Soil fertility affects capacity. Highland cattle occupy more pasture space per animal than aurochs and have a stronger cold-climate production bonus.
 
 ## Stained-Glass Mosaic
 
@@ -25,7 +25,7 @@ Build Rain Chimes from stone and metal in the Decorations menu. Ctrl-scroll choo
 
 ## Install
 
-With `SOS_GAME_DIR` set to the V71.94 game folder and JDK 21 available, run `gradlew.bat assembleCutenessPack` from the repository root. Copy the built `build/mod/CutenessPack` folder into the game's `mods` folder. Enable **Cuteness Pack** in the launcher and start a new settlement so the wild animals can spawn during map generation. Keep the pack enabled for that save. Polis is optional. In a Polis campaign, every player needs the same pack version and mod load order. Polis's regular third-party mod warning still applies.
+With `SOS_GAME_DIR` set to the V71.94 game folder and JDK 21 available, run `gradlew.bat assembleCutenessPack` from the repository root. Copy the built `build/mod/CutenessPack` folder into the game's `mods` folder. Enable **Cuteness Pack** in the launcher and start a new settlement so the wild animals can spawn during map generation. Keep the pack enabled for that save. Before updating a settlement from an earlier build of the pack, empty the output storage at existing Highland cattle pastures to preserve the old Livestock stock. Polis is optional. In a Polis campaign, every player needs the same pack version and mod load order. Polis's regular third-party mod warning still applies.
 
 | Platform | Mods folder |
 | --- | --- |

@@ -1,7 +1,7 @@
 INFO: {
 	NAME: "Jackrabbit Pasture",
 	NAMES: "Jackrabbit Pastures",
-	DESC: "Raises jackrabbits for small amounts of meat and livestock. Workers bring in livestock to stock the pasture. Fertile soil supports more animals.",
+	DESC: "Raises jackrabbits for abundant livestock and a little meat. Workers bring in livestock to start a herd. Fertile soil supports more animals.",
 },
 
 BONUS: {

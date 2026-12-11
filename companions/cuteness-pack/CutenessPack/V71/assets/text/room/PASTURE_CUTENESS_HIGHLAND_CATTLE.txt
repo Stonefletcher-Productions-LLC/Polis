@@ -1,7 +1,7 @@
 INFO: {
 	NAME: "Highland Cattle Pasture",
 	NAMES: "Highland Cattle Pastures",
-	DESC: "Raises Highland cattle for meat, leather and livestock. Workers bring in livestock to stock the pasture. These heavy cattle need more room per animal than aurochs and are most productive in cold climates.",
+	DESC: "Raises Highland cattle for modest amounts of meat, leather and cloth. Workers bring in livestock to stock the pasture. These heavy cattle need more room per animal than aurochs and are most productive in cold climates.",
 },
 
 BONUS: {
