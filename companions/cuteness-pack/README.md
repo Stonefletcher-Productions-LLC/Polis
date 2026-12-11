@@ -1,6 +1,6 @@
 # Cuteness Pack
 
-A standalone content pack for Songs of Syx V71.94. It adds two wild animals with their own pastures and a stained-glass floor monument.
+A standalone content pack for Songs of Syx V71.94. It adds two wild animals with their own pastures and two decorations, a stained-glass floor mosaic and the Root Lantern.
 
 | Animal | Wild habitat | Pasture output |
 | --- | --- | --- |
@@ -12,6 +12,12 @@ Stock the pastures with the game's normal Livestock resource. Herders deliver it
 ## Stained-Glass Mosaic
 
 Build the walkable glass rosette from the Decorations menu using cut stone and gems. While placing it, hold Ctrl and scroll to choose a 1?1, 2?2, or 3?3 footprint. It has its own monument fulfillment entry. Humans, Dondorians, Cantors, and Amevias get the strongest preference. Cretonians and Tilapi get a smaller benefit. Argonosh and Garthimi are neutral.
+
+## Root Lantern
+
+Build it from wood and stone in the Decorations menu. Hold Ctrl and scroll during placement to choose 1?1, 2?2, or 3?3. The larger sizes spread the lantern's light environment and monument influence farther. Tilapi and Cretonians prefer it to the regular Torch. Argonosh get a small benefit, while Humans favor the regular Torch.
+
+The lantern is a light monument with a flickering sprite. Hearths still provide the warming service.
 
 ## Install
 
@@ -28,3 +34,5 @@ Copy the [CutenessPack](CutenessPack) folder, including its `_Info.txt` and `V71
 The checked-in PNGs are ready to use. To regenerate them, run `python companions/cuteness-pack/draw_animals.py` from the repository root with Pillow installed. The game expands each northern and northeastern frame into all eight directions. Each sheet includes juvenile and adult movement, resting, grazing, remains, and bones.
 
 Regenerate the stained-glass monument sheet with `python companions/cuteness-pack/draw_mosaic.py`.
+
+Regenerate the Root Lantern sheets with `python companions/cuteness-pack/draw_root_lantern.py`.

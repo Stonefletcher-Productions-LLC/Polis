@@ -1,0 +1,14 @@
+INFO: {
+	NAME: "Root Lantern",
+	NAMES: "Root Lanterns",
+	DESC: "Amber fire flickers under a grate cradled by gnarled roots.",
+},
+ITEMS: [
+	{
+		NAME: "Root Lantern",
+		DESC: "A light monument in three sizes for paths, groves, and courtyards.",
+	},
+],
+MORE: [
+	"A flame tucked into old roots would make this place feel more like home.",
+],
