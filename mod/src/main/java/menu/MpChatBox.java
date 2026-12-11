@@ -24,6 +24,8 @@ final class MpChatBox extends GuiSection {
 	private record Row(String text, int nameEnd, COLOR colour) {
 	}
 
+	private static final int FIELD_GAP = 4;
+
 	private final Font font = UI.FONT().M;
 	private final int width;
 	private final int visible;
@@ -43,7 +45,11 @@ final class MpChatBox extends GuiSection {
 					rows(r, body.x1(), body.y1());
 			}
 		}, 0, 0);
-		addDown(4, new MpChatField(width, say));
+		addDown(FIELD_GAP, new MpChatField(width, say));
+	}
+
+	static int controlsHeight() {
+		return FIELD_GAP + MpChatField.height();
 	}
 
 	/** The chat it shows, once a session has one. */

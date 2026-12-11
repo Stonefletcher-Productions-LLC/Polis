@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Test;
 
 import polis.campaign.Campaign;
 import polis.campaign.CampaignRecord;
+import polis.campaign.MapMarker;
 import polis.campaign.SaveOrder;
 import polis.lobby.Builds;
 import polis.lobby.GameFiles;
@@ -537,10 +538,140 @@ class LoopbackSetupTest {
         assertEquals(c, bob.campaign());
     }
 
+    @Test
+    void camerasAreRelayedUnderTheirOwnersAndNeverIssueOrders() throws Exception {
+        EngineLinkTest.FakePort hp = new EngineLinkTest.FakePort();
+        EngineLinkTest.FakePort bp = new EngineLinkTest.FakePort();
+        EngineLinkTest.FakePort cp = new EngineLinkTest.FakePort();
+        coopPlaying(hp, bp, cp);
+        int guest = bob.localPlayerId();
+        var city = new CameraViews.View(CameraViews.Place.CITY, 435, 81, 3);
+        bob.camera(city.place(), city.x(), city.y(), city.zoom());
+        playUntil("the guest's camera on the host and other guest",
+                () -> hasCamera(host, guest, city) && hasCamera(cid, guest, city));
+        assertTrue(hasCamera(bob, guest, CameraViews.View.OFF), "a player doesn't receive their own view");
+
+        var world = new CameraViews.View(CameraViews.Place.WORLD, 201, 600, 2);
+        bob.camera(world.place(), world.x(), world.y(), world.zoom());
+        playUntil("the guest switched to the world", () -> hasCamera(host, guest, world) && hasCamera(cid, guest, world));
+        bob.camera(CameraViews.Place.OFF, 0, 0, 0);
+        playUntil("the guest's view went away", () -> hasCamera(host, guest, CameraViews.View.OFF)
+                && hasCamera(cid, guest, CameraViews.View.OFF));
+
+        host.camera(city.place(), city.x(), city.y(), city.zoom());
+        playUntil("the host's view at Bob", () -> hasCamera(bob, host.localPlayerId(), city));
+        assertEquals(0, hp.took(StreamKind.ORDERS, 1).length);
+        assertEquals(0, bp.took(StreamKind.ORDERS, 0).length);
+        assertEquals(0, cp.took(StreamKind.ORDERS, 0).length);
+        bob.camera(world.place(), world.x(), world.y(), world.zoom());
+        playUntil("Bob's view is back", () -> hasCamera(cid, guest, world));
+        bob.leave();
+        playUntil("Bob went off the roster and his camera is gone", () -> host.players().size() == 2
+                && cid.players().size() == 2 && hasCamera(host, guest, CameraViews.View.OFF)
+                && hasCamera(cid, guest, CameraViews.View.OFF));
+    }
+
+    private static boolean hasCamera(SetupSession setup, int id, CameraViews.View view) {
+        return view.equals(setup.cameras().of(id, System.nanoTime()));
+    }
+
+    @Test
+    void aGuestPingReachesEveryPlayerWithoutIssuingAnOrder() throws Exception {
+        EngineLinkTest.FakePort hp = new EngineLinkTest.FakePort();
+        EngineLinkTest.FakePort bp = new EngineLinkTest.FakePort();
+        EngineLinkTest.FakePort cp = new EngineLinkTest.FakePort();
+        coopPlaying(hp, bp, cp);
+        for (SetupSession s : List.of(host, bob, cid))
+            s.mapPings().bounds(256, 256, 320, 320);
+        bob.ping(true, 256, 17, "Outside the map");
+        bob.ping(false, 21, 17, "Warehouse");
+        playUntil("Bob's ping on every PC", () -> host.mapPings().count() == 1
+                && bob.mapPings().count() == 1 && cid.mapPings().count() == 1);
+        for (SetupSession s : List.of(host, bob, cid)) {
+            MapPings.Ping ping = s.mapPings().latest();
+            assertEquals(bob.localPlayerId(), ping.playerId());
+            assertFalse(ping.world());
+            assertEquals(21, ping.x());
+            assertEquals(17, ping.y());
+            assertEquals("Warehouse", ping.label());
+        }
+        assertEquals(0, hp.took(StreamKind.ORDERS, 1).length);
+        assertEquals(0, bp.took(StreamKind.ORDERS, 0).length);
+        assertEquals(0, cp.took(StreamKind.ORDERS, 0).length);
+    }
+
+    @Test
+    void sharedMarkersKeepTheirTileAndTheHostRelaysEditsAndRemoval() throws Exception {
+        List<MapMarker> saved = List.of(new MapMarker(9, true, 43, 17, MapMarker.Symbol.FLAG, "Crossing"));
+        coopPlaying(new EngineLinkTest.FakePort(), new EngineLinkTest.FakePort(),
+                new EngineLinkTest.FakePort(), "", saved);
+        playUntil("the resumed marker on every PC", () -> saved.equals(bob.markers()) && saved.equals(cid.markers()));
+
+        for (SetupSession s : List.of(host, bob, cid))
+            s.mapPings().bounds(256, 256, 320, 320);
+        MapMarker outside = new MapMarker(0, false, 320, 4, MapMarker.Symbol.FOOD, "Outside");
+        host.saveMarker(outside);
+        assertEquals(saved, host.markers());
+        bob.saveMarker(outside);
+        bob.saveMarker(new MapMarker(0, false, 25, 4, MapMarker.Symbol.FOOD, "Granary"));
+        MapMarker granary = new MapMarker(10, false, 25, 4, MapMarker.Symbol.FOOD, "Granary");
+        List<MapMarker> two = List.of(saved.getFirst(), granary);
+        playUntil("the marked granary", () -> two.equals(host.markers()) && two.equals(bob.markers()) && two.equals(cid.markers()));
+
+        cid.saveMarker(new MapMarker(10, false, 26, 4, MapMarker.Symbol.ALERT, "Moved"));
+        MapMarker edit = new MapMarker(10, false, 25, 4, MapMarker.Symbol.BUILD, "Expand granary");
+        cid.saveMarker(edit);
+        playUntil("Bob sees Cid's edit on the same tile", () -> bob.markers().get(1).equals(edit));
+        SaveOrder snapshot = new SaveOrder(1, 660, CampaignRecord.Kind.SAVE, 0, host.campaign(), false,
+                SaveOrder.NO_QUITTER, host.handoff(), host.markers());
+        host.orderSave(snapshot);
+        bob.removeMarker(edit.id());
+        SaveOrder[] received = new SaveOrder[1];
+        playUntil("Cid sees the deletion and Bob has the save order", () -> {
+            if (received[0] == null)
+                received[0] = bob.takeSaveOrder();
+            return cid.markers().equals(saved) && received[0] != null;
+        });
+        assertEquals(List.of(saved.getFirst(), edit), received[0].markers());
+    }
+
+    @Test
+    void aSavedHandoffLoadsForEveryoneAndEachSaveKeepsItsSnapshot() throws Exception {
+        String restored = "Finish the north wall.";
+        coopPlaying(new EngineLinkTest.FakePort(), new EngineLinkTest.FakePort(),
+                new EngineLinkTest.FakePort(), restored);
+        playUntil("the resumed note on every PC", () -> restored.equals(bob.handoff()) && restored.equals(cid.handoff()));
+        assertEquals(restored, host.handoff());
+        bob.setHandoff("Guests cannot edit this.");
+        assertEquals(restored, bob.handoff());
+
+        host.setHandoff("Set aside iron.");
+        SaveOrder snapshot = new SaveOrder(1, 660, CampaignRecord.Kind.AUTO, 3, host.campaign(), false,
+                SaveOrder.NO_QUITTER, host.handoff());
+        host.orderSave(snapshot);
+        host.setHandoff("");
+        SaveOrder[] received = new SaveOrder[1];
+        playUntil("Bob's save order and the cleared note", () -> {
+            if (received[0] == null)
+                received[0] = bob.takeSaveOrder();
+            return received[0] != null && bob.handoff().isEmpty() && cid.handoff().isEmpty();
+        });
+        assertEquals("Set aside iron.", received[0].handoff());
+    }
+
     /** Ann, Bob and Cid play a co-op game from a save (spec §5 Co-op) with these engines. */
     private void coopPlaying(EnginePort hp, EnginePort bp, EnginePort cp) throws Exception {
+        coopPlaying(hp, bp, cp, "");
+    }
+
+    private void coopPlaying(EnginePort hp, EnginePort bp, EnginePort cp, String savedHandoff) throws Exception {
+        coopPlaying(hp, bp, cp, savedHandoff, List.of());
+    }
+
+    private void coopPlaying(EnginePort hp, EnginePort bp, EnginePort cp, String savedHandoff, List<MapMarker> savedMarkers)
+            throws Exception {
         byte[] save = gameSave();
-        startFromSave(new CoopSave(save, null), "Jamtopia");
+        startFromSave(new CoopSave(save, null, savedHandoff, savedMarkers), "Jamtopia");
         for (SetupSession s : List.of(host, bob, cid))
             world(s);
         for (SetupSession s : List.of(host, bob, cid))
@@ -646,6 +777,9 @@ class LoopbackSetupTest {
         assertTrue(cid2.candidate());
         int cidId = jc.localPlayerId();
 
+        host.setHandoff("Watch food stocks.");
+        host.mapPings().bounds(256, 256, 320, 320);
+        host.saveMarker(new MapMarker(0, false, 10, 80, MapMarker.Symbol.FOOD, "Mill"));
         hp.step = 700;
         assertEquals(3, host.coopJoinAt(760, 0xABCDEFL, 99), "a PC number nobody of this game had: Cid's old 2 stays unused");
         playUntil("the hold at Bob, and Cid's entry", () -> bob.coopJoinHold() == 760 && cid2.coopEnter() != null);
@@ -669,6 +803,8 @@ class LoopbackSetupTest {
         assertArrayEquals(save, got[0], "Cid loads the save first");
         WorldResync r = cid2.takeResync();
         assertEquals(760, r.step(), "then takes the host's game at the join's step");
+        assertEquals("Watch food stocks.", cid2.handoff(), "the newcomer receives the current handoff");
+        assertEquals(List.of(new MapMarker(1, false, 10, 80, MapMarker.Symbol.FOOD, "Mill")), cid2.markers());
         for (SetupSession s : List.of(host, bob, cid2))
             assertEquals(List.of("Ann", "Bob", "Cid"), names(s.players()), "Cid in every roster");
 

@@ -91,6 +91,18 @@ def window_twentieths(size):
     return (max(1, min(20, round(size[0] * 20 / mw))), max(1, min(20, round(size[1] * 20 / mh))))
 
 
+def windowed_settings(text, dimensions=None):
+    """Keep rig windows non-exclusive even at the monitor's exact resolution, and allow focus to leave."""
+    options = {"SCREEN_MODE": 2, "WINDOW_FULL_FULL": 1, "WINDOW_FLOAT": 0, "WIN_AUTO_ICONIFY": 0}
+    if dimensions is not None:
+        options["WINDOW_WIDTH"], options["WIDOW_HEIGHT"] = dimensions
+    for key, value in options.items():
+        text, count = re.subn(r"(?m)^" + key + r": [^,\r\n]*,", f"{key}: {value},", text)
+        if count != 1:
+            fail("LauncherSettings.txt has no single %s line" % key)
+    return text
+
+
 def data_folder(appdata, size):
     """A data folder like the user's: profile, cache, Polis enabled, a window of `size`."""
     shutil.rmtree(appdata, ignore_errors=True)
@@ -111,12 +123,7 @@ def data_folder(appdata, size):
     # a PC whose game never ran its launcher has none: SOSGSGMP_LAUNCHER_SETTINGS names one to start from instead
     settings = os.environ.get("SOSGSGMP_LAUNCHER_SETTINGS") or str(REAL / "settings" / "LauncherSettings.txt")
     s = pathlib.Path(settings).read_bytes().decode("utf-8")
-    tw, th = window_twentieths(size)
-    for key, value in (("SCREEN_MODE", "2"), ("WINDOW_WIDTH", str(tw)), ("WIDOW_HEIGHT", str(th)),
-                       ("WIN_AUTO_ICONIFY", "0")):
-        s, n = re.subn(r"(?m)^" + key + r": [^,\r\n]*,", key + ": " + value + ",", s)
-        if n != 1:
-            fail("LauncherSettings.txt has no single %s line" % key)
+    s = windowed_settings(s, window_twentieths(size))
     s, n = re.subn(r"MODS: \[[^\]]*\]", f'MODS: [\r\n\t"{MOD}",\r\n]', s)
     if n != 1:
         fail("LauncherSettings.txt has no MODS list")
@@ -172,9 +179,9 @@ def updated_mod_list(settings):
 
 
 def refresh_mod(data):
-    """Update only the test instance's mod package and enabled list on resume."""
+    """Refresh the test instance's mod and enforce the rig window settings on resume."""
     settings = data / "settings" / "LauncherSettings.txt"
-    updated = updated_mod_list(settings.read_bytes().decode("utf-8"))
+    updated = windowed_settings(updated_mod_list(settings.read_bytes().decode("utf-8")))
     if not MOD_SOURCE.is_dir():
         fail("Polis isn't in %s" % MOD_SOURCE)
     for name in (*OLD_MODS, MOD):
@@ -189,7 +196,7 @@ def refresh_remote_mod(data, rdir):
     """Update the remote instance using its own settings and the refreshed host package."""
     settings = rdir + r"\songsofsyx\settings\LauncherSettings.txt"
     current = remote_ps("[Convert]::ToBase64String([IO.File]::ReadAllBytes('%s'))" % settings)
-    text = updated_mod_list(base64.b64decode(current).decode("utf-8"))
+    text = windowed_settings(updated_mod_list(base64.b64decode(current).decode("utf-8")))
     updated = base64.b64encode(text.encode("utf-8")).decode("ascii")
     remote_ps("Remove-Item -Recurse -Force -ErrorAction SilentlyContinue %s"
               % ", ".join("'%s\\songsofsyx\\mods\\%s'" % (rdir, name) for name in (*OLD_MODS, MOD)))
@@ -436,7 +443,6 @@ def main():
                     help="with --hot-join: the host's answer to the late game")
     ap.add_argument("--timeout", type=int, default=1800, help="seconds before the runner gives up")
     args = ap.parse_args()
-    atexit.register(stop_own_games)  # pass or fail, none of this run's games or their error windows stay up
     if args.mods_from:
         global MOD_SOURCE
         MOD_SOURCE = pathlib.Path(args.mods_from).resolve() / "build" / "mod" / MOD
@@ -497,6 +503,9 @@ def main():
 
     if game_running_here() or not args.here and "java" in remote_ps("Get-CimInstance Win32_Process -Filter \"Name='java.exe'\" | Where-Object { $_.ExecutablePath -like '%s\game\*' -and $_.CommandLine -notlike '*util.error.ErrorMessage*' } | Select-Object -ExpandProperty Name" % REMOTE_ROOT):
         fail("a game still runs on this PC or the second one; close it first")
+
+    # Only register cleanup after the check, so a refused run cannot stop an earlier instance.
+    atexit.register(stop_own_games)
     if args.resume:
         # the campaign saves, records and player keys of the last run stay; only its events go
         local = INST / "1" / "songsofsyx"

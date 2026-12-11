@@ -33,6 +33,7 @@ public final class LobbyPrefs {
     public long playerKey;
     /** This PC sends its logs and saves to the host when it joins (SOS-133); {@code reports=false} in the file stops it. */
     public boolean reports = true;
+    public boolean askAboutReports = true;
     /**
      * The key was made by this load, not read: it is who this player is in a campaign (SOS-64), so it must be saved
      * before any lobby uses it. Not stored.
@@ -72,6 +73,7 @@ public final class LobbyPrefs {
         p.playerKey = key == null ? new SecureRandom().nextLong() : parseLong(key);
         p.keyIsNew = key == null;
         p.reports = !"false".equals(props.getProperty("reports"));
+        p.askAboutReports = !"false".equals(props.getProperty("askAboutReports"));
         return p;
     }
 
@@ -86,6 +88,7 @@ public final class LobbyPrefs {
         props.setProperty("mapSize", Integer.toString(mapSize));
         props.setProperty("playerKey", Long.toString(playerKey));
         props.setProperty("reports", Boolean.toString(reports));
+        props.setProperty("askAboutReports", Boolean.toString(askAboutReports));
         Files.createDirectories(file.toAbsolutePath().getParent());
         try (Writer out = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
             props.store(out, "Polis lobby settings");

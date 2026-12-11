@@ -17,7 +17,7 @@ import polis.log.IncidentCopies;
  * Where this PC keeps the mod's files (SOS-155): everything under {@code songsofsyx\polis}, with the layout of
  * older versions, spread over {@code songsofsyx}, still read. Plain Java; the game's folders come from the adapter.
  *
- * <p>The campaign record's format 8 (spec §11) changes only the text inside a record: no file or folder moves, so the
+ * <p>Campaign record format changes (spec §11) affect the text inside a record. No file or folder moves, so the
  * layout's version stays as it is.
  *
  * <pre>

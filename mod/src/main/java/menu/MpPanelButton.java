@@ -5,12 +5,14 @@ import java.util.function.Supplier;
 
 import init.constant.C;
 import init.sprite.SPRITES;
-import init.sprite.UI.Icon;
+import polis.campaign.MapMarker;
 import snake2d.MButt;
 import snake2d.Renderer;
+import snake2d.SPRITE_RENDERER;
 import snake2d.util.datatypes.COORDINATE;
 import snake2d.util.gui.GuiSection;
 import snake2d.util.gui.renderable.RENDEROBJ;
+import snake2d.util.sprite.SPRITE;
 import util.gui.misc.GBox;
 import view.interrupter.Interrupter;
 import view.main.VIEW;
@@ -20,7 +22,7 @@ import view.world.generator.WorldViewGenerator;
 
 /**
  * Polis: the top bar's buttons that hide and show the multiplayer setup panel (SOS-91) and the chat (SOS-110),
- * directly left of the city/world toggle and the same size. Hook M8 puts them there, in the city's and the world's top
+ * alongside the quick marker, all directly left of the city/world toggle and the same size. Hook M8 puts them in the city's and the world's top
  * bar, in a multiplayer game only. The view's {@code Interrupters.multiplayerPanel} and {@code multiplayerChat}, fields
  * hook M8 adds, hold this load's windows; they set them after every load, so the buttons keep no reference to a session
  * past their view.
@@ -34,6 +36,14 @@ public final class MpPanelButton {
 
 		/** Hides the panel when it shows, shows it when hidden. */
 		void toggle();
+
+		default boolean enabled() {
+			return true;
+		}
+
+		default Panel quickMarker() {
+			return null;
+		}
 	}
 
 	private static final CharSequence HOVER = "Hide or show the multiplayer setup panel.";
@@ -52,23 +62,32 @@ public final class MpPanelButton {
 		GuiSection s = new GuiSection();
 		s.addRightC(0, button(SPRITES.icons().l.flags, HOVER, toggle, panel));
 		s.addRightC(0, button(SPRITES.icons().l.event, CHAT_HOVER, toggle, chat));
+		s.addRightC(0, button(new SPRITE.Imp(22) {
+			@Override
+			public void render(SPRITE_RENDERER r, int x1, int x2, int y1, int y2) {
+				MpMarkerSymbols.draw(r, MapMarker.Symbol.FLAG, (x1 + x2) / 2, (y1 + y2) / 2, 2);
+			}
+		}, "Quick marker: click a map tile to place a flag. Right-click to cancel.", toggle, () -> {
+			Panel installed = panel.get();
+			return installed == null ? null : installed.quickMarker();
+		}));
 		s.addRightC(0, toggle);
 		return s;
 	}
 
-	private static RENDEROBJ button(Icon icon, CharSequence hover, RENDEROBJ size, Supplier<Panel> panel) {
+	private static RENDEROBJ button(SPRITE icon, CharSequence hover, RENDEROBJ size, Supplier<Panel> panel) {
 		UIPanelTop.Butt b = new UIPanelTop.Butt(icon) {
 			@Override
 			protected void clickA() {
 				MpPanelButton.Panel p = panel.get();
-				if (p != null)
+				if (p != null && p.enabled())
 					p.toggle();
 			}
 
 			@Override
 			protected void renAction() {
 				MpPanelButton.Panel p = panel.get();
-				activeSet(p != null);
+				activeSet(p != null && p.enabled());
 				selectedSet(p != null && p.shown());
 			}
 		};

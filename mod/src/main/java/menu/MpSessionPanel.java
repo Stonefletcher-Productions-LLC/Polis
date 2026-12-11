@@ -5,6 +5,7 @@ import java.util.List;
 import game.faction.FACTIONS;
 import init.constant.C;
 import init.sprite.UI.UI;
+import settlement.main.SETT;
 import snake2d.MButt;
 import snake2d.Renderer;
 import snake2d.SPRITE_RENDERER;
@@ -13,6 +14,7 @@ import snake2d.util.datatypes.COORDINATE;
 import snake2d.util.gui.GuiSection;
 import snake2d.util.gui.renderable.RENDEROBJ;
 import sosdet.BattleKey;
+import polis.campaign.MapMarker;
 import polis.game.EnginePlay;
 import polis.game.MinimapAdapter;
 import polis.game.PlayerSieges;
@@ -29,10 +31,12 @@ import util.gui.misc.GButt;
 import util.gui.misc.GHeader;
 import util.gui.misc.GText;
 import util.gui.panel.GPanel;
+import polis.game.CoopChrome;
 import view.interrupter.Interrupter;
 import view.sett.ui.minimap.MpCityMinimap;
 import view.main.VIEW;
 import view.subview.GameWindow;
+import world.WORLD;
 
 /**
  * Polis: the setup's panel in the loaded game (setup-factions-step.md §5): every player's progress (loading, placing
@@ -58,6 +62,27 @@ final class MpSessionPanel extends Interrupter implements MpPanelButton.Panel {
 	private double sinceRefresh;
 	private final GuiSection section = new GuiSection();
 	private final MpCursors cursors;
+	private final MpMapPing pings;
+	private final MpFollowPlayer follow;
+	private final MpPanelButton.Panel quickMarker = new MpPanelButton.Panel() {
+		@Override
+		public boolean enabled() {
+			return shown() || MpSavedMarkers.canPlace(setup);
+		}
+
+		@Override
+		public boolean shown() {
+			return pings.target().armed(MpMapTarget.Use.SAVED_MARKER);
+		}
+
+		@Override
+		public void toggle() {
+			if (shown())
+				pings.target().cancel();
+			else if (MpSavedMarkers.canPlace(setup))
+				MpSavedMarkers.arm(setup, pings.target(), MapMarker.Symbol.FLAG, "");
+		}
+	};
 	private final MinimapAdapter minimap = new MinimapAdapter();
 	/** The siege of this PC's player's capital (spec §9; SOS-92): its notice. */
 	private final MpSieges sieges = new MpSieges();
@@ -89,6 +114,9 @@ final class MpSessionPanel extends Interrupter implements MpPanelButton.Panel {
 		this.engine = engine;
 		this.saves = saves;
 		this.cursors = new MpCursors(setup);
+		setup.mapPings().bounds(WORLD.TWIDTH(), WORLD.THEIGHT(), SETT.TWIDTH, SETT.THEIGHT);
+		pings = new MpMapPing(setup);
+		follow = new MpFollowPlayer(setup);
 		for (int i = 0; i < rows.length; i++)
 			rows[i] = new GText(UI.FONT().M, 96);
 		int rowH = UI.FONT().M.height() + 2;
@@ -109,18 +137,27 @@ final class MpSessionPanel extends Interrupter implements MpPanelButton.Panel {
 				COLOR.unbind();
 			}
 		});
+		inner.addDown(8, pings.controls());
+		inner.addDown(8, MpCityHandoff.button(setup));
+		inner.addRightC(8, MpSavedMarkers.button(setup, pings.target()));
+		inner.addDown(8, MpPlayerViews.button(setup, follow));
 		inner.addDown(8, MpSetupLeave.button(setup, () -> {
 			leaving = true;
+			follow.stop();
 			game.endSession();
 		}));
-		panel = new GPanel(inner.body().width(), inner.body().height());
-		panel.setTitle("Polis");
+		panel = CoopChrome.panel(inner.body().width(), inner.body().height(), "Polis");
 		panel.setCloseAction(this::toggle); // the X in the corner, as vanilla's windows have (SOS-201)
 		panel.inner().set(inner);
 		section.add(panel);
 		section.add(inner);
 		section.body().moveX2(C.WIDTH() - 16).moveY1(96);
 		MpDrag.frame(panel, inner);
+	}
+
+	@Override
+	public MpPanelButton.Panel quickMarker() {
+		return quickMarker;
 	}
 
 	@Override
@@ -131,6 +168,7 @@ final class MpSessionPanel extends Interrupter implements MpPanelButton.Panel {
 	@Override
 	public void toggle() {
 		hidden = !hidden;
+		pings.cancel();
 		drag.drop();
 	}
 
@@ -157,7 +195,9 @@ final class MpSessionPanel extends Interrupter implements MpPanelButton.Panel {
 
 	@Override
 	protected boolean render(Renderer r, float ds) {
+		follow.renderFrame();
 		pump(ds);
+		pings.refresh();
 		if (!leaving && cursorPlace() != Cursors.OFF) {
 			cursors.render(r, cursorWindow(), cursorPlace());
 			minimapCursors(r);
@@ -172,6 +212,8 @@ final class MpSessionPanel extends Interrupter implements MpPanelButton.Panel {
 
 	@Override
 	protected boolean update(float ds) {
+		if (!leaving)
+			follow.update();
 		return true;
 	}
 
@@ -269,6 +311,11 @@ final class MpSessionPanel extends Interrupter implements MpPanelButton.Panel {
 		else if (setup.playing()) {
 			status.add("Playing: step ").add(engine.step()).add(" at ").add(engine.agreedSpeed(), 1)
 					.add("x; the slowest PC sets the pace.");
+			int following = follow.followed();
+			if (following >= 0)
+				for (LobbyPlayer player : players)
+					if (player.id() == following)
+						status.add(" Following ").add(player.name()).add(".");
 			if (!saves.status().isEmpty())
 				status.add(" ").add(saves.status());
 			if (setup.pauses().pausedBy() != Pauses.NOBODY)

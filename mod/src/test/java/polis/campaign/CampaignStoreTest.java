@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -28,9 +29,14 @@ public class CampaignStoreTest {
                 false);
     }
 
+    private static String asFormat8(CampaignRecord record) {
+        String current = record.toText();
+        return current.substring(0, current.indexOf("\nhandoff=") + 1).replaceFirst("format=9", "format=8");
+    }
+
     /** The text of {@code r} as a format 7 record of the pre-split build wrote it. */
     private static String asFormat7(CampaignRecord r, boolean coop) {
-        StringBuilder b = new StringBuilder(r.toText().replace("format=8", "format=7"));
+        StringBuilder b = new StringBuilder(asFormat8(r).replace("format=8", "format=7"));
         int players = r.campaign().players().size();
         int at = b.indexOf("number=");
         StringBuilder flags = new StringBuilder();
@@ -45,11 +51,68 @@ public class CampaignStoreTest {
     @Test
     void aRecordReadsBackAsItWasWritten() {
         CampaignRecord r = record(3, CampaignRecord.Kind.AUTO, 1_700_000_000_000L);
-        assertTrue(r.toText().startsWith("format=8\n"));
+        assertTrue(r.toText().startsWith("format=9\n"));
         assertFalse(r.toText().contains("coop="), "co-op is implicit");
         assertFalse(r.toText().contains(".removed="), "nobody is removed any more");
         assertEquals(r, CampaignRecord.fromText(r.toText()));
         assertEquals("Bob=1", r.player().name(), "a value may hold '='");
+    }
+
+    @Test
+    void aHandoffIsSavedWithEachSnapshotAndOldSavesStartEmpty() throws IOException {
+        CampaignStore store = new CampaignStore(dir.resolve("campaigns"));
+        CampaignRecord first = new CampaignRecord(CAMPAIGN_FOR_TESTS, 1, CampaignRecord.Kind.SAVE, 5, 1,
+                "first.save", 77, true, " Food = low.\r\nFinish the north wall. ");
+        CampaignRecord second = new CampaignRecord(CAMPAIGN_FOR_TESTS, 2, CampaignRecord.Kind.AUTO, 6, 1,
+                "second.save", 78, true, "North wall ready. Recruit guards.");
+        store.write(first);
+        store.write(second);
+        assertEquals(List.of(second, first), store.all());
+        assertEquals("Food = low. Finish the north wall.", store.all().get(1).handoff());
+
+        CampaignRecord older = CampaignRecord.fromText(asFormat8(first));
+        assertEquals("", older.handoff());
+        assertEquals(first.campaign(), older.campaign());
+    }
+
+    @Test
+    void permanentMarkersRoundTripWithEachSaveAndStartEmptyOnOlderSaves() throws IOException {
+        MapMarker build = new MapMarker(11, false, 30, 42, MapMarker.Symbol.BUILD, "Bridge = west");
+        MapMarker defend = new MapMarker(12, true, 70, 4, MapMarker.Symbol.DEFEND, "North pass");
+        List<MapMarker> liveMarkers = new ArrayList<>(List.of(build, defend));
+        SaveOrder snapshot = new SaveOrder(1, 10, CampaignRecord.Kind.SAVE, 0, CAMPAIGN_FOR_TESTS, false,
+                SaveOrder.NO_QUITTER, "", liveMarkers);
+        liveMarkers.removeFirst();
+
+        CampaignStore store = new CampaignStore(dir.resolve("campaigns"));
+        CampaignRecord first = new CampaignRecord(snapshot.campaign(), snapshot.number(), snapshot.kind(), 5, 1,
+                "first.save", 77, true, snapshot.handoff(), snapshot.markers());
+        CampaignRecord second = new CampaignRecord(CAMPAIGN_FOR_TESTS, 2, CampaignRecord.Kind.AUTO, 6, 1,
+                "second.save", 78, true, "", liveMarkers);
+        store.write(first);
+        store.write(second);
+        assertEquals(List.of(build, defend), store.all().get(1).markers());
+        assertEquals(List.of(defend), store.all().get(0).markers());
+        assertEquals(List.of(), CampaignRecord.fromText(asFormat8(first)).markers());
+    }
+
+    @Test
+    void savedMarkersRejectAnInvalidCountSymbolOrDuplicateId() {
+        MapMarker build = new MapMarker(1, false, 1, 2, MapMarker.Symbol.BUILD, "Bridge");
+        MapMarker defend = new MapMarker(2, true, 3, 4, MapMarker.Symbol.DEFEND, "Mountain");
+        String text = new CampaignRecord(CAMPAIGN_FOR_TESTS, 1, CampaignRecord.Kind.SAVE, 5, 1, "a.save", 77, true,
+                "", List.of(build, defend)).toText();
+
+        assertThrows(IllegalArgumentException.class, () -> CampaignRecord.fromText(text.replace("markers=2",
+                "markers=" + (MapMarker.MAX_MARKERS + 1))));
+        assertThrows(IllegalArgumentException.class, () -> CampaignRecord.fromText(text.replace("symbol=BUILD", "symbol=OTHER")));
+        assertThrows(IllegalArgumentException.class, () -> CampaignRecord.fromText(text.replace("marker.1.id=2", "marker.1.id=1")));
+    }
+
+    @Test
+    void handoffTextIsBoundedAndSafeForTheFontAndRecord() {
+        assertEquals("Food is low", HandoffNote.clean(" Food\t\t\n is \uFFFFlo\u007Fw "));
+        assertEquals("x".repeat(HandoffNote.MAX_TEXT), HandoffNote.clean("x".repeat(HandoffNote.MAX_TEXT + 1)));
     }
 
     @Test
@@ -86,7 +149,7 @@ public class CampaignStoreTest {
     @Test
     void aRecordWithoutTheCoopKeyIsRefused() {
         CampaignRecord r = record(3, CampaignRecord.Kind.SAVE, 5);
-        String older = r.toText().replace("format=8", "format=6");
+        String older = asFormat8(r).replace("format=8", "format=6");
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> CampaignRecord.fromText(older));
         assertTrue(e.getMessage().contains("separate-cities version"), e.getMessage());
     }
@@ -106,7 +169,7 @@ public class CampaignStoreTest {
     @Test
     void anUnknownFormatOrABrokenRecordIsRefused() {
         String text = record(1, CampaignRecord.Kind.SAVE, 1).toText();
-        assertThrows(IllegalArgumentException.class, () -> CampaignRecord.fromText(text.replace("format=8", "format=9")));
+        assertThrows(IllegalArgumentException.class, () -> CampaignRecord.fromText(text.replace("format=9", "format=10")));
         assertThrows(IllegalArgumentException.class, () -> CampaignRecord.fromText(text.replace("lastReports=false",
                 "lastReports=yes")));
         assertThrows(IllegalArgumentException.class, () -> CampaignRecord.fromText(text.replace("\nslot=1\n", "\n")));

@@ -7,6 +7,7 @@ import snake2d.util.datatypes.COORDINATE;
 import snake2d.util.gui.GuiSection;
 import util.gui.misc.GBox;
 import util.gui.panel.GPanel;
+import polis.game.CoopChrome;
 import view.interrupter.Interrupter;
 import view.main.VIEW;
 
@@ -28,8 +29,7 @@ abstract class MpWindow extends Interrupter {
 
 	/** Builds the panel around {@link #inner} and shows the window. */
 	final void open() {
-		GPanel panel = new GPanel(inner.body().width(), inner.body().height());
-		panel.setTitle(title);
+		GPanel panel = CoopChrome.panel(inner.body().width(), inner.body().height(), title);
 		panel.inner().set(inner);
 		section.add(panel);
 		section.add(inner);

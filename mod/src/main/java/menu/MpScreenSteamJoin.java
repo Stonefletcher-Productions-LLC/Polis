@@ -10,6 +10,7 @@ import snake2d.util.datatypes.COORDINATE;
 import snake2d.util.gui.GuiSection;
 import snake2d.util.gui.clickable.CLICKABLE;
 import snake2d.util.gui.renderable.RENDEROBJ;
+import polis.game.CoopChrome;
 import polis.game.SteamworksPort;
 import polis.lobby.Lobby;
 import polis.net.SteamNode;
@@ -39,7 +40,7 @@ final class MpScreenSteamJoin extends GUI.Shadower implements SC {
 
 	MpScreenSteamJoin(MpMenu mp) {
 		this.mp = mp;
-		MenuScreen screen = new MenuScreen("join through Steam", GUI.labelColor) {
+		MpMenuScreen screen = new MpMenuScreen("join through Steam") {
 			@Override
 			protected void back() {
 				close();
@@ -73,7 +74,7 @@ final class MpScreenSteamJoin extends GUI.Shadower implements SC {
 			protected void render(SPRITE_RENDERER r, float ds, boolean isActive, boolean isSelected, boolean isHovered) {
 				if (i >= shown.size())
 					return;
-				GUI.labelColor.renderFrame(r, body, -2, 1);
+				(isHovered ? CoopChrome.GOLD : CoopChrome.RULE).render(r, body.x1(), body.x2(), body.y2() - 1, body.y2());
 				rows[i].color(isHovered ? COLORS.selected : COLOR.WHITE100);
 				rows[i].renderCY(r, body.x1() + 12, body.cY());
 			}

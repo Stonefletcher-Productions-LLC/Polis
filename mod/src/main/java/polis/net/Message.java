@@ -4,7 +4,9 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
+import polis.campaign.MapMarker;
 import polis.campaign.SaveOrder;
+import polis.session.CameraViews;
 import polis.lobby.Builds;
 import polis.lobby.LobbyPlayer;
 import polis.lobby.LobbySettings;
@@ -189,11 +191,33 @@ public sealed interface Message {
      */
     record Cursor(int playerId, int place, int x, int y) implements Message {}
 
+    /** Latest local camera for jump/follow. The host supplies the sender ID when relaying. */
+    record PlayerCamera(int playerId, CameraViews.View view) implements Message {}
+
     /**
      * A chat message (spec §12, SOS-110). Joining PC to host, and host to every joined PC, the sender too: the host's
      * order is every PC's, and it stamps the sender. Only shown, never an action, so it carries no tick.
      */
     record Chat(int playerId, String text) implements Message {}
+
+    /** A presentation-only map marker; the host derives the sender's id from the peer. */
+    record MapPing(int playerId, boolean world, int x, int y, String label) implements Message {}
+
+    /** The host's current campaign note, including an empty string when cleared. */
+    record CityHandoff(String text) implements Message {}
+
+    /** Guest to host: add a marker (ID zero) or change an existing one. */
+    record SaveMarker(MapMarker marker) implements Message {}
+
+    /** Guest to host: remove a marker. */
+    record RemoveMarker(int id) implements Message {}
+
+    /** Host to guests: the current campaign markers. */
+    record SavedMarkers(List<MapMarker> markers) implements Message {
+        public SavedMarkers {
+            markers = MapMarker.snapshot(markers);
+        }
+    }
 
     /** Player {@code playerId} paused or unpaused the game (spec §4): the host orders these like chat lines. */
     record Pause(int playerId, boolean paused) implements Message {}

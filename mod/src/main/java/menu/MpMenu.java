@@ -3,6 +3,7 @@ package menu;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
+import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
 import init.paths.PATHS;
@@ -19,10 +20,12 @@ import snake2d.util.gui.renderable.RENDEROBJ;
 import snake2d.util.misc.ACTION;
 import snake2d.util.sprite.SPRITE;
 import polis.campaign.DataLayout;
+import polis.game.CoopChrome;
 import polis.game.DataFolders;
 import polis.game.LauncherSettings;
 import polis.lobby.Builds;
 import polis.lobby.LobbyPrefs;
+import polis.lobby.ReportNotice;
 import polis.net.SteamNode;
 import polis.session.LobbySession;
 import util.info.INFO;
@@ -51,6 +54,7 @@ final class MpMenu {
 	/** Test tooling: the autopilot, or null in play. */
 	final MpAutopilot autopilot = MpAutopilot.fromEnv();
 	private final Path prefsFile;
+	private final ReportNotice reportNotice;
 
 	/**
 	 * The Multiplayer button of the main menu (hook M1). It is rendered every frame the main menu shows, so it also
@@ -61,13 +65,19 @@ final class MpMenu {
 		LauncherSettings.restore(); // back from a multiplayer game, or never in one: single player keeps the launcher's settings
 		CLICKABLE b = GUI.getNavButt("multiplayer");
 		MpInviteWatch invites = new MpInviteWatch();
+		DataLayout layout = DataFolders.layout();
+		LobbyPrefs prefs = loadPrefs(layout.lobbyPrefsToRead());
+		Path prefsFile = layout.lobbyPrefs();
+		ReportNotice notice = new ReportNotice(prefs);
 		MpMenu[] mp = new MpMenu[1];
 		b.clickActionSet(new ACTION() {
 
 			@Override
 			public void exe() {
+				if (notice.pending())
+					return; // the render below opens the startup modal
 				if (mp[0] == null)
-					mp[0] = new MpMenu(menu, invites);
+					mp[0] = new MpMenu(menu, invites, prefs, prefsFile, notice);
 				menu.switchScreen(mp[0].main);
 			}
 		});
@@ -77,8 +87,23 @@ final class MpMenu {
 			@Override
 			public void render(SPRITE_RENDERER r, float ds) {
 				super.render(r, ds);
+				if (notice.pending()) {
+					if (autopilot != null && !autopilot.previewsReports()) {
+						notice.answer(prefs.reports); // automation uses its isolated profile's setting
+					} else {
+						Consumer<Boolean> answer = share -> {
+							notice.answer(share);
+							savePrefs(prefs, prefsFile);
+							menu.switchScreen(menu.main);
+						};
+						// Steam can receive an invite while the modal is open. The main menu joins it only after the answer.
+						Runnable onFrame = autopilot == null ? invites::frame : () -> autopilot.reportNotice(() -> answer.accept(prefs.reports));
+						menu.switchScreen(new MpReportNotice(notice, answer, onFrame));
+						return;
+					}
+				}
 				if (mp[0] == null && autopilot != null)
-					mp[0] = new MpMenu(menu, invites);
+					mp[0] = new MpMenu(menu, invites, prefs, prefsFile, notice);
 				if (autopilot != null) {
 					// Test tooling (MpAutopilot): the button opens the lobby by itself, and the autopilot runs its own Steam
 					mp[0].autopilot.menu(mp[0]); // the menu's own autopilot, which the lobby screen also drives
@@ -88,7 +113,7 @@ final class MpMenu {
 				if (lobby == 0)
 					return;
 				if (mp[0] == null)
-					mp[0] = new MpMenu(menu, invites);
+					mp[0] = new MpMenu(menu, invites, prefs, prefsFile, notice);
 				mp[0].joinInvite(lobby);
 			}
 		};
@@ -115,13 +140,13 @@ final class MpMenu {
 			LOG.ln("Polis: " + note);
 	}
 
-	private MpMenu(Menu menu, MpInviteWatch invites) {
+	private MpMenu(Menu menu, MpInviteWatch invites, LobbyPrefs prefs, Path prefsFile, ReportNotice reportNotice) {
 		this.menu = menu;
 		this.invites = invites;
+		this.prefs = prefs;
+		this.prefsFile = prefsFile;
+		this.reportNotice = reportNotice;
 		LauncherSettings.multiplayer(); // every multiplayer game is built after this, a restart's too
-		DataLayout layout = DataFolders.layout();
-		prefsFile = layout.lobbyPrefs();
-		prefs = loadPrefs(layout.lobbyPrefsToRead()); // an older version's file until it moves; saved to the new one (SOS-155)
 		if (prefs.keyIsNew)
 			savePrefs(); // a joining PC may never press a button that saves: its key must outlive this game (SOS-64)
 		modes = new Modes(menu);
@@ -191,7 +216,7 @@ final class MpMenu {
 
 	/** Opens the lobby screen; {@code steam} is the host's Steam lobby (for invites), or null. */
 	void openLobby(LobbySession session, SteamNode steam) {
-		lobby.open(session, steam, MpLobbyLog.open(session, prefs.name, builds));
+		lobby.open(session, steam, MpLobbyLog.open(session, prefs.name, builds, reportNotice.sharing()));
 		menu.switchScreen(lobby);
 	}
 
@@ -219,7 +244,7 @@ final class MpMenu {
 		row.add(new RENDEROBJ.RenderImp(220, field.body().height()) {
 			@Override
 			public void render(SPRITE_RENDERER r, float ds) {
-				COLORS.label.bind();
+				CoopChrome.PARCHMENT.bind();
 				text.renderCY(r, body.x1(), body.cY());
 				COLOR.unbind();
 			}
@@ -231,14 +256,14 @@ final class MpMenu {
 	/** A line of small label-coloured text. */
 	static RENDEROBJ note(CharSequence text) {
 		RENDEROBJ.Sprite n = new RENDEROBJ.Sprite(GUI.getSmallText(text));
-		n.setColor(COLORS.label);
+		n.setColor(CoopChrome.PARCHMENT);
 		return n;
 	}
 
 	/** A heading over a group of rows, in the menu's gold. */
 	static RENDEROBJ heading(CharSequence text) {
 		RENDEROBJ.Sprite h = new RENDEROBJ.Sprite(UI.FONT().H2.getText(text));
-		h.setColor(COLORS.label);
+		h.setColor(CoopChrome.PARCHMENT);
 		return h;
 	}
 
@@ -248,7 +273,7 @@ final class MpMenu {
 
 			@Override
 			public void render(SPRITE_RENDERER r, float ds) {
-				COLORS.label.bind();
+				CoopChrome.PARCHMENT.bind();
 				UI.FONT().M.render(r, text, body.x1(), body.y1(), body.width(), 1.0);
 				COLOR.unbind();
 			}
@@ -261,7 +286,7 @@ final class MpMenu {
 
 			@Override
 			public void render(SPRITE_RENDERER r, float ds) {
-				COLORS.label.render(r, body.x1(), body.x2(), body.y1(), body.y2());
+				CoopChrome.RULE.render(r, body.x1(), body.x2(), body.y1(), body.y2());
 			}
 		};
 	}

@@ -14,6 +14,8 @@ import org.junit.jupiter.api.Test;
 
 import polis.campaign.Campaign;
 import polis.campaign.CampaignRecord;
+import polis.campaign.MapMarker;
+import polis.session.CameraViews;
 import polis.campaign.CampaignStoreTest;
 import polis.campaign.SaveOrder;
 import polis.lobby.Builds;
@@ -79,11 +81,24 @@ class ProtocolTest {
             new Message.Stream(StreamKind.AI_LOG, 0, 0, 0, new byte[0]),
             new Message.Stream(StreamKind.HASHES, 15, Long.MAX_VALUE, 7, new byte[Protocol.MAX_STREAM_PIECE]),
             new Message.Cursor(0, polis.session.Cursors.OFF, 0, 0),
+            new Message.PlayerCamera(8, new CameraViews.View(CameraViews.Place.CITY, -16, 128, 3)),
+            new Message.PlayerCamera(2, new CameraViews.View(CameraViews.Place.WORLD, 200, 150, 0)),
+            new Message.PlayerCamera(7, CameraViews.View.OFF),
             new Message.Pause(7, true),
             new Message.Loading(polis.session.Loading.Kind.BATTLE_END.ordinal(), Long.MAX_VALUE, "The battle is over…", true),
             new Message.Loading(0, 0, "", false),
             new Message.Chat(7, "Привет, world"),
             new Message.Chat(0, "x".repeat(polis.session.Chat.MAX_TEXT)),
+            new Message.MapPing(7, true, 135, 42, "Quarry"),
+            new Message.MapPing(0, false, 0, 0, ""),
+            new Message.CityHandoff("Finish the north wall."),
+            new Message.CityHandoff(""),
+            new Message.SaveMarker(new MapMarker(0, false, 14, 81, MapMarker.Symbol.DEFEND, "Gate")),
+            new Message.RemoveMarker(34),
+            new Message.SavedMarkers(List.of(new MapMarker(34, true, 88, 128, MapMarker.Symbol.ALERT, ""))),
+            new Message.SaveAt(new SaveOrder(11, 300, CampaignRecord.Kind.AUTO, 3, COOP, false,
+                    SaveOrder.NO_QUITTER, "Reserve iron.",
+                    List.of(new MapMarker(4, false, 12, 29, MapMarker.Symbol.FOOD, "Granary")))),
             new Message.Resync(1, 0, 0, 1, new byte[0]),
             new Message.Resync(Integer.MAX_VALUE, Long.MAX_VALUE, 2, 3, new byte[Pieces.PIECE_BYTES]),
             new Message.SaveAt(new SaveOrder(1, 0, CampaignRecord.Kind.SAVE, 0, COOP, false)),

@@ -7,6 +7,7 @@ import game.faction.Faction;
 import game.faction.player.Player;
 import init.constant.C;
 import init.sprite.UI.UI;
+import polis.campaign.MapMarker;
 import snake2d.SPRITE_RENDERER;
 import snake2d.util.color.COLOR;
 import snake2d.util.color.ColorImp;
@@ -14,6 +15,8 @@ import snake2d.util.datatypes.RECTANGLE;
 import polis.lobby.LobbyPlayer;
 import polis.lobby.LobbySettings;
 import polis.session.Cursors;
+import polis.session.MapPings;
+import polis.session.MapPings.Ping;
 import polis.session.SetupSession;
 import snake2d.util.sprite.text.Font;
 import util.gui.panel.GFrame;
@@ -118,6 +121,90 @@ public final class MpCursors {
 			if (n >= 0)
 				name(r, names[n], color, x + NAME_X, y + NAME_Y);
 		}
+		if (setup.playing() && (place == Cursors.WORLD || VIEW.s().isActive())) {
+			renderMarkers(r, window, place == Cursors.WORLD);
+			renderPings(r, window, place == Cursors.WORLD);
+		}
+	}
+
+	private void renderMarkers(SPRITE_RENDERER r, GameWindow window, boolean world) {
+		// At 32 or more screen pixels per tile, show all labels. At wider zooms reveal only the nearest hovered symbol.
+		boolean closeZoom = window.zoomout() <= 1;
+		int mx = VIEW.mouse().x();
+		int my = VIEW.mouse().y();
+		MapMarker hovered = null;
+		int hoverX = 0;
+		int hoverY = 0;
+		int nearest = 11;
+		List<MapMarker> markers = setup.markers();
+		for (int i = 0; i < markers.size(); i++) {
+			MapMarker marker = markers.get(i);
+			if (marker.world() != world)
+				continue;
+			int x = screenX(window, marker.x());
+			int y = screenY(window, marker.y());
+			if (!window.view().holdsPoint(x, y))
+				continue;
+			MpMarkerSymbols.draw(r, marker.symbol(), x, y, 2);
+			if (closeZoom) {
+				mapLabel(r, window.view(), marker.label(), MpMarkerSymbols.color(marker.symbol()), x, y);
+			} else {
+				int distance = Math.max(Math.abs(mx - x), Math.abs(my - y));
+				if (distance < nearest) {
+					nearest = distance;
+					hovered = marker;
+					hoverX = x;
+					hoverY = y;
+				}
+			}
+		}
+		if (hovered != null) {
+			String caption = hovered.label().isEmpty() ? MpMarkerSymbols.name(hovered.symbol()) : hovered.label();
+			mapLabel(r, window.view(), caption, MpMarkerSymbols.color(hovered.symbol()), hoverX, hoverY);
+		}
+	}
+
+	private void renderPings(SPRITE_RENDERER r, GameWindow window, boolean world) {
+		MapPings pings = setup.mapPings();
+		for (int i = 0; i < pings.count(); i++) {
+			Ping ping = pings.get(i);
+			if (ping.world() != world)
+				continue;
+			int x = screenX(window, ping.x());
+			int y = screenY(window, ping.y());
+			if (!window.view().holdsPoint(x, y))
+				continue;
+			COLOR color = pingColour(ping.playerId());
+			pingMark(r, color, x, y, 8);
+			int n = nameIndex(ping.playerId());
+			String caption = ping.label().isEmpty() && n >= 0 ? names[n] : ping.label();
+			mapLabel(r, window.view(), caption, color, x, y);
+		}
+	}
+
+	private static int screenX(GameWindow window, int tile) {
+		return window.view().x1() + ((tileCenter(tile) - window.pixels().x1()) >> window.zoomout());
+	}
+
+	private static int screenY(GameWindow window, int tile) {
+		return window.view().y1() + ((tileCenter(tile) - window.pixels().y1()) >> window.zoomout());
+	}
+
+	private static void mapLabel(SPRITE_RENDERER r, RECTANGLE view, String caption, COLOR color, int x, int y) {
+		if (caption.isEmpty())
+			return;
+		Font font = UI.FONT().M;
+		int captionWidth = font.width(caption);
+		int left = Math.max(view.x1(), Math.min(x - captionWidth / 2, view.x2() - captionWidth));
+		int top = y - font.height() - 11;
+		if (top < view.y1())
+			top = y + 11;
+		int width = view.x2() - left;
+		COLOR.BLACK.bind();
+		font.renderCropped(r, caption, left + 1, top + 1, width - 1);
+		color.bind();
+		font.renderCropped(r, caption, left, top, width);
+		COLOR.unbind();
 	}
 
 	/** Player {@code n}'s colour: their banner's foreground once they have a faction, the lobby's before. */
@@ -175,6 +262,34 @@ public final class MpCursors {
 			int y = map.y1() + border + WorldMinimap.HEIGHT * c.y(i) / WORLD.PHEIGHT();
 			cross(r, playerColour(c.playerId(i)), x, y, MINIMAP_ARM);
 		}
+		if (!setup.playing())
+			return;
+		List<MapMarker> markers = setup.markers();
+		for (int i = 0; i < markers.size(); i++) {
+			MapMarker marker = markers.get(i);
+			if (marker.world()) {
+				int x = worldMinimapX(map, border, marker.x());
+				int y = worldMinimapY(map, border, marker.y());
+				MpMarkerSymbols.draw(r, marker.symbol(), x, y, 1);
+			}
+		}
+		MapPings pings = setup.mapPings();
+		for (int i = 0; i < pings.count(); i++) {
+			Ping ping = pings.get(i);
+			if (!ping.world())
+				continue;
+			int x = worldMinimapX(map, border, ping.x());
+			int y = worldMinimapY(map, border, ping.y());
+			pingMark(r, pingColour(ping.playerId()), x, y, MINIMAP_ARM);
+		}
+	}
+
+	private static int worldMinimapX(RECTANGLE map, int border, int tile) {
+		return map.x1() + border + WorldMinimap.WIDTH * tileCenter(tile) / WORLD.PWIDTH();
+	}
+
+	private static int worldMinimapY(RECTANGLE map, int border, int tile) {
+		return map.y1() + border + WorldMinimap.HEIGHT * tileCenter(tile) / WORLD.PHEIGHT();
 	}
 
 	/**
@@ -195,6 +310,41 @@ public final class MpCursors {
 			if (map.holdsPoint(x, y))
 				cross(r, playerColour(c.playerId(i)), x, y, MINIMAP_ARM);
 		}
+		if (!setup.playing())
+			return;
+		List<MapMarker> markers = setup.markers();
+		for (int i = 0; i < markers.size(); i++) {
+			MapMarker marker = markers.get(i);
+			int x = left + marker.x();
+			int y = top + marker.y();
+			if (!marker.world() && map.holdsPoint(x, y))
+				MpMarkerSymbols.draw(r, marker.symbol(), x, y, 1);
+		}
+		MapPings pings = setup.mapPings();
+		for (int i = 0; i < pings.count(); i++) {
+			Ping ping = pings.get(i);
+			int x = left + ping.x();
+			int y = top + ping.y();
+			if (!ping.world() && map.holdsPoint(x, y))
+				pingMark(r, pingColour(ping.playerId()), x, y, MINIMAP_ARM);
+		}
+	}
+
+	private static int tileCenter(int tile) {
+		return tile * C.TILE_SIZE + C.TILE_SIZEH;
+	}
+
+	private COLOR pingColour(int playerId) {
+		int n = nameIndex(playerId);
+		// Co-op players share one faction; its banner colour would make all pings look alike.
+		return n < 0 ? COLOR.WHITE100 : colour(colorOf[n]);
+	}
+
+	private static void pingMark(SPRITE_RENDERER r, COLOR color, int x, int y, int radius) {
+		COLOR.BLACK.renderFrame(r, x - radius - 1, x + radius + 2, y - radius - 1, y + radius + 2, 0, 3);
+		color.renderFrame(r, x - radius, x + radius + 1, y - radius, y + radius + 1, 0, 1);
+		color.render(r, x - 1, x + 2, y - 1, y + 2);
+		COLOR.unbind();
 	}
 
 	private COLOR playerColour(int playerId) {

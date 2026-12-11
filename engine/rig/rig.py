@@ -92,7 +92,8 @@ class Copy:
                 else (("SCREEN_MODE", "2"), ("WINDOW_WIDTH", "10"), ("WIDOW_HEIGHT", "10"), ("VOLUME_MASTER", "0")))
         if size:
             tiny = (("SCREEN_MODE", "2"), ("WINDOW_WIDTH", str(size[0])), ("WIDOW_HEIGHT", str(size[1])))
-        for key, value in tiny + (("WIN_AUTO_ICONIFY", "0"),):
+        # Vanilla can promote a monitor-sized window to exclusive fullscreen unless W-Fix is on.
+        for key, value in tiny + (("WIN_AUTO_ICONIFY", "0"), ("WINDOW_FULL_FULL", "1"), ("WINDOW_FLOAT", "0")):
             settings, n = re.subn(r"(?m)^" + key + r": [^,\r\n]*,", key + ": " + value + ",", settings)
             if n != 1:
                 fail("LauncherSettings.txt has no single %s line" % key)

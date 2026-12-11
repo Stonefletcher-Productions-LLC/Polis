@@ -116,6 +116,8 @@ Polis is built and tested against plain V71. Other mods are allowed when every p
 
 ## Start a game
 
+The co-op screens use the Songs of Syx menu art and controls, with a small Polis seal. The lobby groups seats, game settings and chat, and shows what is holding up the start above the actions.
+
 1. **Host.** Open **Multiplayer → create lobby**. For a new city choose **host a game on Steam** or **host a game (direct IP)**. To bring an existing single-player city, choose **start from a save**.
 2. **Invite.** In a Steam lobby, choose **invite Steam friends**. Friends can accept the invite or open **Multiplayer → join through Steam**. For a direct connection they choose **join by IP** and enter the host’s address and port.
 3. **Start.** Once everyone is in the lobby, the host chooses **start lobby**. During play, the host can use **Esc → Save Campaign** to save for everyone.
@@ -139,6 +141,14 @@ You can ask to join at any time, including coming back after a drop. The host ac
 </details>
 
 ## Playing together
+
+**Follow player.** Open **Player Views** in the Polis panel and click a teammate's name to jump to their city or world camera. Choose **Follow** to stay with them as they pan, zoom, or switch maps. Move your own camera to stop.
+
+**Map pings.** In the Polis panel, enter a short label if you want one, choose **Ping**, and click a city or world tile. Everyone sees a temporary marker. **Go to ping** opens the latest marker's map and centers on it.
+
+**Saved markers.** Click the flag in the city or world toolbar, then click a tile to place a lasting marker. Open **Saved Markers** in the Polis panel to pick a symbol or label, jump to a marker, or remove it. Symbols stay visible as you zoom out. Hover over one for its label. Campaign saves keep the markers.
+
+**City Handoff.** The host can leave a short campaign note for everyone in the Polis panel. Players who join can read it there. Each campaign save remembers the note from when it was made.
 
 **The clock.** The host sets the speed, and the slowest PC caps it for everyone. A menu, a panel or a popup never pauses the game; only the shared pause does, and any player can call it.
 
@@ -176,6 +186,8 @@ You can ask to join at any time, including coming back after a drop. The host ac
 | **The game crashed** | Send the logs below. They are the fastest way to a fix. |
 
 ## Help
+
+When Polis opens its main menu, it asks whether to share diagnostic logs and campaign saves with the host of a co-op game you join. Tick "Don't show this again" before answering if you want Polis to remember your choice without asking again.
 
 Every PC writes a log of each session. If something goes wrong, close the game and send the newest folder in:
 

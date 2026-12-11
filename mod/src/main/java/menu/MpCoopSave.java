@@ -39,7 +39,7 @@ record MpCoopSave(LobbySettings settings, CoopSave save) {
 		Campaign c = r.campaign();
 		LobbySettings s = new LobbySettings(c.difficulty(), mp.prefs.maxPlayers).withTitles(c.titles())
 				.withFromSave(c.name() + ", save " + r.number());
-		return new MpCoopSave(s, new CoopSave(read(DataFolders.layout().save(r.file())), c));
+		return new MpCoopSave(s, new CoopSave(read(DataFolders.layout().save(r.file())), c, r.handoff(), r.markers()));
 	}
 
 	private static byte[] read(Path file) throws IOException {
