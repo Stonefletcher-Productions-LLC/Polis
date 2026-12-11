@@ -1,0 +1,5 @@
+INFO: {
+	NAME: "Jackrabbit",
+	NAMES: "Jackrabbits",
+	DESC: "Long-legged hares with black-tipped ears. They favor open, dry country.",
+},

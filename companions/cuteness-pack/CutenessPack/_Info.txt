@@ -1,0 +1,5 @@
+NAME: "Cuteness Pack",
+DESC: "Jackrabbits and Highland cattle for Songs of Syx, with native pastures and original pixel art.",
+VERSION: "0.1.0",
+AUTHOR: "Cuteness Pack",
+INFO: "For V71.94. Enable for a new settlement.",

@@ -1,0 +1,5 @@
+INFO: {
+	NAME: "Highland Cattle",
+	NAMES: "Highland Cattle",
+	DESC: "Shaggy cattle with wide, curved horns. Their thick coats suit cold, open country.",
+},

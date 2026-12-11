@@ -32,6 +32,8 @@ There is no visiting, no trading between player cities and no second city to man
 
 Your PC draws your own view. You can inspect food stocks while a friend lays out a quarry. On a busy PC the interface can still stutter, and shared orders take effect once the host confirms them.
 
+The [Cuteness Pack](companions/cuteness-pack/README.md) adds jackrabbits, Highland cattle, and their pastures to Songs of Syx V71.94. It installs as a separate mod and works in single-player without Polis.
+
 ## One city, shared
 
 <table>

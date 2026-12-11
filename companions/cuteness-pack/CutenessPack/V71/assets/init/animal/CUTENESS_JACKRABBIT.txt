@@ -1,0 +1,34 @@
+SPEED: 9,
+HEIGHT: 3,
+MASS: 15,
+DANGER: 0,
+
+ICON: 32->animal->CutenessJackrabbit->0,
+SPRITE: CutenessJackrabbit,
+COLOR: 255_255_255,
+LIVES_IN_CAVES: 0,
+CARAVAN: false,
+
+RESOURCES: [MEAT,],
+RESOURCE_AMOUNT: [0.18,],
+
+CLIMATE: {
+	COLD: 0.05,
+	TEMPERATE: 0.65,
+	HOT: 0.95,
+},
+
+TERRAIN: {
+	FOREST: 0.1,
+	WET: 0.02,
+	OCEAN: 0,
+	MOUNTAIN: 0.05,
+	NONE: 1,
+},
+
+PACK: true,
+GRAZES: true,
+
+DAMAGE: {
+	PIERCE: 0.05,
+},
