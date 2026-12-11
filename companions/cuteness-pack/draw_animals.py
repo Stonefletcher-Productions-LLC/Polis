@@ -164,37 +164,38 @@ def jackrabbit(state, young):
     # The long hind feet trail behind the hare at full stretch.
     if stretch > 0:
         for side in (-1, 1):
-            parts.append(Limb("hare", [(-4.6, side*1.6), (-6.8, side*2.0)], 0.8, 1.2))
+            parts.append(Limb("hare", [(-5.0, side*1.9), (-7.4, side*2.3)], 0.8, 1.2))
 
-    back = -1.5 - stretch * 0.6
-    parts.append(Blob("scut", (back - 4.4 - stretch*0.4, 0), 1.4, 1.5, 2.7))
+    # Pear-shaped from above: wide haunches, narrow shoulders, round head.
     plump = 0.4 if laying else 0
-    parts.append(Blob("hare", (back, 0), 4.0 + stretch*0.9, 3.3 - stretch*0.35 + plump, top, 2.4))
-    parts.append(Blob("hare", (back - 1.5, 0), 2.9, 3.7 - stretch*0.3 + plump, top + 0.4))
+    haunch = -2.2 - stretch * 0.7
+    parts.append(Blob("scut", (haunch - 3.3 - stretch*0.3, 0), 1.3, 1.5, 2.7))
+    parts.append(Blob("hare", (haunch, 0), 3.1 + stretch*0.5, 3.7 - stretch*0.3 + plump, top + 0.4))
+    parts.append(Blob("hare", (0.4, 0), 2.8 + stretch*0.8, 3.0 - stretch*0.2 + plump*0.5, top, 2.4))
 
-    head = 3.6 + stretch * 1.0 + (0.9 if eating else 0)
+    head = 3.2 + stretch * 1.0 + (0.9 if eating else 0)
     crown = top - (1.0 if eating else 0)
-    long, wide = (2.7, 2.6) if young else (2.4, 2.4)
+    long, wide = (2.7, 2.7) if young else (2.6, 2.6)
     parts.append(Blob("hare", (head, 0), long, wide, crown + 0.1))
     parts.append(Blob("cream", (head + long - 0.5, 0), 1.0, 1.1, crown - 1.0))
     for side in (-1, 1):
         parts.append(Blob("eye", (head + 0.5, side*(wide - 0.15)), 0.6, 0.55, crown))
 
-    # Ears sweep back in a V: flat when stretched, tall and so short from above when gathered.
-    # Dark ears lie back along the paler coat in a narrow V and end in black tips.
-    length = 3.6 if young else 4.4
+    # Seen from above the ears stand up past the head in a V, the way a hare is drawn from behind:
+    # laid back along the body they vanish into its outline once the game tints the sprite.
+    length = 3.4 if young else 4.2
     if laying:
-        reach, spread = length, 1.5
+        reach, spread = length * 0.8, 2.8
     elif eating:
-        reach, spread = length * 0.8, 3.0
+        reach, spread = length * 0.7, 3.2
     else:
-        reach, spread = length * (1 + stretch * 0.12), 2.6 - stretch * 0.7
-    thick = 0.85 if young else 0.6
+        reach, spread = length * (1 + stretch * 0.1), 2.3 - stretch * 0.4
+    thick = 0.8 if young else 0.75
     for side in (-1, 1):
-        root = (head - 0.3, side*(2.0 if young else 1.5))
-        tip = (head - 0.3 - reach, side*spread)
+        root = (head + 1.1, side*1.0)
+        tip = (head + 1.1 + reach, side*spread)
         parts.append(Limb("ear", [root, tip], thick, crown + 1.0))
-        parts.append(Blob("eartip", tip, thick + 0.1, thick + 0.1, crown + 1.4))
+        parts.append(Blob("eartip", tip, thick + 0.15, thick + 0.15, crown + 1.4))
     return parts
 
 
@@ -296,7 +297,10 @@ def frame(animal, state, young, direction):
         parts, scale = remains(state, animal is highland), 1.0
     else:
         parts = animal(state, young)
-        scale = 0.66 if young else 0.94 if animal is highland else 1.0
+        if animal is highland:
+            scale = 0.66 if young else 0.94
+        else:
+            scale = 0.85 if young else 1.25
     return paint(sample(parts, direction, scale))
 
 
