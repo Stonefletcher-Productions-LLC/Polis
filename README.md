@@ -140,6 +140,8 @@ You can ask to join at any time, including coming back after a drop. The host ac
 
 ## Playing together
 
+**Follow player.** Open **Player Views** in the Polis panel and click a teammate's name to jump to their city or world camera. Choose **Follow** to stay with them as they pan, zoom, or switch maps. Move your own camera to stop.
+
 **Map pings.** In the Polis panel, enter a short label if you want one, choose **Ping**, and click a city or world tile. Everyone sees a temporary marker. **Go to ping** opens the latest marker's map and centers on it.
 
 **Saved markers.** Click the flag in the city or world toolbar, then click a tile to place a lasting marker. Open **Saved Markers** in the Polis panel to pick a symbol or label, jump to a marker, or remove it. Symbols stay visible as you zoom out. Hover over one for its label. Campaign saves keep the markers.

@@ -13,6 +13,7 @@ import polis.campaign.Campaign;
 import polis.campaign.CampaignRecord;
 import polis.campaign.HandoffNote;
 import polis.campaign.MapMarker;
+import polis.session.CameraViews;
 import polis.session.MapPings;
 import polis.campaign.SaveOrder;
 import polis.lobby.Lobby;
@@ -36,11 +37,12 @@ import polis.setup.TitlesMode;
 public final class Protocol {
 
     /** Raise whenever a message's layout or compatibility rules change. */
+    // 46: temporary player-camera samples for Follow Player.
     // 45: map pings, the city handoff and saved markers, including annotation snapshots in save orders.
     // 44: at most eight players in lobby settings and on-wire rosters.
     // 43: co-op only (no separate cities), and the dead message types and fields are gone; 42: the engine's hash records
     // carry the shared city's parts too (SOSDET hash format 11); 41: the city report's parts (hash format 10)
-    public static final int VERSION = 45;
+    public static final int VERSION = 46;
 
     /** Largest message accepted, in bytes. */
     public static final int MAX_MESSAGE = 64 * 1024;
@@ -61,6 +63,7 @@ public final class Protocol {
     private static final int RESTART_CALL = 57, RESTART_VOTE = 58, RESTART_ANSWER = 59; // a setup vote (SOS-231)
     private static final int COOP_JOIN = 60, COOP_ENTER = 61, NOTICE = 62; // co-op: a join while the game runs
     private static final int MAP_PING = 63, CITY_HANDOFF = 64, SAVE_MARKER = 65, REMOVE_MARKER = 66, SAVED_MARKERS = 67;
+    private static final int PLAYER_CAMERA = 68;
     /** The longest chat notice the host sends, in characters. */
     private static final int MAX_NOTICE = 512;
     /** The bytes {@link Message.Sequenced} adds in front of its message: version, type and sequence number. */
@@ -253,6 +256,14 @@ public final class Protocol {
                     out.writeShort(c.place()); // Cursors.OFF, WORLD or a city (SOS-58)
                     out.writeInt(c.x());
                     out.writeInt(c.y());
+                }
+                case Message.PlayerCamera c -> {
+                    out.writeByte(PLAYER_CAMERA);
+                    out.writeInt(c.playerId());
+                    out.writeByte(c.view().place().ordinal());
+                    out.writeInt(c.view().x());
+                    out.writeInt(c.view().y());
+                    out.writeByte(c.view().zoom());
                 }
                 case Message.MapPing p -> {
                     out.writeByte(MAP_PING);
@@ -450,6 +461,7 @@ public final class Protocol {
             case WORLD_PLAYERS -> worldPlayers(in);
             case GO -> new Message.Go(number(in, "transfer"));
             case STREAM -> stream(in);
+            case PLAYER_CAMERA -> new Message.PlayerCamera(playerId(in), camera(in));
             case MAP_PING -> new Message.MapPing(playerId(in), in.readBoolean(), in.readInt(), in.readInt(),
                     text(in, MapPings.MAX_LABEL, "ping label"));
             case SAVE_MARKER -> new Message.SaveMarker(marker(in));
@@ -612,6 +624,18 @@ public final class Protocol {
         }
         try {
             return new Campaign(id, name, seed, difficulty, players, titles);
+        } catch (IllegalArgumentException e) {
+            throw new IOException(e.getMessage(), e);
+        }
+    }
+
+    private static CameraViews.View camera(DataInputStream in) throws IOException {
+        int place = in.readUnsignedByte();
+        CameraViews.Place[] places = CameraViews.Place.values();
+        if (place >= places.length)
+            throw new IOException("Polis: unknown camera place " + place);
+        try {
+            return new CameraViews.View(places[place], in.readInt(), in.readInt(), in.readUnsignedByte());
         } catch (IllegalArgumentException e) {
             throw new IOException(e.getMessage(), e);
         }

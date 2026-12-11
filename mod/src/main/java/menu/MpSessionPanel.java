@@ -63,6 +63,7 @@ final class MpSessionPanel extends Interrupter implements MpPanelButton.Panel {
 	private final GuiSection section = new GuiSection();
 	private final MpCursors cursors;
 	private final MpMapPing pings;
+	private final MpFollowPlayer follow;
 	private final MpPanelButton.Panel quickMarker = new MpPanelButton.Panel() {
 		@Override
 		public boolean enabled() {
@@ -115,6 +116,7 @@ final class MpSessionPanel extends Interrupter implements MpPanelButton.Panel {
 		this.cursors = new MpCursors(setup);
 		setup.mapPings().bounds(WORLD.TWIDTH(), WORLD.THEIGHT(), SETT.TWIDTH, SETT.THEIGHT);
 		pings = new MpMapPing(setup);
+		follow = new MpFollowPlayer(setup);
 		for (int i = 0; i < rows.length; i++)
 			rows[i] = new GText(UI.FONT().M, 96);
 		int rowH = UI.FONT().M.height() + 2;
@@ -138,8 +140,10 @@ final class MpSessionPanel extends Interrupter implements MpPanelButton.Panel {
 		inner.addDown(8, pings.controls());
 		inner.addDown(8, MpCityHandoff.button(setup));
 		inner.addRightC(8, MpSavedMarkers.button(setup, pings.target()));
+		inner.addDown(8, MpPlayerViews.button(setup, follow));
 		inner.addDown(8, MpSetupLeave.button(setup, () -> {
 			leaving = true;
+			follow.stop();
 			game.endSession();
 		}));
 		panel = CoopChrome.panel(inner.body().width(), inner.body().height(), "Polis");
@@ -191,6 +195,7 @@ final class MpSessionPanel extends Interrupter implements MpPanelButton.Panel {
 
 	@Override
 	protected boolean render(Renderer r, float ds) {
+		follow.renderFrame();
 		pump(ds);
 		pings.refresh();
 		if (!leaving && cursorPlace() != Cursors.OFF) {
@@ -207,6 +212,8 @@ final class MpSessionPanel extends Interrupter implements MpPanelButton.Panel {
 
 	@Override
 	protected boolean update(float ds) {
+		if (!leaving)
+			follow.update();
 		return true;
 	}
 
@@ -304,6 +311,11 @@ final class MpSessionPanel extends Interrupter implements MpPanelButton.Panel {
 		else if (setup.playing()) {
 			status.add("Playing: step ").add(engine.step()).add(" at ").add(engine.agreedSpeed(), 1)
 					.add("x; the slowest PC sets the pace.");
+			int following = follow.followed();
+			if (following >= 0)
+				for (LobbyPlayer player : players)
+					if (player.id() == following)
+						status.add(" Following ").add(player.name()).add(".");
 			if (!saves.status().isEmpty())
 				status.add(" ").add(saves.status());
 			if (setup.pauses().pausedBy() != Pauses.NOBODY)

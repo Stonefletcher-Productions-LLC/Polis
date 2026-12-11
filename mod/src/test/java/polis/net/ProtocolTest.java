@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import polis.campaign.Campaign;
 import polis.campaign.CampaignRecord;
 import polis.campaign.MapMarker;
+import polis.session.CameraViews;
 import polis.campaign.CampaignStoreTest;
 import polis.campaign.SaveOrder;
 import polis.lobby.Builds;
@@ -80,6 +81,9 @@ class ProtocolTest {
             new Message.Stream(StreamKind.AI_LOG, 0, 0, 0, new byte[0]),
             new Message.Stream(StreamKind.HASHES, 15, Long.MAX_VALUE, 7, new byte[Protocol.MAX_STREAM_PIECE]),
             new Message.Cursor(0, polis.session.Cursors.OFF, 0, 0),
+            new Message.PlayerCamera(8, new CameraViews.View(CameraViews.Place.CITY, -16, 128, 3)),
+            new Message.PlayerCamera(2, new CameraViews.View(CameraViews.Place.WORLD, 200, 150, 0)),
+            new Message.PlayerCamera(7, CameraViews.View.OFF),
             new Message.Pause(7, true),
             new Message.Loading(polis.session.Loading.Kind.BATTLE_END.ordinal(), Long.MAX_VALUE, "The battle is over…", true),
             new Message.Loading(0, 0, "", false),

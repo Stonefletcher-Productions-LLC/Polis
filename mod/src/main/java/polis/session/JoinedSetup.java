@@ -49,6 +49,7 @@ public final class JoinedSetup implements SetupSession {
     /** This PC's picks when a vote for a new world passed, without a location; null before. */
     private FactionPick keptPick;
     private final Cursors cursors = new Cursors();
+    private final CameraViews cameras = new CameraViews();
     private final MapPings mapPings = new MapPings();
     private String handoff = "";
     private List<MapMarker> markers = List.of();
@@ -122,7 +123,8 @@ public final class JoinedSetup implements SetupSession {
                     received(r.message());
                     // The live overlays and chat update independently of the roster and setup status.
                     if (!(r.message() instanceof Message.Stream) && !(r.message() instanceof Message.Cursor)
-                            && !(r.message() instanceof Message.Chat) && !(r.message() instanceof Message.MapPing))
+                            && !(r.message() instanceof Message.Chat) && !(r.message() instanceof Message.MapPing)
+                            && !(r.message() instanceof Message.PlayerCamera))
                         changes++;
                 }
                 case Node.Event.Disconnected d -> {
@@ -292,6 +294,7 @@ public final class JoinedSetup implements SetupSession {
             case Message.Roster r -> {
                 players = r.players();
                 cursors.retain(players);
+                cameras.retain(players);
                 mapPings.retain(players);
             }
             case Message.Stream s when link != null -> {
@@ -332,6 +335,10 @@ public final class JoinedSetup implements SetupSession {
                     newWorld();
             }
             case Message.Chat c -> chat.heard(c.playerId(), players, c.text());
+            case Message.PlayerCamera c -> {
+                if (playing() && c.playerId() != localPlayerId() && hasPlayer(c.playerId()))
+                    cameras.received(c.playerId(), c.view(), System.nanoTime());
+            }
             case Message.MapPing p -> {
                 if (playing() && hasPlayer(p.playerId()))
                     mapPings.set(p.playerId(), p.world(), p.x(), p.y(), p.label(), System.nanoTime());
@@ -451,6 +458,20 @@ public final class JoinedSetup implements SetupSession {
     public void cursor(int place, int x, int y) {
         if (!closed && cursors.own(place, x, y, System.nanoTime()))
             node.send(Node.HOST, new Message.Cursor(localPlayerId(), place, x, y));
+    }
+
+    @Override
+    public void camera(CameraViews.Place place, int x, int y, int zoom) {
+        if (!closed && playing()) {
+            CameraViews.View view = cameras.outgoing(place, x, y, zoom, System.nanoTime());
+            if (view != null)
+                node.send(Node.HOST, new Message.PlayerCamera(localPlayerId(), view));
+        }
+    }
+
+    @Override
+    public CameraViews cameras() {
+        return cameras;
     }
 
     @Override

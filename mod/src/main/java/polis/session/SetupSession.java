@@ -148,6 +148,11 @@ public interface SetupSession {
     /** The other players' cursors, each on its place, for reading. */
     Cursors cursors();
 
+    /** This PC's map camera, or OFF where a camera cannot be followed. */
+    void camera(CameraViews.Place place, int x, int y, int zoom);
+
+    CameraViews cameras();
+
     /** Place a temporary marker on a world or city tile. */
     void ping(boolean world, int x, int y, String label);
 
