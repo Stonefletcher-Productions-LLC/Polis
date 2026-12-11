@@ -1,6 +1,6 @@
 # Cuteness Pack
 
-A standalone content pack for Songs of Syx V71.94. It adds two wild animals with their own pastures and two decorations, a stained-glass floor mosaic and the Root Lantern.
+A standalone content pack for Songs of Syx V71.94. It adds two wild animals with their own pastures and three decorations: the Stained-Glass Mosaic, Root Lantern, and Rain Chimes.
 
 | Animal | Wild habitat | Pasture output |
 | --- | --- | --- |
@@ -19,9 +19,13 @@ Build it from wood and stone in the Decorations menu. Hold Ctrl and scroll durin
 
 The lantern is a light monument with a flickering sprite. Hearths still provide the warming service.
 
+## Rain Chimes
+
+Build Rain Chimes from stone and metal in the Decorations menu. Ctrl-scroll chooses one, two, or three bells. Amevias have the strongest preference, while Humans and Dondorians get smaller benefits. During rain, nearby chimes periodically ring with a lower pitch for larger sizes. Their sound uses the game's effects volume.
+
 ## Install
 
-Copy the [CutenessPack](CutenessPack) folder, including its `_Info.txt` and `V71` directory, into the game's `mods` folder. Enable **Cuteness Pack** in the launcher and start a new settlement so the wild animals can spawn during map generation. Keep the pack enabled for that save. Polis is optional. In a Polis campaign, every player needs the same pack version and mod load order. Polis's regular third-party mod warning still applies.
+With `SOS_GAME_DIR` set to the V71.94 game folder and JDK 21 available, run `gradlew.bat assembleCutenessPack` from the repository root. Copy the built `build/mod/CutenessPack` folder into the game's `mods` folder. Enable **Cuteness Pack** in the launcher and start a new settlement so the wild animals can spawn during map generation. Keep the pack enabled for that save. Polis is optional. In a Polis campaign, every player needs the same pack version and mod load order. Polis's regular third-party mod warning still applies.
 
 | Platform | Mods folder |
 | --- | --- |
@@ -36,3 +40,5 @@ The checked-in PNGs are ready to use. To regenerate them, run `python companions
 Regenerate the stained-glass monument sheet with `python companions/cuteness-pack/draw_mosaic.py`.
 
 Regenerate the Root Lantern sheets with `python companions/cuteness-pack/draw_root_lantern.py`.
+
+Regenerate the Rain Chimes sheets and bell sound with `python companions/cuteness-pack/generate_rain_chimes.py`.
