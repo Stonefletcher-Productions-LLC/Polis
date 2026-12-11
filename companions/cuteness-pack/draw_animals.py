@@ -31,19 +31,21 @@ COVERAGE = 0.45
 SLOPE = 0.3
 LIGHT = (-0.35, -0.45, 0.82)
 
+# The game multiplies every animal by a random brightness of about 47% to 100% (Animal's colour), so the
+# coats are drawn bright and features rely on contrast that survives darkening.
 # name: (colour ramp from dark to light, base tone, noise, grain along and across, vote weight)
 MATERIALS = {
-    "coat": (("#4f2616", "#6f381d", "#8e4a25", "#a85e2d", "#be7338", "#d08a47"), 0.55, 0.24, (1.0, 1.0), 1),
-    "fringe": (("#b56a33", "#d08a47", "#e5a961", "#f2c583"), 0.62, 0.16, (1.0, 1.0), 1.6),
-    "calf": (("#7a4424", "#9c5c2e", "#bd7a3f", "#d79a58", "#eab877"), 0.55, 0.22, (1.0, 1.0), 1),
+    "coat": (("#5e2e19", "#84441f", "#a85a2a", "#c47335", "#da8c45", "#eaa75c"), 0.55, 0.24, (1.0, 1.0), 1),
+    "fringe": (("#c97d3c", "#e09a50", "#f0b96d", "#fad590"), 0.62, 0.16, (1.0, 1.0), 1.6),
+    "calf": (("#8a4e28", "#ad6832", "#cc8645", "#e2a55f", "#f2c27f"), 0.55, 0.22, (1.0, 1.0), 1),
     "muzzle": (("#8a6455", "#b48e7b", "#d8b6a2", "#ecd3c2"), 0.62, 0.06, (1.0, 1.0), 2.5),
     "horn": (("#8a7557", "#c4ad82", "#e6d6ae", "#f5ecd0"), 0.70, 0.08, (1.0, 1.0), 3),
     "horntip": (("#3b2e26", "#5b4a3c"), 0.50, 0.10, (1.0, 1.0), 3),
     "hoof": (("#241a16", "#3a2a22", "#4f3a2e"), 0.50, 0.10, (1.0, 1.0), 1.5),
-    "hare": (("#54402f", "#735941", "#8f7254", "#a98b69", "#bfa381"), 0.55, 0.22, (1.0, 1.0), 1),
+    "hare": (("#8f7353", "#b3966f", "#d0b48a", "#e6cda2", "#f5e3bd"), 0.55, 0.22, (1.0, 1.0), 1),
     "cream": (("#b9a482", "#d8c7a4", "#efe3c6", "#fbf5e4"), 0.62, 0.10, (1.0, 1.0), 1.5),
-    "ear": (("#33251c", "#433226", "#544031"), 0.55, 0.05, (1.0, 1.0), 4),
-    "eartip": (("#120e0c", "#1c1613"), 0.50, 0.10, (1.0, 1.0), 3),
+    "ear": (("#5a4232", "#6e5340", "#84664f"), 0.55, 0.05, (1.0, 1.0), 4),
+    "eartip": (("#1a1411", "#261d18"), 0.50, 0.10, (1.0, 1.0), 3),
     "scut": (("#d9cfbb", "#f4eedf", "#ffffff"), 0.75, 0.05, (1.0, 1.0), 2.5),
     "eye": (("#15100e", "#221a17"), 0.40, 0.00, (1.0, 1.0), 4),
     "meat": (("#5a1513", "#8a211c", "#b0332a", "#c95246"), 0.50, 0.30, (1.0, 1.0), 1),
@@ -162,37 +164,38 @@ def jackrabbit(state, young):
     # The long hind feet trail behind the hare at full stretch.
     if stretch > 0:
         for side in (-1, 1):
-            parts.append(Limb("hare", [(-4.6, side*1.6), (-6.8, side*2.0)], 0.8, 1.2))
+            parts.append(Limb("hare", [(-5.0, side*1.9), (-7.4, side*2.3)], 0.8, 1.2))
 
-    back = -1.5 - stretch * 0.6
-    parts.append(Blob("scut", (back - 4.4 - stretch*0.4, 0), 1.4, 1.5, 2.7))
+    # Pear-shaped from above: wide haunches, narrow shoulders, round head.
     plump = 0.4 if laying else 0
-    parts.append(Blob("hare", (back, 0), 4.0 + stretch*0.9, 3.3 - stretch*0.35 + plump, top, 2.4))
-    parts.append(Blob("hare", (back - 1.5, 0), 2.9, 3.7 - stretch*0.3 + plump, top + 0.4))
+    haunch = -2.2 - stretch * 0.7
+    parts.append(Blob("scut", (haunch - 3.3 - stretch*0.3, 0), 1.3, 1.5, 2.7))
+    parts.append(Blob("hare", (haunch, 0), 3.1 + stretch*0.5, 3.7 - stretch*0.3 + plump, top + 0.4))
+    parts.append(Blob("hare", (0.4, 0), 2.8 + stretch*0.8, 3.0 - stretch*0.2 + plump*0.5, top, 2.4))
 
-    head = 3.6 + stretch * 1.0 + (0.9 if eating else 0)
+    head = 3.2 + stretch * 1.0 + (0.9 if eating else 0)
     crown = top - (1.0 if eating else 0)
-    long, wide = (2.7, 2.6) if young else (2.4, 2.4)
+    long, wide = (2.7, 2.7) if young else (2.6, 2.6)
     parts.append(Blob("hare", (head, 0), long, wide, crown + 0.1))
     parts.append(Blob("cream", (head + long - 0.5, 0), 1.0, 1.1, crown - 1.0))
     for side in (-1, 1):
         parts.append(Blob("eye", (head + 0.5, side*(wide - 0.15)), 0.6, 0.55, crown))
 
-    # Ears sweep back in a V: flat when stretched, tall and so short from above when gathered.
-    # Dark ears lie back along the paler coat in a narrow V and end in black tips.
-    length = 3.6 if young else 4.4
+    # Seen from above the ears stand up past the head in a V, the way a hare is drawn from behind:
+    # laid back along the body they vanish into its outline once the game tints the sprite.
+    length = 3.4 if young else 4.2
     if laying:
-        reach, spread = length, 1.5
+        reach, spread = length * 0.8, 2.8
     elif eating:
-        reach, spread = length * 0.8, 3.0
+        reach, spread = length * 0.7, 3.2
     else:
-        reach, spread = length * (1 + stretch * 0.12), 2.6 - stretch * 0.7
-    thick = 0.85 if young else 0.6
+        reach, spread = length * (1 + stretch * 0.1), 2.3 - stretch * 0.4
+    thick = 0.8 if young else 0.75
     for side in (-1, 1):
-        root = (head - 0.3, side*(2.0 if young else 1.5))
-        tip = (head - 0.3 - reach, side*spread)
+        root = (head + 1.1, side*1.0)
+        tip = (head + 1.1 + reach, side*spread)
         parts.append(Limb("ear", [root, tip], thick, crown + 1.0))
-        parts.append(Blob("eartip", tip, thick + 0.1, thick + 0.1, crown + 1.4))
+        parts.append(Blob("eartip", tip, thick + 0.15, thick + 0.15, crown + 1.4))
     return parts
 
 
@@ -294,7 +297,10 @@ def frame(animal, state, young, direction):
         parts, scale = remains(state, animal is highland), 1.0
     else:
         parts = animal(state, young)
-        scale = 0.66 if young else 0.94 if animal is highland else 1.0
+        if animal is highland:
+            scale = 0.66 if young else 0.94
+        else:
+            scale = 0.85 if young else 1.25
     return paint(sample(parts, direction, scale))
 
 
