@@ -40,6 +40,7 @@ public final class RainChimesScript implements SCRIPT {
         for (ROOM_MONUMENT room : SETT.ROOMS().MONUMENTS.all) {
             if (room.key.equals(ROOM_KEY)) {
                 var sample = PATHS.AUDIO().mono.getFolder("cuteness").get("RainBell");
+                new PetFollowers().add();
                 return new RainAudio(room, CORE.getSoundCore().getEffect(sample));
             }
         }
