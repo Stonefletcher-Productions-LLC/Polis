@@ -1,0 +1,14 @@
+INFO: {
+	NAME: "Bluebell and Wood Anemone Drift",
+	NAMES: "Bluebell and Wood Anemone Drifts",
+	DESC: "Arching violet bluebells and white wood anemones for groves and shady paths.",
+},
+ITEMS: [
+	{
+		NAME: "Bluebell and Wood Anemone Drift",
+		DESC: "A walkable woodland planting in three sizes.",
+	},
+],
+MORE: [
+	"Wood anemones open their pale flowers among the bluebells.",
+],
