@@ -1,0 +1,53 @@
+ICON: 32->cuteness->CutenessBluebellDrift->0,
+RESOURCES: [WOOD, STONE,],
+AREA_COSTS: [0, 0,],
+SOLID: false,
+MINI_COLOR: 114_100_153,
+ITEMS: [
+	{
+		COSTS: [1, 0.5,],
+		STATS: [],
+	},
+],
+STANDING: {
+	CITIZEN: 0,
+	NOBLE: 0,
+	SLAVE: 0,
+	PRIO: 10,
+	MULTIPLIER: 1,
+},
+FULFILLMENT_BONUS: {},
+MAX_VALUE: 1,
+SPRITES: [
+	{
+		FLOOR: false,
+		1x1: {
+			FPS: 0,
+			ROTATES: true,
+			TINT: false,
+			SHADOW_LENGTH: 0,
+			SHADOW_HEIGHT: 0,
+			FRAMES: [CUTENESS_BLUEBELL_DRIFT: 0,],
+		},
+		2x2: {
+			FPS: 0,
+			ROTATES: true,
+			TINT: false,
+			SHADOW_LENGTH: 0,
+			SHADOW_HEIGHT: 0,
+			FRAMES: [CUTENESS_BLUEBELL_DRIFT: 0,],
+		},
+		3x3: {
+			FPS: 0,
+			ROTATES: true,
+			TINT: false,
+			SHADOW_LENGTH: 0,
+			SHADOW_HEIGHT: 0,
+			FRAMES: [CUTENESS_BLUEBELL_DRIFT: 0,],
+		},
+		FLOOR_COMBO: {
+			SHADOW_LENGTH: 0,
+			FRAMES: [],
+		},
+	},
+],

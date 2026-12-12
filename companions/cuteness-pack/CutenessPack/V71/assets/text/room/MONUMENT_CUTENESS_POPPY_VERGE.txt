@@ -1,0 +1,14 @@
+INFO: {
+	NAME: "Poppy and Cornflower Verge",
+	NAMES: "Poppy and Cornflower Verges",
+	DESC: "Scarlet poppies and blue cornflowers grow in loose clusters along a walkable verge.",
+},
+ITEMS: [
+	{
+		NAME: "Poppy and Cornflower Verge",
+		DESC: "Place end to end along paths or field edges. Rotate to face the path and change size with Ctrl and the mouse wheel.",
+	},
+],
+MORE: [
+	"A few wildflowers brighten the roadside.",
+],
