@@ -1,6 +1,6 @@
 # Cuteness Pack
 
-A standalone content pack for Songs of Syx V71.94. It adds two wild animals with their own pastures and three decorations: the Stained-Glass Mosaic, Root Lantern, and Rain Chimes.
+A standalone content pack for Songs of Syx V71.94. It adds two wild animals with their own pastures, pets that subjects keep, and three decorations: the Stained-Glass Mosaic, Root Lantern, and Rain Chimes.
 
 | Animal | Wild habitat | Pasture output |
 | --- | --- | --- |
@@ -8,6 +8,14 @@ A standalone content pack for Songs of Syx V71.94. It adds two wild animals with
 | Highland cattle | Cold, open terrain | Modest amounts of meat, leather, and cloth |
 
 Use jackrabbit pastures to supply Livestock for expanding either herd. Highland cattle provide finished cloth through the game's Fabric resource. Stock the pastures with the game's normal Livestock resource. Herders deliver it to the pasture, where young animals appear and mature through the native pasture system. Soil fertility affects capacity. Highland cattle occupy more pasture space per animal than aurochs and have a stronger cold-climate production bonus.
+
+## Pets and the Kennel
+
+Build a Kennel from the Crafting menu. It is a workshop: keepers turn Livestock into Pets, four Pets for each head of Livestock. One full-size jackrabbit pasture supplies Pets for roughly 350 to 450 subjects.
+
+Pets are a resource that subjects keep, the way they wear Jewelry. Open the Access tab and raise the Pets target for the classes and species that may keep one. Subjects then collect a Pet from a market or a warehouse on their next shopping trip. A Pet lasts about four years, so a city keeps using a small, steady amount of Livestock.
+
+A Pet makes its owner happier, and a subject without one loses nothing. Tilapi value Pets the most. Garthimi and Argonosh get nothing from them. Other players and factions can trade Pets.
 
 ## Stained-Glass Mosaic
 
@@ -25,7 +33,7 @@ Build Rain Chimes from stone and metal in the Decorations menu. Ctrl-scroll choo
 
 ## Install
 
-With `SOS_GAME_DIR` set to the V71.94 game folder and JDK 21 available, run `gradlew.bat assembleCutenessPack` from the repository root. Copy the built `build/mod/CutenessPack` folder into the game's `mods` folder. Enable **Cuteness Pack** in the launcher and start a new settlement so the wild animals can spawn during map generation. Keep the pack enabled for that save. Before updating a settlement from an earlier build of the pack, empty the output storage at existing Highland cattle pastures to preserve the old Livestock stock. Polis is optional. In a Polis campaign, every player needs the same pack version and mod load order. Polis's regular third-party mod warning still applies.
+With `SOS_GAME_DIR` set to the V71.94 game folder and JDK 21 available, run `gradlew.bat assembleCutenessPack` from the repository root. Copy the built `build/mod/CutenessPack` folder into the game's `mods` folder. Enable **Cuteness Pack** in the launcher and start a new settlement so the wild animals can spawn during map generation. Keep the pack enabled for that save. The Pet resource of 0.2.0 changes the resource list, so a settlement started with an earlier version of the pack needs a new start. Before updating a settlement from an earlier build of the pack, empty the output storage at existing Highland cattle pastures to preserve the old Livestock stock. Polis is optional. In a Polis campaign, every player needs the same pack version and mod load order. Polis's regular third-party mod warning still applies.
 
 | Platform | Mods folder |
 | --- | --- |
@@ -36,6 +44,8 @@ With `SOS_GAME_DIR` set to the V71.94 game folder and JDK 21 available, run `gra
 ## Art source
 
 The checked-in PNGs are ready to use. To regenerate them, run `python companions/cuteness-pack/draw_animals.py` from the repository root with Pillow installed. The game expands each northern and northeastern frame into all eight directions. Each sheet includes juvenile and adult movement, resting, grazing, remains, and bones.
+
+Regenerate the Pet resource sprite and icon with `python companions/cuteness-pack/draw_pet.py`.
 
 Regenerate the stained-glass monument sheet with `python companions/cuteness-pack/draw_mosaic.py`.
 
