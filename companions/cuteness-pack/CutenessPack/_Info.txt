@@ -1,5 +1,5 @@
 NAME: "Cuteness Pack",
-DESC: "Jackrabbits, Highland cattle, a stained-glass mosaic, Root Lantern, and Rain Chimes for Songs of Syx.",
-VERSION: "0.1.3",
+DESC: "Jackrabbits, Highland cattle, pets and a Kennel, a stained-glass mosaic, Root Lantern, and Rain Chimes for Songs of Syx.",
+VERSION: "0.2.0",
 AUTHOR: "Cuteness Pack",
 INFO: "For V71.94. Enable for a new settlement.",

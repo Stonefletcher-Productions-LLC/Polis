@@ -1,0 +1,43 @@
+INFO: {
+	NAME: "Kennel",
+	NAMES: "Kennels",
+	DESC: "Keepers raise and tame young Livestock into Pets. Each head of Livestock yields several Pets. Allow subjects to keep one in the Access tab.",
+},
+
+BONUS: {
+	NAME: "Pet Keeping",
+	DESC: "Increases effectiveness of Kennels",
+},
+
+WORK: {
+	TITLE: "Keeper",
+	VERB: "Tending pets",
+},
+
+STATS: [
+	{
+		NAME: "Workers",
+		DESC: "The amount of workers",
+	},
+	{
+		NAME: "Efficiency",
+		DESC: "Efficiency increases production",
+	},
+	{
+	},
+],
+
+ITEMS: [
+	{
+		NAME: "Pen",
+		DESC: "Where tame pets wait to be collected.",
+	},
+	{
+		NAME: "Tending Station",
+		DESC: "Where keepers raise and tame the animals.",
+	},
+	{
+		NAME: "Bedding Corner",
+		DESC: "Adds Efficiency to the room",
+	},
+],

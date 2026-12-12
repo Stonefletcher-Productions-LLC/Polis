@@ -1,0 +1,3 @@
+NAME: "Pet",
+NAMES: "Pets",
+DESC: "A tame companion raised from Livestock at a Kennel. Subjects who are allowed one keep it as a pet.",

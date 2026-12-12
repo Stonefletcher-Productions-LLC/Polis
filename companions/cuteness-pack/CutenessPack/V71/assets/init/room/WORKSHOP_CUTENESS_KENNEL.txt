@@ -1,0 +1,123 @@
+ICON: {
+	BG: 32->BG->0,
+	FG: 24->resource->CutenessPet->0,
+	SHADOW: 2,
+},
+RESOURCES: [WOOD,],
+AREA_COSTS: [0,],
+FLOOR: WOOD,
+MINI_COLOR: 226_150_170,
+ITEMS: [
+	{
+		COSTS: [5,],
+		STATS: [0,0,0,],
+	},
+	{
+		COSTS: [5,],
+		STATS: [1,0,1,],
+	},
+	{
+		COSTS: [5,],
+		STATS: [0,2,0,],
+	},
+],
+WORK: {
+	SHIFT_OFFSET: 0.325,
+	ACCIDENTS_PER_YEAR: 0.01,
+	FULFILLMENT: 0.75,
+},
+INDUSTRIES: [
+	{
+		INDUSTRY: {
+			IN: {
+				LIVESTOCK: 0.25,
+			},
+			OUT: {
+				CUTENESS_PET: 1.0,
+			},
+		},
+	},
+],
+ENVIRONMENT_EMIT: {
+	_NOISE: {
+		VALUE: 1,
+		RADIUS: 1,
+	},
+},
+SPRITES: {
+	CHAIR_1X1: [
+		{
+			SHADOW_HEIGHT: 4,
+			FRAMES: [
+				CHAIRS: 0,
+				CHAIRS: 1,
+			],
+		},
+	],
+	TABLE_COMBO: [
+		{
+			SHADOW_HEIGHT: 2,
+			FRAMES: [
+				FRAMES: 4,
+			],
+		},
+	],
+	TABLE_TOP_COMBO: [
+		{
+			TINT: true,
+			FRAMES: [
+			],
+		},
+	],
+	WORK_BELOW_1X1: [
+		{
+			SHADOW_LENGTH: 1,
+			TINT: true,
+			FPS: 5,
+			FRAMES: [
+				NATURE: 13,
+			],
+		},
+	],
+	WORK_ABOVE_1X1: [
+		{
+			SHADOW_LENGTH: 1,
+			TINT: true,
+			FPS: 2,
+			FRAMES: [
+			],
+		},
+	],
+	TOOL_1X1: [
+		{
+			SHADOW_LENGTH: 1,
+			TINT: true,
+			ROTATES: false,
+			FRAMES: [
+				PRISON: 5,
+				PRISON: 8,
+			],
+		},
+	],
+	MISC_BELOW_1X1: [
+		{
+			SHADOW_LENGTH: 1,
+			TINT: true,
+			ROTATES: false,
+			FRAMES: [
+				ANIMAL: 7,
+				PRISON: 7,
+			],
+		},
+	],
+	MISC_ABOVE_1X1: [
+		{
+			SHADOW_LENGTH: 1,
+			TINT: true,
+			ROTATES: false,
+			FRAMES: [
+				PRISON: 8,
+			],
+		},
+	],
+},

@@ -1,3 +1,4 @@
+_JSON_ADD: true,
 STATS: {
 	MONUMENTS_MONUMENT_CUTENESS_GLASS: {
 		CITIZEN: 0.25,
@@ -19,5 +20,12 @@ STATS: {
 		INVERTED: false,
 		PRIO: 25,
 		MULTIPLIER: 1.5,
+	},
+	EQUIP_CIVIC_CUTENESS_PET: {
+		CITIZEN: 1.5,
+		SLAVE: 0.5,
+		NOBLE: 1.5,
+		PRIO: 10,
+		DISMISS: true,
 	},
 },
