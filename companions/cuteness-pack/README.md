@@ -15,6 +15,8 @@ Build a Kennel from the Crafting menu. It is a workshop: keepers turn Livestock 
 
 Pets are a resource that subjects keep, the way they wear Jewelry. Open the Access tab and raise the Pets target for the classes and species that may keep one. Subjects then collect a Pet from a market or a warehouse on their next shopping trip. A Pet lasts about four years, so a city keeps using a small, steady amount of Livestock.
 
+At settlement zoom, a pet owner outdoors is followed by a young jackrabbit or Highland calf. Each owner keeps the same kind of companion across saves. The follower is cosmetic and uses no animal jobs, feed, or pathfinding.
+
 A Pet makes its owner happier, and a subject without one loses nothing. Tilapi value Pets the most. Garthimi and Argonosh get nothing from them. Other players and factions can trade Pets.
 
 ## Stained-Glass Mosaic
