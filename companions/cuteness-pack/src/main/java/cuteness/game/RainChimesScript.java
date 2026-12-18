@@ -14,6 +14,7 @@ import view.main.VIEW;
 
 public final class RainChimesScript implements SCRIPT {
     private static final String ROOM_KEY = "MONUMENT_CUTENESS_RAIN_CHIMES";
+    private static final String LANTERN_KEY = "MONUMENT_CUTENESS_ROOT_LANTERN";
 
     @Override
     public CharSequence name() {
@@ -22,7 +23,7 @@ public final class RainChimesScript implements SCRIPT {
 
     @Override
     public CharSequence desc() {
-        return "Plays nearby Rain Chimes during settlement rain.";
+        return "Plays nearby Rain Chimes during settlement rain and lights Root Lanterns.";
     }
 
     @Override
@@ -37,14 +38,19 @@ public final class RainChimesScript implements SCRIPT {
 
     @Override
     public SCRIPT_INSTANCE createInstance() {
+        var sample = PATHS.AUDIO().mono.getFolder("cuteness").get("RainBell");
+        new PetFollowers().add();
+        return new RainAudio(monument(ROOM_KEY), CORE.getSoundCore().getEffect(sample),
+                new RootLanternLights(monument(LANTERN_KEY)));
+    }
+
+    private static ROOM_MONUMENT monument(String key) {
         for (ROOM_MONUMENT room : SETT.ROOMS().MONUMENTS.all) {
-            if (room.key.equals(ROOM_KEY)) {
-                var sample = PATHS.AUDIO().mono.getFolder("cuteness").get("RainBell");
-                new PetFollowers().add();
-                return new RainAudio(room, CORE.getSoundCore().getEffect(sample));
+            if (room.key.equals(key)) {
+                return room;
             }
         }
-        throw new IllegalStateException("[Cuteness Pack] Missing room " + ROOM_KEY);
+        throw new IllegalStateException("[Cuteness Pack] Missing room " + key);
     }
 
     private static final class RainAudio implements SCRIPT_INSTANCE {
@@ -53,15 +59,20 @@ public final class RainChimesScript implements SCRIPT {
 
         private final ROOM_MONUMENT decoration;
         private final SoundEffect bell;
+        private final RootLanternLights lanterns;
         private double untilChime;
 
-        private RainAudio(ROOM_MONUMENT decoration, SoundEffect bell) {
+        private RainAudio(ROOM_MONUMENT decoration, SoundEffect bell, RootLanternLights lanterns) {
             this.decoration = decoration;
             this.bell = bell;
+            this.lanterns = lanterns;
         }
 
         @Override
         public void update(double ds) {
+            if (SETT.exists()) {
+                lanterns.update();
+            }
             double rain = SETT.WEATHER().rain.getD();
             if (!SETT.exists() || rain <= 0 || SETT.WEATHER().snow.rainIsSnow()
                     || !VIEW.current().isSettlement()) {
