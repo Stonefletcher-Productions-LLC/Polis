@@ -4,11 +4,11 @@ The game's own animals are seen from straight above: a compact body with no
 outline, mottled fur, and a normal map that the lighting uses. Each animal here
 is a list of rounded parts in animal space (forward, side, height). The sheet
 frames sample those parts from above, so the north and north-east frames come
-from the same shapes. The icons are painted as portraits, as vanilla's are.
+from the same shapes. The icons are head portraits in profile, as vanilla's are, built
+by Sculpt at their final size so every pixel stays crisp.
 """
 from math import hypot, sqrt
 from pathlib import Path
-from random import Random
 
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -31,16 +31,19 @@ COVERAGE = 0.45
 SLOPE = 0.3
 LIGHT = (-0.35, -0.45, 0.82)
 
-# The game multiplies every animal by a random brightness of about 47% to 100% (Animal's colour), so the
-# coats are drawn bright and features rely on contrast that survives darkening.
+# The game multiplies every animal by a random brightness of about 47% to 100% (Animal's colour), so
+# features rely on contrast that survives darkening. The cattle sit in the value range of vanilla's
+# Auroch, with ramps that cool and deepen into shadow and warm towards the light.
 # name: (colour ramp from dark to light, base tone, noise, grain along and across, vote weight)
 MATERIALS = {
-    "coat": (("#5e2e19", "#84441f", "#a85a2a", "#c47335", "#da8c45", "#eaa75c"), 0.55, 0.24, (1.0, 1.0), 1),
-    "fringe": (("#c97d3c", "#e09a50", "#f0b96d", "#fad590"), 0.62, 0.16, (1.0, 1.0), 1.6),
-    "calf": (("#8a4e28", "#ad6832", "#cc8645", "#e2a55f", "#f2c27f"), 0.55, 0.22, (1.0, 1.0), 1),
-    "muzzle": (("#8a6455", "#b48e7b", "#d8b6a2", "#ecd3c2"), 0.62, 0.06, (1.0, 1.0), 2.5),
-    "horn": (("#8a7557", "#c4ad82", "#e6d6ae", "#f5ecd0"), 0.70, 0.08, (1.0, 1.0), 3),
-    "horntip": (("#3b2e26", "#5b4a3c"), 0.50, 0.10, (1.0, 1.0), 3),
+    # In-game check beside aurochs: the first coat sat a step darker than them and its strong
+    # per-pixel noise read as dirt, so the coat is a little lighter and smoother, still redder.
+    "coat": (("#2e1610", "#4a2214", "#662e16", "#843f1a", "#a2521f", "#bb6726", "#d07f33", "#e09a48"), 0.62, 0.24, (1.0, 1.0), 1),
+    "fringe": (("#7a3c1a", "#9a5622", "#b8702c", "#cf8a38", "#e0a24a", "#ecbb66"), 0.60, 0.22, (1.0, 1.0), 1.6),
+    "calf": (("#44221a", "#62321e", "#7e4222", "#9a5628", "#b46a30", "#ca823e", "#dc9c52"), 0.60, 0.24, (1.0, 1.0), 1),
+    "muzzle": (("#3c2a26", "#5e463e", "#7e6458", "#9c8072"), 0.62, 0.06, (1.0, 1.0), 2.5),
+    "horn": (("#5e5140", "#8e7d60", "#b8a684", "#d6c8a2"), 0.70, 0.08, (1.0, 1.0), 3),
+    "horntip": (("#2e241e", "#463a30"), 0.50, 0.10, (1.0, 1.0), 3),
     "hoof": (("#241a16", "#3a2a22", "#4f3a2e"), 0.50, 0.10, (1.0, 1.0), 1.5),
     "hare": (("#8f7353", "#b3966f", "#d0b48a", "#e6cda2", "#f5e3bd"), 0.55, 0.22, (1.0, 1.0), 1),
     "cream": (("#b9a482", "#d8c7a4", "#efe3c6", "#fbf5e4"), 0.62, 0.10, (1.0, 1.0), 1.5),
@@ -304,133 +307,233 @@ def frame(animal, state, young, direction):
     return paint(sample(parts, direction, scale))
 
 
-class Portrait:
-    """Paint an icon large, then shrink it to 32 px with hard edges."""
+class Sculpt:
+    """Build an icon at its final size, as vanilla's icons are drawn: a hard silhouette, one light
+    from the upper left, grain and hair strands in every pixel, and hand-set accents for the eye.
+
+    Shapes are drawn large only to find which material covers each pixel and to raise a height
+    field; every pixel is then lit from that field and coloured from its material's ramp, so no
+    pixel is a blend of two materials and the edges stay crisp.
+    """
 
     ZOOM = 8
+    LIGHT = (-0.55, -0.62, 0.56)
 
-    def __init__(self, seed):
-        size = FRAME * self.ZOOM
-        self.image = Image.new("RGBA", (size, size))
-        self.draw = ImageDraw.Draw(self.image)
-        self.random = Random(seed)
+    def __init__(self, size, seed, materials):
+        self.size = size
+        self.seed = seed
+        self.materials = materials
+        self.names = []
+        self.label = Image.new("L", (size * self.ZOOM,) * 2)
+        self.height = [0.0] * (size * size)
+        self.accents = {}
 
-    def scaled(self, points):
+    def _add(self, material, paint, lift, soft):
+        mask = Image.new("L", self.label.size)
+        paint(ImageDraw.Draw(mask))
+        if material not in self.names:
+            self.names.append(material)
+        self.label.paste(self.names.index(material) + 1, mask=mask)
+        if lift:
+            dome = mask.filter(ImageFilter.GaussianBlur(soft * self.ZOOM)).resize((self.size,) * 2, Image.BOX)
+            for i, v in enumerate(dome.get_flattened_data()):
+                self.height[i] += lift * v / 255
+
+    def _scaled(self, points):
         return [(x * self.ZOOM, y * self.ZOOM) for x, y in points]
 
-    def shape(self, colour, *points):
-        self.draw.polygon(self.scaled(points), fill=colour)
+    def shape(self, material, *points, lift=1.0, soft=2.0):
+        self._add(material, lambda d: d.polygon(self._scaled(points), fill=255), lift, soft)
 
-    def oval(self, colour, centre, rx, ry):
-        (x, y), = self.scaled([centre])
-        self.draw.ellipse((x - rx*self.ZOOM, y - ry*self.ZOOM, x + rx*self.ZOOM, y + ry*self.ZOOM), fill=colour)
+    def oval(self, material, centre, rx, ry, lift=1.0, soft=2.0):
+        (x, y), = self._scaled([centre])
+        box = (x - rx * self.ZOOM, y - ry * self.ZOOM, x + rx * self.ZOOM, y + ry * self.ZOOM)
+        self._add(material, lambda d: d.ellipse(box, fill=255), lift, soft)
 
-    def stroke(self, colour, width, *points):
-        self.draw.line(self.scaled(points), fill=colour, width=round(width * self.ZOOM), joint="curve")
+    def stroke(self, material, width, *points, lift=0.3, soft=0.6):
+        self._add(material, lambda d: d.line(self._scaled(points), fill=255, width=round(width * self.ZOOM),
+                                              joint="curve"), lift, soft)
 
-    def hair(self, colours, box, count, length, lean=0.0, width=0.5):
-        """Scatter short strands inside box, clipped to what is already painted."""
-        mask = self.image.getchannel("A")
-        x1, y1, x2, y2 = box
-        for _ in range(count):
-            x, y = self.random.uniform(x1, x2), self.random.uniform(y1, y2)
-            if not mask.getpixel((min(255, int(x * self.ZOOM)), min(255, int(y * self.ZOOM)))):
-                continue
-            reach = length * self.random.uniform(0.6, 1.2)
-            end = (x + lean * reach + self.random.uniform(-0.4, 0.4), y + reach)
-            ex, ey = min(31.9, max(0, end[0])), min(31.9, max(0, end[1]))
-            if not mask.getpixel((int(ex * self.ZOOM), int(ey * self.ZOOM))):
-                continue
-            self.stroke(self.random.choice(colours), width, (x, y), end)
+    def taper(self, material, points, widths, lift=0.8, soft=0.8):
+        """A horn or lock along a line of points, its width going from widths[0] to widths[-1]."""
+        count = len(points)
+        top, bottom = [], []
+        for i, (x, y) in enumerate(points):
+            ax, ay = points[max(0, i - 1)]
+            bx, by = points[min(count - 1, i + 1)]
+            dx, dy = bx - ax, by - ay
+            d = hypot(dx, dy)
+            half = (widths[0] + (widths[-1] - widths[0]) * i / (count - 1)) / 2
+            top.append((x + dy / d * half, y - dx / d * half))
+            bottom.append((x - dy / d * half, y + dx / d * half))
+        self.shape(material, *(top + bottom[::-1]), lift=lift, soft=soft)
+
+    def dot(self, colour, *pixels):
+        for pixel in pixels:
+            self.accents[pixel] = rgb(colour)
+
+    def _labels(self):
+        """The material of each pixel: the most common one in its block, if the block is half covered."""
+        size, zoom = self.size, self.ZOOM
+        data = self.label.tobytes()
+        out = [0] * (size * size)
+        for y in range(size):
+            for x in range(size):
+                counts = {}
+                for j in range(zoom):
+                    row = (y * zoom + j) * size * zoom + x * zoom
+                    for v in data[row:row + zoom]:
+                        counts[v] = counts.get(v, 0) + 1
+                if counts.get(0, 0) * 2 > zoom * zoom:
+                    continue
+                counts.pop(0, None)
+                out[y * size + x] = max(counts, key=counts.get)
+        return out
 
     def finish(self):
-        small = self.image.resize((FRAME, FRAME), Image.BOX)
-        alpha = small.getchannel("A").point(lambda a: 255 if a >= 128 else 0)
-        # Un-premultiply the edge pixels that BOX blended with empty space.
-        solid = Image.new("RGBA", small.size)
-        for y in range(FRAME):
-            for x in range(FRAME):
-                r, g, b, a = small.getpixel((x, y))
-                if alpha.getpixel((x, y)):
-                    grit = round(5 * noise(x, y, 7))
-                    solid.putpixel((x, y), tuple(min(255, max(0, c + grit)) for c in (r, g, b)) + (255,))
-        bump = alpha.filter(ImageFilter.GaussianBlur(2.2))
-        normal = Image.new("RGBA", small.size)
-        for y in range(FRAME):
-            for x in range(FRAME):
-                if not alpha.getpixel((x, y)):
+        size = self.size
+        labels = self._labels()
+        lx, ly, lz = self.LIGHT
+        length = sqrt(lx * lx + ly * ly + lz * lz)
+        lx, ly, lz = lx / length, ly / length, lz / length
+        diffuse = Image.new("RGBA", (size, size))
+        normal = Image.new("RGBA", (size, size))
+
+        def inside(x, y):
+            return 0 <= x < size and 0 <= y < size and labels[y * size + x]
+
+        def height(x, y):
+            return self.height[min(size - 1, max(0, y)) * size + min(size - 1, max(0, x))]
+
+        for y in range(size):
+            for x in range(size):
+                label = labels[y * size + x]
+                if not label:
                     continue
-                def at(i, j):
-                    return bump.getpixel((min(31, max(0, i)), min(31, max(0, j)))) / 255
-                nx, ny = -(at(x+1, y) - at(x-1, y)) * 0.7, -(at(x, y+1) - at(x, y-1)) * 0.7
-                length = sqrt(nx*nx + ny*ny + 1)
-                normal.putpixel((x, y), (round(128 + 127*nx/length), round(128 + 127*ny/length),
-                                         round(128 + 127/length), 255))
-        return solid, normal
+                name = self.names[label - 1]
+                ramp, base, light, grit, hair = self.materials[name]
+                nx = -(height(x + 1, y) - height(x - 1, y)) * 0.9
+                ny = -(height(x, y + 1) - height(x, y - 1)) * 0.9
+                n = sqrt(nx * nx + ny * ny + 1)
+                nx, ny, nz = nx / n, ny / n, 1 / n
+                normal.putpixel((x, y), (round(128 + 127 * nx), round(128 + 127 * ny), round(128 + 127 * nz), 255))
+
+                tone = base + light * (nx * lx + ny * ly + nz * lz - lz)
+                tone += grit * noise(x, y, self.seed + label)
+                if hair:
+                    # Strands: noise stretched along the hair's direction.
+                    (sx, sy), amount = hair
+                    along, across = x * sx + y * sy, x * sy - y * sx
+                    tone += amount * noise(round(across), int(along // 3 + 50), self.seed + 7 * label)
+                # The silhouette catches the light on its upper left and falls into shadow below and right.
+                for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    if not inside(x + i, y + j):
+                        tone += 0.05 if i * lx + j * ly < 0 else -0.16
+                colour = blend(ramp, tone)
+                jitter = round(3 * noise(x, y, self.seed + 99))
+                colour = tuple(min(255, max(0, c + jitter)) for c in colour)
+                diffuse.putpixel((x, y), self.accents.get((x, y), colour) + (255,))
+        return diffuse, normal
+
+
+def blend(ramp, tone):
+    """The colour at tone (0 dark to 1 light) along a ramp of hex stops."""
+    place = min(1.0, max(0.0, tone)) * (len(ramp) - 1)
+    low = min(len(ramp) - 2, int(place))
+    part = place - low
+    a, b = rgb(ramp[low]), rgb(ramp[low + 1])
+    return tuple(round(a[i] + (b[i] - a[i]) * part) for i in range(3))
+
+
+# Icon materials: (ramp dark to light, base tone, light strength, grain, (strand direction, strength)).
+# Shadows lean cool and deep, lights warm, as in vanilla's icons.
+ICON_MATERIALS = {
+    "coat": (("#1e0d0e", "#36160f", "#55220f", "#783313", "#9b4918", "#bb6422", "#d6863a", "#ecad5e"),
+             0.55, 0.90, 0.10, ((0.25, 1.0), 0.18)),
+    "fringe": (("#3c1a10", "#6a3014", "#98501d", "#bf7229", "#dc9842", "#efbd6c", "#f9dc9a"),
+               0.60, 0.80, 0.08, ((-0.2, 1.0), 0.17)),
+    "nose": (("#1f1213", "#3a2420", "#5a3a30", "#7a5444", "#986e5a"), 0.45, 0.80, 0.06, None),
+    "horn": (("#4a4234", "#7a6c55", "#a89678", "#cdbe98", "#e8dcbb", "#f8f1db"), 0.62, 0.90, 0.04, None),
+    "horntip": (("#1d1815", "#34291f", "#4f4031"), 0.45, 0.60, 0.05, None),
+    "hare": (("#231b18", "#3b2f27", "#5a4838", "#7c654d", "#9d8363", "#bba17c", "#d4bd97", "#e9d8b5"),
+             0.52, 0.95, 0.10, ((0.9, 0.45), 0.12)),
+    "cream": (("#6a6258", "#968a78", "#bfb299", "#ddd1b6", "#f1e8d1", "#fcf8ec"), 0.66, 0.70, 0.05, None),
+    "earinner": (("#4c2f2e", "#74484a", "#9d6a66", "#c28f85", "#dbb0a2"), 0.55, 0.60, 0.05, None),
+    "eartip": (("#100c0b", "#1f1916", "#352b25"), 0.40, 0.60, 0.06, None),
+}
 
 
 def highland_icon():
-    p = Portrait(71)
-    dark, rust, copper, gold, pale = "#5c2c18", "#8e4a25", "#b56a33", "#d68c49", "#efb872"
-    horn, horn_shade, tip = "#eadbb4", "#b9a279", "#4a3a2e"
-    for side in (-1, 1):
-        def m(x, y):
-            return (16 + side * x, y)
-        p.shape(horn_shade, m(5, 9.5), m(9, 11.5), m(12.5, 10.5), m(14.6, 6.5), m(15, 2), m(13.4, 5.6), m(11.4, 8), m(8.6, 8.4), m(5.5, 7))
-        p.shape(horn, m(5, 8.8), m(9, 10.2), m(11.8, 9.2), m(13.6, 6.2), m(14.6, 3), m(13, 5.4), m(11.2, 7.4), m(8.6, 7.8), m(5.5, 7))
-        p.shape(tip, m(14.2, 5), m(15, 1.6), m(13.6, 4.4))
-        p.shape(dark, m(6.5, 12.5), m(11.5, 12), m(12.8, 14.5), m(10.5, 17), m(7, 16.5))
-        p.shape(rust, m(7, 13), m(11, 12.8), m(11.6, 14.6), m(9.8, 16), m(7.4, 15.6))
-    p.shape(rust, (8.2, 12), (9.5, 7.5), (13, 5.2), (16, 4.6), (19, 5.2), (22.5, 7.5), (23.8, 12),
-            (24.2, 19), (22.6, 25), (20, 29), (16, 30.4), (12, 29), (9.4, 25), (7.8, 19))
-    p.shape(copper, (9.6, 12), (10.6, 8), (13.4, 6), (16, 5.4), (18.6, 6), (21.4, 8), (22.4, 12),
-            (22.6, 18), (21, 22), (16, 23.5), (11, 22), (9.4, 18))
-    p.oval("#b8917c", (16, 25.6), 5.0, 3.9)
-    p.oval("#d2ae98", (16, 24.8), 4.3, 2.8)
-    for side in (-1, 1):
-        p.oval("#4a2f28", (16 + side*2.3, 25.6), 0.9, 0.75)
-        p.oval("#1c1412", (16 + side*4.6, 18.2), 0.95, 0.95)
-        p.oval("#f5ecd0", (16 + side*4.3, 17.8), 0.3, 0.3)
-    p.stroke("#7c5a4c", 0.45, (13.6, 27.9), (16, 28.4), (18.4, 27.9))
-    # The fringe falls from the poll over the eyes in pointed locks.
-    p.shape(gold, (9.8, 9), (12.4, 6.2), (16, 5.2), (19.6, 6.2), (22.2, 9), (22.8, 15.5), (21.4, 19.5),
-            (20.2, 16.5), (19.2, 20.8), (17.6, 17.5), (16, 21.8), (14.4, 17.5), (12.8, 20.8), (11.8, 16.5),
-            (10.6, 19.5), (9.2, 15.5))
-    p.hair((copper, gold, pale, pale), (9.5, 5.5, 22.5, 16), 90, 4.2)
-    p.hair((dark, rust, copper), (8, 14, 24, 27), 70, 3.2)
-    p.hair((rust, copper), (8.5, 6, 23.5, 12), 26, 2.6)
+    """A Highland cow's head in profile, facing left like vanilla's Auroch."""
+    p = Sculpt(FRAME, 71, ICON_MATERIALS)
+    # The far horn, behind the head, sweeps back and then up.
+    far = [(19.4, 11), (22.4, 10.4), (25, 8.8), (26.8, 6.2), (27.2, 3.4)]
+    p.taper("horn", far, (3.6, 1.5), lift=0.5)
+    p.taper("horntip", far[-2:], (1.6, 1.1), lift=0.5)
+    # Neck and shaggy mane, cut off square at the right as vanilla's heads are.
+    p.shape("coat", (16, 11), (22, 8.6), (28, 9), (28, 31.5), (25.5, 30), (24, 31.6), (22, 29.8), (20, 31.4),
+            (18, 29), (16.5, 30.6), (15, 27), lift=1.6, soft=3.5)
+    # Skull, cheek and the long face down to a broad muzzle.
+    p.oval("coat", (14.5, 17), 6.5, 6, lift=1.4, soft=3)
+    p.oval("coat", (16.5, 23.5), 6, 4.8, lift=1.2, soft=2.6)
+    p.shape("coat", (3.5, 20.5), (6.5, 17), (10, 14.2), (14, 13), (16, 18), (14, 26), (11, 28.4), (8, 28.6), (5, 27.6),
+            (3.2, 25.4), lift=1.0, soft=2.2)
+    # Long hair hanging under the jaw.
+    for x in (9.5, 12, 14.6, 17.2):
+        p.shape("coat", (x - 1.3, 27.4), (x + 1.3, 27.4), (x + 0.4, 30.6), (x - 0.2, 31.2), lift=0.4, soft=0.8)
+    # The ear sticks out behind the horn, fringed with long hair.
+    p.shape("fringe", (19, 13.5), (23, 11.6), (27, 12), (27.6, 13.4), (25.6, 14.6), (26.4, 15.8), (23, 15.8),
+            (19.6, 16.4), lift=0.6, soft=1.0)
+    # The broad dark muzzle and nostril.
+    p.shape("nose", (3, 21.6), (4.4, 20), (6, 20.2), (6.6, 22.4), (6.4, 25.6), (5, 26.8), (3.2, 25.8),
+            lift=0.7, soft=1.2)
+    # The near horn: out of the poll, forward and then up to a dark tip, as a Highland's horns grow.
+    near = [(17.6, 12), (14, 10.8), (10.6, 9.8), (7.8, 8.2), (6.2, 5.6), (6.4, 2.4)]
+    p.taper("horn", near, (4.8, 1.8), lift=0.9)
+    p.taper("horntip", near[-2:], (2.2, 1.3), lift=0.9)
+    # The forelock falls from the poll over the forehead and the top of the eye in pointed locks.
+    p.shape("fringe", (9.6, 15.4), (12, 12.6), (15.8, 11.2), (19.8, 11.6), (20.8, 14.4), (19.6, 17.6), (18.6, 15.8),
+            (17.8, 19.2), (16.4, 16.2), (15.2, 18.4), (14.2, 15.8), (12.8, 17.2), (11.4, 15.6), (10, 17),
+            lift=0.8, soft=1.2)
+    # The eye peeks out under the forelock, with a light glint like vanilla's.
+    p.dot("#0d0909", (12, 17), (13, 17))
+    p.dot("#f4f0e8", (12, 16))
+    p.dot("#2a1712", (13, 16))
+    p.dot("#0b0707", (4, 21), (4, 22))
+    p.dot("#120c0c", (4, 25), (5, 25), (6, 26))
     return p.finish()
 
 
 def jackrabbit_icon():
-    p = Portrait(72)
-    dark, umber, sand, tan, cream = "#5d4735", "#86694e", "#a98b68", "#c6aa82", "#f1e6ca"
-    # Far ear, then near ear with its pink lining, both black-tipped.
-    p.shape(umber, (19.5, 15), (20.4, 8), (22.6, 2.6), (24.8, 1.2), (25.6, 4), (24.6, 10), (22.6, 15.5))
-    p.shape("#2a211d", (22.9, 2.4), (24.8, 1.2), (25.6, 4), (25.2, 6.2), (22.2, 5))
-    p.shape(sand, (14.6, 14.8), (14.2, 7.5), (15.6, 2), (17.8, 0.4), (19.4, 2.4), (20.2, 8), (19.6, 15.4))
-    p.shape("#d3a08e", (15.8, 13.6), (15.6, 7.6), (16.6, 3.6), (17.9, 2.6), (18.6, 5), (18.8, 9.6), (18.2, 14))
-    p.shape("#2a211d", (15.8, 2.6), (17.8, 0.4), (19.4, 2.4), (19.7, 4.6), (15.2, 4.4))
+    """A hare's head in profile, facing left, with its long black-tipped ears up."""
+    p = Sculpt(FRAME, 72, ICON_MATERIALS)
+    # Far ear, then the near ear with its pale lining, both black-tipped.
+    p.shape("hare", (19.5, 15), (20.4, 8), (22.6, 2.6), (24.8, 1.2), (25.6, 4), (24.6, 10), (22.6, 15.5),
+            lift=0.6, soft=1.0)
+    p.shape("eartip", (22.7, 2.6), (24.8, 1.2), (25.6, 4), (25.2, 5.6), (22.2, 4.8), lift=0.6, soft=0.8)
+    p.shape("hare", (14.6, 14.8), (14.2, 7.5), (15.6, 2), (17.8, 0.4), (19.4, 2.4), (20.4, 8), (19.8, 15.4),
+            lift=0.9, soft=1.0)
+    p.shape("earinner", (16, 13.6), (15.8, 7.6), (16.6, 4.4), (17.7, 3.6), (18.6, 5.4), (18.9, 9.6), (18.4, 14),
+            lift=-0.3, soft=0.8)
+    p.shape("eartip", (15.4, 3.2), (17.8, 0.4), (19.4, 2.4), (19.6, 3.8), (15.2, 4.2), lift=0.9, soft=0.8)
     # Neck and chest, then the head with its long muzzle.
-    p.shape(umber, (15, 22), (22, 16.5), (27.5, 21), (30, 31.9), (11, 31.9), (11.6, 26))
-    p.shape(sand, (16.5, 22.5), (22, 18), (26, 22), (27.6, 31.9), (13.5, 31.9), (13.2, 27))
-    p.shape(umber, (3.2, 22.4), (4.2, 19.4), (8.6, 15.6), (13.6, 13.4), (19, 13.4), (22.8, 15.6), (24.2, 19.5),
-            (23, 24), (19, 27.4), (13, 28), (7.6, 26.8), (4.2, 24.8))
-    p.shape(sand, (4.6, 21.4), (8.8, 16.6), (13.6, 14.4), (18.8, 14.4), (22, 16.4), (23, 19.6),
-            (21.6, 23), (18, 25.4), (12.8, 25.6), (8, 24.4), (5, 23.4))
-    p.shape(tan, (6.4, 19.6), (10, 16.4), (14, 15.2), (18.2, 15.4), (20.4, 17), (18, 18.4), (12.4, 18.6), (8.2, 20.6))
-    p.shape(cream, (3.6, 22.8), (5.4, 21.6), (9.4, 22.4), (13, 24.6), (13.4, 27.2), (9, 27), (5.2, 25.4))
-    p.shape("#c98d80", (3, 21.8), (4.4, 20.6), (5.6, 21.6), (4.6, 23), (3.4, 23))
-    p.oval(cream, (13.4, 19.6), 2.7, 2.3)
-    p.oval("#1a1310", (13.4, 19.6), 2.0, 1.8)
-    p.oval("#6b4a33", (13.8, 20.0), 1.2, 1.0)
-    p.oval("#1a1310", (13.5, 19.7), 0.9, 0.9)
-    p.oval("#fffbee", (12.7, 18.8), 0.5, 0.5)
-    p.stroke(dark, 0.4, (4.6, 23.6), (7.4, 24.4))
-    p.hair((dark, umber, tan), (6, 14, 24, 26), 60, 1.8, lean=0.9)
-    p.hair((dark, sand, tan), (12, 22, 29, 31.5), 50, 2.4, lean=0.3)
-    for y in (23.2, 24.4):
-        p.stroke("#f6eeda", 0.3, (6.4, 23.4), (1.4, y + 1.2))
+    p.shape("hare", (15, 22), (22, 16.5), (27.5, 21), (30, 31.9), (11, 31.9), (11.6, 26), lift=1.4, soft=3.0)
+    p.shape("hare", (3.2, 22.4), (4.2, 19.4), (8.6, 15.6), (13.6, 13.4), (19, 13.4), (22.8, 15.6), (24.2, 19.5),
+            (23, 24), (19, 27.4), (13, 28), (7.6, 26.8), (4.2, 24.8), lift=1.5, soft=2.6)
+    p.oval("hare", (15, 21.5), 5, 4, lift=0.6, soft=2.0)
+    p.shape("cream", (3.6, 22.8), (5.4, 21.6), (9.4, 22.4), (13, 24.6), (13.4, 27.4), (9, 27.4), (5.2, 25.6),
+            lift=0.4, soft=1.4)
+    p.shape("cream", (13.6, 28), (19, 27.2), (20, 31.9), (13, 31.9), lift=0.3, soft=1.4)
+    # The pale ring round the eye.
+    p.oval("cream", (12.9, 19.4), 2.5, 2.1, lift=0.3, soft=1.0)
+    # A big dark eye with a warm iris rim and a glint.
+    p.dot("#0e0a09", (12, 19), (13, 19), (12, 20), (13, 20), (11, 19), (14, 20))
+    p.dot("#5a3a22", (14, 19), (13, 21), (12, 21))
+    p.dot("#f6f1e6", (12, 18))
+    p.dot("#e7cdb0", (11, 18), (13, 18))
+    # Nose and mouth.
+    p.dot("#b47468", (3, 21), (3, 22))
+    p.dot("#5a3d33", (4, 23), (5, 24), (6, 24))
     return p.finish()
 
 

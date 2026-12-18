@@ -27,7 +27,7 @@ Build the walkable glass rosette from the Decorations menu using cut stone and g
 
 Build it from wood and stone in the Decorations menu. Hold Ctrl and scroll during placement to choose 1?1, 2?2, or 3?3. The larger sizes spread the lantern's light environment and monument influence farther. Tilapi and Cretonians prefer it to the regular Torch. Argonosh get a small benefit, while Humans favor the regular Torch.
 
-The lantern is a light monument with a flickering sprite. Hearths still provide the warming service.
+The lantern is a light monument with a flickering sprite. At night it casts real light on the ground around it, warm like a torch: a candle's glow at 1x1 and a torch's at 2x2 and 3x3. Lanterns already standing in a settlement light up within a few seconds after the update, without rebuilding. Hearths still provide the warming service.
 
 ## Rain Chimes
 
@@ -64,3 +64,5 @@ Regenerate the Root Lantern sheets with `python companions/cuteness-pack/draw_ro
 Regenerate the Rain Chimes sheets and bell sound with `python companions/cuteness-pack/generate_rain_chimes.py`.
 
 Regenerate the flower sheets with `python companions/cuteness-pack/draw_poppy_verge.py` and `python companions/cuteness-pack/draw_bluebell_drift.py`.
+
+The mosaic, Root Lantern and Rain Chimes generators share the shading helpers in `deco_shading.py` (normal maps, cavity shading and colour ramps); it is imported, not run. Rebuild the Workshop cover with `python companions/cuteness-pack/workshop/make_cover.py`, which adds the title band to the in-game capture `workshop/cover_capture.png` and writes `workshop/cover.png`.
