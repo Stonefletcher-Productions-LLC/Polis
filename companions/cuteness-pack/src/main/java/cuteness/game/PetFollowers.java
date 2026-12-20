@@ -20,6 +20,7 @@ final class PetFollowers extends ON_TOP_RENDERABLE {
     private final EquipCivic pets;
     private final AnimalSpecies rabbit;
     private final AnimalSpecies calf;
+    private final AnimalSpecies kakapo;
 
     // A missed frame or a colliding ID starts a fresh trail at the owner's feet.
     private static final int SLOTS = 8192;
@@ -34,6 +35,7 @@ final class PetFollowers extends ON_TOP_RENDERABLE {
     PetFollowers() {
         rabbit = species("CUTENESS_JACKRABBIT");
         calf = species("CUTENESS_HIGHLAND_CATTLE");
+        kakapo = species("CUTENESS_KAKAPO");
         for (var item : STATS.EQUIP().civics()) {
             if (item.resource.key.equals("CUTENESS_PET")) {
                 pets = item;
@@ -108,7 +110,10 @@ final class PetFollowers extends ON_TOP_RENDERABLE {
         if (!SETT.IN_BOUNDS(tx, ty) || SETT.TERRAIN().get(tx, ty).roofIs() || SETT.PATH().solidity.is(tx, ty)) {
             return;
         }
-        var animal = (STATS.RAN().get(owner.indu(), 0) & 1) == 0 ? rabbit : calf;
+        // Bit 0 keeps each owner's rabbit or calf from before the kakapo; bits 1 and 2 give one owner
+        // in four a kakapo, taken evenly from both.
+        int ran = STATS.RAN().get(owner.indu(), 0);
+        var animal = ((ran >> 1) & 3) == 0 ? kakapo : (ran & 1) == 0 ? rabbit : calf;
         int row = walking ? 1 + ((int) (stride[slot] / (C.TILE_SIZE * 0.16)) & 1) : 0;
         animal.sheet.renderC(renderer, row * 8 + facing[slot], data.transformGX(px), data.transformGY(py));
     }

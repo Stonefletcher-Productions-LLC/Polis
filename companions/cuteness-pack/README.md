@@ -1,11 +1,12 @@
 # Cuteness Pack
 
-A standalone content pack for Songs of Syx V71.94. It adds two wild animals with their own pastures, pets that subjects keep, and five decorations, including two walkable flower plantings.
+A standalone content pack for Songs of Syx V71. It adds three wild animals, two of them with their own pastures, pets that subjects keep, and five decorations, including two walkable flower plantings.
 
 | Animal | Wild habitat | Pasture output |
 | --- | --- | --- |
 | Jackrabbit | Dry, open ground in hot and temperate climates | High livestock output and a little meat |
 | Highland cattle | Cold, open terrain | Modest amounts of meat, leather, and cloth |
+| Kakapo | Forest in hot and temperate climates | No pasture. Hunters get a little meat. |
 
 Use jackrabbit pastures to supply Livestock for expanding either herd. Highland cattle provide finished cloth through the game's Fabric resource. Stock the pastures with the game's normal Livestock resource. Herders deliver it to the pasture, where young animals appear and mature through the native pasture system. Soil fertility affects capacity. Highland cattle occupy more pasture space per animal than aurochs and have a stronger cold-climate production bonus.
 
@@ -15,7 +16,7 @@ Build a Kennel from the Crafting menu. It is a workshop: keepers turn Livestock 
 
 Pets are a resource that subjects keep, the way they wear Jewelry. Open the Access tab and raise the Pets target for the classes and species that may keep one. Subjects then collect a Pet from a market or a warehouse on their next shopping trip. A Pet lasts about four years, so a city keeps using a small, steady amount of Livestock.
 
-At settlement zoom, a pet owner outdoors is followed by a young jackrabbit or Highland calf. Each owner keeps the same kind of companion across saves. The follower is cosmetic and uses no animal jobs, feed, or pathfinding.
+At settlement zoom, a pet owner outdoors is followed by a young jackrabbit, Highland calf or kakapo. When you update from 0.3.1, about a quarter of jackrabbit owners and a quarter of calf owners get a kakapo. The rest keep their old companion. Each owner keeps the same kind of companion across saves. The follower is cosmetic and uses no animal jobs, feed, or pathfinding.
 
 A Pet makes its owner happier, and a subject without one loses nothing. Tilapi value Pets the most. Garthimi and Argonosh get nothing from them. Other players and factions can trade Pets.
 
@@ -43,7 +44,9 @@ Both plantings are walkable. Hold Ctrl and scroll during placement to switch bet
 
 ## Install
 
-With `SOS_GAME_DIR` set to the V71.94 game folder and JDK 21 available, run `gradlew.bat assembleCutenessPack` from the repository root. Copy the built `build/mod/CutenessPack` folder into the game's `mods` folder. Enable **Cuteness Pack** in the launcher and start a new settlement so the wild animals can spawn during map generation. Keep the pack enabled for that save. The Pet resource of 0.2.0 changes the resource list, so a settlement started with an earlier version of the pack needs a new start. Before updating a settlement from an earlier build of the pack, empty the output storage at existing Highland cattle pastures to preserve the old Livestock stock. Polis is optional. In a Polis campaign, every player needs the same pack version and mod load order. Polis's regular third-party mod warning still applies.
+We tested 0.3.1 on V71.94 and 0.3.2 on V71.95. Both use the V71 content folder.
+
+To build from source, set `SOS_GAME_DIR` to the game folder and use JDK 21. Run `gradlew.bat assembleCutenessPack` from the repository root for the pinned V71.94 build. For V71.95, run `gradlew.bat assembleCutenessPack -x verifyGameJar` to skip the repository's V71.94 check for this build. Copy the built `build/mod/CutenessPack` folder into the game's `mods` folder. Enable **Cuteness Pack** in the launcher and start a new settlement so the wild animals can spawn during map generation. Keep the pack enabled for that save. Our 0.3.1 test settlement loaded with 0.3.2. The game places wild animals when it makes the map, so start a new settlement for a chance to see wild kakapo. The Pet resource of 0.2.0 changes the resource list, so a settlement started with an earlier version of the pack needs a new start. Before updating a settlement from an earlier build of the pack, empty the output storage at existing Highland cattle pastures to preserve the old Livestock stock. Polis is optional. In a Polis campaign, every player needs the same pack version and mod load order. Polis's regular third-party mod warning still applies.
 
 | Platform | Mods folder |
 | --- | --- |
@@ -53,7 +56,7 @@ With `SOS_GAME_DIR` set to the V71.94 game folder and JDK 21 available, run `gra
 
 ## Art source
 
-The checked-in PNGs are ready to use. To regenerate them, run `python companions/cuteness-pack/draw_animals.py` from the repository root with Pillow installed. The game expands each northern and northeastern frame into all eight directions. Each sheet includes juvenile and adult movement, resting, grazing, remains, and bones.
+The checked-in PNGs are ready to use. To regenerate them, run `python companions/cuteness-pack/draw_animals.py` from the repository root with Pillow installed. The game expands each northern and northeastern frame into all eight directions. Each sheet includes juvenile and adult movement, resting, grazing, remains, and bones. The script draws the jackrabbit, Highland cattle and kakapo, and the output is the same byte for byte on every run.
 
 Regenerate the Pet resource sprite and icon with `python companions/cuteness-pack/draw_pet.py`.
 

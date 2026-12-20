@@ -1,0 +1,5 @@
+INFO: {
+	NAME: "Kakapo",
+	NAMES: "Kakapo",
+	DESC: "Heavy, flightless parrots with moss-green feathers and owl-like faces. They waddle through warm forests and feed at night.",
+},

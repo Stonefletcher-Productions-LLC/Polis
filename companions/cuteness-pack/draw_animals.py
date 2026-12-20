@@ -54,6 +54,16 @@ MATERIALS = {
     "meat": (("#5a1513", "#8a211c", "#b0332a", "#c95246"), 0.50, 0.30, (1.0, 1.0), 1),
     "rot": (("#2d231d", "#43352b", "#5a493b", "#6f5c4a"), 0.50, 0.30, (1.0, 1.0), 1),
     "bone": (("#9c8c6c", "#cdbf9c", "#ece2c4", "#faf5e2"), 0.65, 0.12, (1.0, 1.0), 2.5),
+    # The kakapo's moss-green plumage: near-black olive in shadow, warming to yellow-green in the
+    # light. The sixth entry draws dark feather bars: (period along the body, depth).
+    "moss": (("#10180c", "#18250f", "#223413", "#2e4517", "#3b571b", "#4b6a1f", "#5d7e24", "#71922b",
+              "#89a637", "#a5b94c", "#c0cc66"), 0.56, 0.10, (1.0, 1.0), 1, (3.2, 0.32)),
+    # A juvenile is a little greyer and softer, with fainter bars.
+    "chick": (("#141c10", "#202c17", "#2c3d1e", "#3a4f24", "#4a622b", "#5c7633", "#718a3d", "#889e4b",
+               "#a2b35f", "#bcc77a"), 0.56, 0.10, (1.0, 1.0), 1, (2.8, 0.12)),
+    "disc": (("#45461f", "#64642b", "#838138", "#a19e4a", "#bcb862", "#d5d081"), 0.7, 0.12, (1.0, 1.0), 2),
+    "beak": (("#3a3835", "#58554f", "#7a766e", "#9d988e", "#bfbab0", "#dcd8ce"), 0.66, 0.05, (1.0, 1.0), 3),
+    "foot": (("#242220", "#38352f", "#4e4a43", "#67625a"), 0.55, 0.08, (1.0, 1.0), 3),
 }
 
 
@@ -202,7 +212,44 @@ def jackrabbit(state, young):
     return parts
 
 
-def remains(state, cattle):
+def kakapo(state, young):
+    laying, eating = state == "laying", state == "eating"
+    step = {"walk1": 1, "walk2": -1}.get(state, 0)
+    plume = "chick" if young else "moss"
+    top = 2.6 if laying else 3.4
+    # The waddle: the body rolls towards the foot that carries it.
+    sway = step * 0.5
+    parts = []
+
+    # Big grey feet show at the sides only in mid-stride, one forward and one back.
+    if step:
+        parts.append(Blob("foot", (2.0, step*2.9), 1.0, 0.75, 1.0))
+        parts.append(Blob("foot", (-0.6, -step*3.2), 0.9, 0.7, 1.0))
+
+    # A heavy, rounded body, folded wings along the back and a short drooping tail.
+    wide = 4.0 if laying else 3.6
+    if young:
+        parts.append(Blob(plume, (-4.8, sway*1.4), 1.4, 1.5, top - 0.9, 1.6))
+    else:
+        parts.append(Blob(plume, (-6.0, sway*1.4), 2.7, 1.5, top - 0.9, 2.4))
+    parts.append(Blob(plume, (-1.6, sway), 3.4, wide, top + 0.2, 2.2))
+    for side in (-1, 1):
+        parts.append(Blob(plume, (-2.1, sway + side*1.6), 2.5, 1.7, top + 0.5))
+
+    # A large round head with the pale, owl-like facial disc showing round its front and sides,
+    # and the short grey beak at the tip. Seen from above, the forward-facing eyes hide in the
+    # disc: dark eyes on the crown made it read as a frog.
+    head = 2.6 + (1.0 if eating else 0) - (0.5 if laying else 0)
+    turn = 0.9 if laying else sway * 0.6
+    crown = top - (1.1 if eating else 0) - (0.2 if laying else 0)
+    size = 3.1 if young else 2.9
+    parts.append(Blob("disc", (head + 0.7, turn), size, size + 0.5, crown - 0.5))
+    parts.append(Blob(plume, (head - 0.6, turn), size - 0.4, size - 0.3, crown + 0.2))
+    parts.append(Blob("beak", (head + size + 0.9, turn), 1.1, 0.85, crown - 0.3))
+    return parts
+
+
+def remains(state, cattle, hide="hare"):
     """Carcass pieces, a rotten carcass and bones, sized to the animal."""
     half = 6.6 if cattle else 4.0
     wide = 4.4 if cattle else 2.6
@@ -212,7 +259,7 @@ def remains(state, cattle):
         parts.append(Blob("meat", (flip*half*0.35, -flip*0.5), half*0.55, wide*0.8, 2.0))
         parts.append(Blob("meat", (-flip*half*0.5, flip*wide*0.5), half*0.3, wide*0.5, 1.6))
         parts.append(Limb("bone", [(flip*half*0.1, -wide*0.4), (flip*half*0.7, wide*0.3)], 0.6, 2.3))
-        parts.append(Blob("coat" if cattle else "hare", (flip*half*0.75, -flip*wide*0.3), half*0.3, wide*0.55, 2.2))
+        parts.append(Blob("coat" if cattle else hide, (flip*half*0.75, -flip*wide*0.3), half*0.3, wide*0.55, 2.2))
         return parts
 
     skull = half + (1.6 if cattle else 1.0)
@@ -285,10 +332,16 @@ def paint(cells):
             nx, ny, nz = nx / length, ny / length, 1 / length
             normal.putpixel((x, y), (round(128 + 127*nx), round(128 + 127*ny), round(128 + 127*nz), 255))
 
-            ramp, base, grit, grain, _ = MATERIALS[material]
+            ramp, base, grit, grain, _ = MATERIALS[material][:5]
             rim = not all(height(x+i, y+j) for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1)))
             tone = base + 0.9 * (nx*LIGHT[0] + ny*LIGHT[1] + nz*LIGHT[2] - LIGHT[2])
             tone += grit * noise(round(f * grain[0]), round(s * grain[1]), len(ramp))
+            if len(MATERIALS[material]) > 5:
+                # Feather bars bend back at the flanks into chevrons and break up a little, so the
+                # plumage reads as overlapping feathers rather than stripes.
+                period, depth = MATERIALS[material][5]
+                phase = (f + 0.5 * abs(s)) / period + 0.22 * noise(round(s * 1.4), round(f * 0.7), 5)
+                tone -= depth if phase % 1 < 0.35 else -depth * 0.3
             tone -= 0.14 if rim else 0
             index = min(len(ramp) - 1, max(0, round(tone * (len(ramp) - 1))))
             diffuse.putpixel((x, y), rgb(ramp[index]) + (255,))
@@ -297,11 +350,13 @@ def paint(cells):
 
 def frame(animal, state, young, direction):
     if state in ("bodypart1", "bodypart2", "rotten", "bones"):
-        parts, scale = remains(state, animal is highland), 1.0
+        parts, scale = remains(state, animal is highland, "moss" if animal is kakapo else "hare"), 1.0
     else:
         parts = animal(state, young)
         if animal is highland:
             scale = 0.66 if young else 0.94
+        elif animal is kakapo:
+            scale = 0.8 if young else 1.1
         else:
             scale = 0.85 if young else 1.25
     return paint(sample(parts, direction, scale))
@@ -460,6 +515,12 @@ ICON_MATERIALS = {
     "cream": (("#6a6258", "#968a78", "#bfb299", "#ddd1b6", "#f1e8d1", "#fcf8ec"), 0.66, 0.70, 0.05, None),
     "earinner": (("#4c2f2e", "#74484a", "#9d6a66", "#c28f85", "#dbb0a2"), 0.55, 0.60, 0.05, None),
     "eartip": (("#100c0b", "#1f1916", "#352b25"), 0.40, 0.60, 0.06, None),
+    "moss": (("#0d140a", "#16220e", "#203112", "#2b4216", "#38551a", "#47691e", "#587d24", "#6c912c",
+              "#85a63a", "#a3bb52"), 0.56, 0.90, 0.09, ((0.35, 1.0), 0.15)),
+    "mossbar": (("#080c06", "#10180b", "#19240f", "#233113"), 0.50, 0.60, 0.05, None),
+    "disc": (("#36381a", "#575826", "#7a7935", "#9c9948", "#bab560", "#d3cd7e", "#e8e3a3"),
+             0.60, 0.80, 0.06, ((1.0, 0.2), 0.16)),
+    "beak": (("#33302d", "#55514c", "#7d7871", "#a49e94", "#c8c2b6", "#e6e1d6"), 0.60, 0.90, 0.04, None),
 }
 
 
@@ -537,6 +598,36 @@ def jackrabbit_icon():
     return p.finish()
 
 
+def kakapo_icon():
+    """A kakapo's head in profile, facing left: the barred green crown, the pale facial disc and
+    the grey parrot beak."""
+    p = Sculpt(FRAME, 73, ICON_MATERIALS)
+    # Nape and back, cut off at the right and bottom as vanilla's heads are, then the big round head.
+    p.shape("moss", (12, 9.5), (19, 5.6), (26, 5.8), (31.9, 9.4), (31.9, 31.9), (9.6, 31.9), (8.6, 27),
+            lift=1.6, soft=3.5)
+    p.oval("moss", (15.2, 15), 8.8, 8.4, lift=1.5, soft=3.0)
+    # Dark bars across the feathers of the crown, nape and back.
+    for points in (((13, 9.4), (16.4, 8), (19.6, 8.2)), ((17.4, 12.2), (21, 10.8), (24.8, 11.2)),
+                   ((20.6, 16.4), (24.4, 15), (28.4, 15.4)), ((21.8, 21), (25.8, 19.6), (30, 20)),
+                   ((20.2, 25.6), (24.2, 24.2), (28.4, 24.6)), ((23.8, 29.8), (27.6, 28.6), (31.9, 29)),
+                   ((22.6, 7.4), (26, 7), (29.2, 8.2)), ((25.4, 12.6), (28.6, 12.4), (31.9, 13.4))):
+        p.stroke("mossbar", 1.0, *points, lift=-0.2)
+    # The facial disc, a pale ruff of fine feathers round the beak and the eye.
+    p.shape("disc", (5.4, 14.6), (8.4, 11.2), (12, 10.6), (14.6, 12.4), (15.6, 16), (15.2, 20.4), (13.6, 24.2),
+            (10.6, 26.2), (7.2, 25.6), (5, 22.6), (4.4, 18.4), lift=0.7, soft=1.6)
+    # The short, hooked grey beak and its small lower half.
+    p.shape("beak", (7.6, 15.6), (5.6, 16.2), (3.8, 17.8), (3.0, 20.4), (3.4, 23.2), (4.2, 22.2),
+            (5.2, 20.8), (7.4, 20.4), (8.4, 18), lift=0.9, soft=0.8)
+    p.shape("beak", (5.2, 21.2), (7.6, 20.8), (8.0, 22.6), (6.4, 23.8), (5.0, 23.2), lift=0.5, soft=0.8)
+    # A dark eye with a glint, set in the disc.
+    p.dot("#0c0a08", (11, 15), (12, 15), (11, 16), (12, 16))
+    p.dot("#f2efe0", (11, 14))
+    p.dot("#3a2c1c", (13, 16))
+    # The nostril at the base of the beak.
+    p.dot("#2a2724", (7, 16))
+    return p.finish()
+
+
 def export(file, rows, columns, background, guide):
     """V71 sources pair diffuse and normal panels with 6 px gutters."""
     panel_width = MARGIN + STEP * columns
@@ -555,7 +646,8 @@ def main():
     diagonal = sqrt(0.5)
     directions = ((0, -1), (diagonal, -diagonal))
     animals = (("CutenessJackrabbit", jackrabbit, jackrabbit_icon),
-               ("CutenessHighlandCattle", highland, highland_icon))
+               ("CutenessHighlandCattle", highland, highland_icon),
+               ("CutenessKakapo", kakapo, kakapo_icon))
     for name, animal, icon in animals:
         poses = [[frame(animal, state, young, direction) for direction in directions]
                  for state, young in ROWS]

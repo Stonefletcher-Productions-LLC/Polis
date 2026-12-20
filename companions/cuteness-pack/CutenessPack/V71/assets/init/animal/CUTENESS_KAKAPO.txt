@@ -1,0 +1,34 @@
+SPEED: 2,
+HEIGHT: 2,
+MASS: 6,
+DANGER: 0,
+
+ICON: 32->animal->CutenessKakapo->0,
+SPRITE: CutenessKakapo,
+COLOR: 255_255_255,
+LIVES_IN_CAVES: 0,
+CARAVAN: false,
+
+RESOURCES: [MEAT,],
+RESOURCE_AMOUNT: [0.12,],
+
+CLIMATE: {
+	COLD: 0.02,
+	TEMPERATE: 0.5,
+	HOT: 0.9,
+},
+
+TERRAIN: {
+	FOREST: 1,
+	WET: 0.1,
+	OCEAN: 0,
+	MOUNTAIN: 0.08,
+	NONE: 0.12,
+},
+
+PACK: false,
+GRAZES: true,
+
+DAMAGE: {
+	PIERCE: 0.02,
+},
